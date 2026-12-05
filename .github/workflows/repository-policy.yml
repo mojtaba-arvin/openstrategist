@@ -17,7 +17,7 @@ jobs:
     name: branch-name
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Validate exact PR head branch
         env:
           HEAD_REF: ${{ github.head_ref }}
@@ -27,7 +27,7 @@ jobs:
     name: commit-messages
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Retrieve every PR commit message (paginated)
         env:
           GH_TOKEN: ${{ github.token }}
