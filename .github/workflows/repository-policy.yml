@@ -48,14 +48,9 @@ jobs:
     needs: [branch-name, commit-messages]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Propagate policy failures
         env:
           BRANCH_RESULT: ${{ needs.branch-name.result }}
           COMMITS_RESULT: ${{ needs.commit-messages.result }}
-        run: |
-          set -euo pipefail
-          if [ "$BRANCH_RESULT" != "success" ] || [ "$COMMITS_RESULT" != "success" ]; then
-            echo "Policy gate failed: branch=$BRANCH_RESULT commits=$COMMITS_RESULT"
-            exit 1
-          fi
-          echo "All repository policy checks passed."
+        run: python3 scripts/policy_gate.py --branch-result "$BRANCH_RESULT" --commit-result "$COMMITS_RESULT"
