@@ -52,7 +52,7 @@ No blanket bot, merge, or revert-message bypass is configured. If automation is 
 Run:
 ```sh
 python3 scripts/policy.py branch "$(git branch --show-current)"
-python3 scripts/policy.py commit "$(git log -1 --pretty=%s)"
+python3 scripts/policy.py commit "$(git log -1 --pretty=%B)"
 python3 -m unittest discover -s tests -v
 ```
 
@@ -67,7 +67,7 @@ The hook is advisory and can be bypassed or omitted. PR CI is the server-side va
 
 The repository currently allows squash, merge-commit, and rebase merging; squash merge uses commit messages rather than the PR title as its commit subject. Therefore CI validates every PR commit subject and does not apply the commit-header validator to PR titles. Revisit this if merge settings change.
 
-The workflow exposes separate branch-name and commit-message jobs plus an aggregate `policy-gate`. A CI check is required-at-merge enforcement only if GitHub branch protection/rulesets require the exact aggregate context. The initial repository had no rulesets, and the available integration could not read classic branch protection. Treat required-check configuration as UNVERIFIED until an administrator confirms it.
+The workflow exposes separate branch-name, commit-message, and policy-test jobs plus an aggregate `policy-gate`. The tests cover all allowed prefixes, malformed names and subjects, breaking-change footer structure, a 101-record commit-message batch with an invalid non-head record, fail-closed malformed/empty input, and aggregate failure propagation. A CI check is required-at-merge enforcement only if GitHub branch protection/rulesets require the exact aggregate context. The initial repository had no rulesets, and the available integration could not read classic branch protection. Treat required-check configuration as UNVERIFIED until an administrator confirms it.
 
 ## Policy changes
 
