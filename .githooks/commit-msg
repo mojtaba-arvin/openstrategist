@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+ROOT="$(git rev-parse --show-toplevel)"
+python3 "$ROOT/scripts/policy.py" commit "$(sed -n '1p' "$1")"
