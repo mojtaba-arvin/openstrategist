@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Dependency-free branch-name and commit-subject policy validator."""
+"""Dependency-free branch-name and commit-message policy validator."""
 from __future__ import annotations
 
 import argparse
+import base64
 import re
 import sys
 from pathlib import Path
@@ -18,21 +19,17 @@ BREAKING_RE = re.compile(r"(?m)^BREAKING CHANGE: \S.*$")
 
 
 def validate_branch(name: str) -> list[str]:
-    errors = []
     if not name or not BRANCH_RE.fullmatch(name):
-        errors.append(
-            "branch must be 'main' or "
-            "<feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality>/issue-<number>-<lowercase-kebab-slug>"
-        )
-    return errors
+        return ["branch must be 'main' or <allowed-type>/issue-<number>-<lowercase-kebab-slug>"]
+    return []
 
 
 def validate_commit(message: str) -> list[str]:
-    errors = []
     if not message or not message.strip():
         return ["commit message is empty"]
     lines = message.splitlines()
     subject = lines[0]
+    errors = []
     if len(subject) > 100:
         errors.append(f"subject is {len(subject)} characters; maximum is 100")
     if not COMMIT_RE.fullmatch(subject):
@@ -41,9 +38,11 @@ def validate_commit(message: str) -> list[str]:
         errors.append("subject must not end with a period")
     if subject.split(": ", 1)[-1].strip().lower() in {"updates", "work", "misc", "fix stuff", "wip"}:
         errors.append("subject is too vague")
-    if "!" in subject.split(":")[0] and not BREAKING_RE.search(message):
+    has_breaking_marker = "!" in subject.split(":")[0]
+    has_breaking_footer = bool(BREAKING_RE.search(message))
+    if has_breaking_marker and not has_breaking_footer:
         errors.append("breaking header requires a non-empty BREAKING CHANGE: footer")
-    if BREAKING_RE.search(message) and "!" not in subject.split(":")[0]:
+    if has_breaking_footer and not has_breaking_marker:
         errors.append("BREAKING CHANGE footer requires ! in the header")
     return errors
 
@@ -60,18 +59,23 @@ def main() -> int:
         if not path.is_file():
             print(f"ERROR: commit list does not exist: {path}", file=sys.stderr)
             return 2
-        subjects = path.read_text(encoding="utf-8").splitlines()
-        if not subjects:
-            print("ERROR: no PR commit subjects were retrieved", file=sys.stderr)
+        encoded = path.read_text(encoding="ascii").splitlines()
+        if not encoded:
+            print("ERROR: no PR commit messages were retrieved", file=sys.stderr)
             return 2
         failures = []
-        for index, subject in enumerate(subjects, 1):
-            errors = validate_commit(subject)
-            failures.extend(f"commit {index}: {error} ({subject!r})" for error in errors)
+        for index, item in enumerate(encoded, 1):
+            try:
+                message = base64.b64decode(item, validate=True).decode("utf-8")
+            except Exception as exc:
+                print(f"ERROR: malformed commit message record {index}: {exc}", file=sys.stderr)
+                return 2
+            errors = validate_commit(message)
+            failures.extend(f"commit {index}: {error} ({message.splitlines()[0]!r})" for error in errors)
         if failures:
             print("\n".join(f"ERROR: {item}" for item in failures), file=sys.stderr)
             return 1
-        print(f"OK: validated {len(subjects)} PR commit subjects")
+        print(f"OK: validated {len(encoded)} complete PR commit messages")
         return 0
     if args.value is None:
         parser.error(f"{args.kind} requires a value")
