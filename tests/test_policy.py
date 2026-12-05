@@ -87,15 +87,19 @@ class AggregateGateTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         script = root / "scripts/policy_gate.py"
         good = subprocess.run([sys.executable, str(script), "--branch-result", "success",
-                               "--commit-result", "success"], capture_output=True, text=True)
+                               "--commit-result", "success", "--test-result", "success"], capture_output=True, text=True)
         self.assertEqual(good.returncode, 0)
         for branch, commits in (("failure", "success"), ("success", "failure"),
                                 ("skipped", "success"), ("success", "cancelled"),
                                 ("success", "skipped")):
             with self.subTest(branch=branch, commits=commits):
                 bad = subprocess.run([sys.executable, str(script), "--branch-result", branch,
-                                       "--commit-result", commits], capture_output=True, text=True)
+                                       "--commit-result", commits, "--test-result", "success"], capture_output=True, text=True)
                 self.assertEqual(bad.returncode, 1)
+        test_failure = subprocess.run([sys.executable, str(script), "--branch-result", "success",
+                                       "--commit-result", "success", "--test-result", "failure"],
+                                      capture_output=True, text=True)
+        self.assertEqual(test_failure.returncode, 1)
 
 
 if __name__ == "__main__":
