@@ -1,6 +1,5 @@
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,13 +25,15 @@ class BranchPolicyTests(unittest.TestCase):
 class CommitPolicyTests(unittest.TestCase):
     def test_valid_subjects(self):
         for subject in ("feat(api): add portfolio scoring", "fix: preserve empty input",
-                        "test(engine): cover invalid weights", "revert(api): restore legacy response"):
+                        "test(engine): cover invalid weights", "revert(api): restore legacy response",
+                        "docs: explain v2.1 migration"):
             with self.subTest(subject=subject):
                 self.assertEqual(validate_commit(subject), [])
 
     def test_breaking_change_requires_footer(self):
         self.assertTrue(validate_commit("feat(api)!: remove legacy field"))
         self.assertEqual(validate_commit("feat(api)!: remove legacy field\n\nBREAKING CHANGE: migrate to score_v2"), [])
+        self.assertTrue(validate_commit("feat(api)!: remove legacy field\nBREAKING CHANGE: migrate clients"))
         self.assertTrue(validate_commit("feat(api): remove legacy field\n\nBREAKING CHANGE: migrate clients"))
 
     def test_rejects_malformed_and_vague_subjects(self):
