@@ -39,7 +39,8 @@ jobs:
           gh api --paginate --jq '.[].commit.message | @base64' \
             "repos/$GH_REPO/pulls/$PR_NUMBER/commits?per_page=100" > "$RUNNER_TEMP/pr-commit-messages.b64"
           test -s "$RUNNER_TEMP/pr-commit-messages.b64"
-          python3 scripts/policy.py commit-file "$RUNNER_TEMP/pr-commit-messages.b64"
+      - name: Validate every complete commit message
+        run: python3 scripts/policy.py commit-file "$RUNNER_TEMP/pr-commit-messages.b64"
 
   policy-gate:
     name: policy-gate
