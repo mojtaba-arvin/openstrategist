@@ -13,7 +13,7 @@ BRANCH_RE = re.compile(
 )
 COMMIT_RE = re.compile(
     r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|revert)"
-    r"(\([a-z0-9]+(?:-[a-z0-9]+)*\))?(!)?: ([a-z0-9][a-z0-9 ,:'()/+-]*)$"
+    r"(\([a-z0-9]+(?:-[a-z0-9]+)*\))?(!)?: ([a-z0-9][a-z0-9 ,:'()./+-]*)$"
 )
 BREAKING_RE = re.compile(r"(?m)^BREAKING CHANGE: \S.*$")
 
@@ -39,11 +39,16 @@ def validate_commit(message: str) -> list[str]:
     if subject.split(": ", 1)[-1].strip().lower() in {"updates", "work", "misc", "fix stuff", "wip"}:
         errors.append("subject is too vague")
     has_breaking_marker = "!" in subject.split(":")[0]
+    footer_lines = [i for i, line in enumerate(lines) if line.startswith("BREAKING CHANGE:")]
     has_breaking_footer = bool(BREAKING_RE.search(message))
     if has_breaking_marker and not has_breaking_footer:
         errors.append("breaking header requires a non-empty BREAKING CHANGE: footer")
     if has_breaking_footer and not has_breaking_marker:
         errors.append("BREAKING CHANGE footer requires ! in the header")
+    if len(footer_lines) > 1:
+        errors.append("only one BREAKING CHANGE: footer is allowed")
+    if footer_lines and (footer_lines[0] < 2 or lines[footer_lines[0] - 1] != ""):
+        errors.append("BREAKING CHANGE footer must be separated by a blank line")
     return errors
 
 
