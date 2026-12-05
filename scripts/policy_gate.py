@@ -8,8 +8,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--branch-result", required=True)
     parser.add_argument("--commit-result", required=True)
+    parser.add_argument("--test-result", required=True)
     args = parser.parse_args()
-    results = {"branch-name": args.branch_result, "commit-messages": args.commit_result}
+    results = {
+        "branch-name": args.branch_result,
+        "commit-messages": args.commit_result,
+        "policy-tests": args.test_result,
+    }
     failures = {name: result for name, result in results.items() if result != "success"}
     if failures:
         for name, result in failures.items():
