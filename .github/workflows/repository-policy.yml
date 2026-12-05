@@ -1,0 +1,60 @@
+name: Repository policy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: repository-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  branch-name:
+    name: branch-name
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate exact PR head branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: python3 scripts/policy.py branch "$HEAD_REF"
+
+  commit-messages:
+    name: commit-messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve every PR commit message (paginated)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          test -n "$PR_NUMBER"
+          gh api --paginate --jq '.[].commit.message | @base64' \
+            "repos/$GH_REPO/pulls/$PR_NUMBER/commits?per_page=100" > "$RUNNER_TEMP/pr-commit-messages.b64"
+          test -s "$RUNNER_TEMP/pr-commit-messages.b64"
+          python3 scripts/policy.py commit-file "$RUNNER_TEMP/pr-commit-messages.b64"
+
+  policy-gate:
+    name: policy-gate
+    if: always()
+    needs: [branch-name, commit-messages]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Propagate policy failures
+        env:
+          BRANCH_RESULT: ${{ needs.branch-name.result }}
+          COMMITS_RESULT: ${{ needs.commit-messages.result }}
+        run: |
+          set -euo pipefail
+          if [ "$BRANCH_RESULT" != "success" ] || [ "$COMMITS_RESULT" != "success" ]; then
+            echo "Policy gate failed: branch=$BRANCH_RESULT commits=$COMMITS_RESULT"
+            exit 1
+          fi
+          echo "All repository policy checks passed."
