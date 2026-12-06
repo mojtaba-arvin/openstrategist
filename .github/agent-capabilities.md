@@ -1,84 +1,67 @@
 # Agent GitHub automation capabilities
 
-OpenStrategist supports an optional repository-scoped GitHub credential for trusted automation runtimes. The credential is not assumed to exist and is not required for ordinary contribution work.
+OpenStrategist uses the central GitHub App installation-token provider for trusted cross-repository automation. Ordinary contribution work does not require a repository-specific credential.
 
 ## Repository-specific contribution rules
 
 - Read [Branch and commit policy](../docs/governance/branch-and-commit-policy.md) before creating branches or commits.
-- Human task branches must reference a real Issue and match the repository's exact documented branch regex. Use the Issue number in the branch name.
+- Human task branches must reference a real Issue and match the exact documented branch regex. Use the Issue number in the branch name.
 - Use the documented commit subject grammar and run:
   ```sh
   python3 scripts/policy.py branch "$(git branch --show-current)"
   python3 scripts/policy.py commit "$(git log -1 --pretty=%B)"
   python3 -m unittest discover -s tests -v
   ```
-- The existing `repository-policy.yml` workflow runs on `pull_request`, with read-only `contents` and `pull-requests` permissions. It validates the branch name, every PR commit message, and the tests through aggregate `policy-gate`.
-- The active repository ruleset `openstrategist-main-policy-gate` (ID `28818114`) targets `refs/heads/main` and requires the exact `policy-gate` status context. This is verified merge enforcement, not merely a workflow convention. The ruleset also requires a pull request, review-thread resolution, deletion protection, and non-fast-forward protection; it has no bypass actors.
-- No trusted agent-runner workflow was found. The existing workflow is PR validation and must not receive the automation PAT.
+- The `repository-policy.yml` workflow runs on `pull_request`, uses read-only `contents` and `pull-requests` permissions, validates the branch name and every PR commit message, and runs the policy tests through aggregate `policy-gate`.
+- The active repository ruleset `openstrategist-main-policy-gate` (ID `28818114`) targets `refs/heads/main` and requires the exact `policy-gate` status context. It requires a PR with zero approvals, review-thread resolution, non-fast-forward protection, and deletion protection. Its bypass-actor list is empty.
+- The exact PR #4 head `a70853b355f7a0fd1d5c3121df73a34914c59c18` emitted a successful Repository policy run (run `47612201579`). This is evidence for that PR head only; always verify the exact current PR head.
+- Classic branch-protection details were not readable through the current integration. Do not infer their absence from that API limitation.
+- No trusted agent-runner workflow is configured. The PR validation workflow must not receive the GitHub App private key or installation token.
 
-## Credential discovery and selection
+## Central GitHub App provider
 
-At the start of a task requiring GitHub API or CLI access, check whether these variables are non-empty without printing or expanding their values:
+The owner reports that GitHub App ID `6081322` is installed on `mojtaba-arvin` with **All repositories** access. Treat this as owner-provided configuration, not as proof that a trusted runtime has credentials.
 
-- `GITHUB_TOKEN`
-- `GH_TOKEN`
-- `REPO_AUTOMATION_TOKEN`
+The reusable provider implementation is maintained in the private `mojtaba-arvin/commands` repository at `scripts/github-app-token-provider/`. Its interface is:
 
-Use the least powerful credential that can complete the operation:
+- `get_installation_token(owner, repositories, permissions)`
+- `invalidate_token()`
+- `healthcheck()`
 
-1. Prefer the active GitHub integration or the workflow's narrowly scoped `GITHUB_TOKEN` when it supports the operation.
-2. Use `REPO_AUTOMATION_TOKEN` only when it is actually present and the operation needs permissions unavailable to the existing credential, such as a trusted agent creating branches/PRs, maintaining Issues, retrying Actions, or changing workflow files with the separate Workflows permission.
-3. For GitHub CLI, bind the selected value to `GH_TOKEN` for one command only. Do not export it globally or persist it using `gh auth login` in ephemeral runners.
-4. A variable's presence does not prove its scope. Treat 401, 403, and 404 distinctly; report the exact missing capability without exposing credentials.
-5. If the variable is missing or insufficient, continue all work possible with existing tools. Do not stop pre-emptively or claim that the secret is configured.
+The provider:
+- Requires `GITHUB_APP_ID` and exactly one of `GITHUB_APP_PRIVATE_KEY` or `GITHUB_APP_PRIVATE_KEY_FILE`.
+- Can resolve the numeric installation ID through the authenticated App API; do not confuse an App Client ID with an installation ID.
+- Verifies owner and All-repositories installation selection.
+- Mints short-lived tokens for explicit repository names and explicit least-privilege permissions.
+- Keeps tokens and resolved installation IDs in process memory and refreshes tokens before API-provided expiry.
+- Redacts credential-bearing errors and never prints credentials.
 
-## Recommended Fine-grained PAT profile
+### Runtime state must be reported separately
 
-If the repository owner chooses to provision this optional credential:
+- `APP_REGISTERED`: the GitHub App exists.
+- `APP_INSTALLED`: the App is installed on the intended owner.
+- `INSTALLATION_SCOPE_ALL_REPOSITORIES`: installation selection is All repositories.
+- `PRIVATE_KEY_AVAILABLE_TO_TRUSTED_PROVIDER`: the private key is injected into an approved runtime.
+- `TOKEN_MINTED`: a real installation token was minted successfully.
+- `TOKEN_PERMISSION_SCOPE`: the minted token has only the requested repository and permission scope.
+- `RUNTIME_INJECTED`: the intended agent runtime actually receives the provider capability.
 
-- Resource owner: `mojtaba-arvin`.
-- Repository access: only `openstrategist`.
-- Expiration: shortest practical lifetime, with an explicit rotation plan.
-- Required repository permission: Metadata — Read.
-- Grant only when the agent's real tasks require them:
-  - Contents — Read and write (branch/file/commit operations).
-  - Pull requests — Read and write (PR creation and updates).
-  - Issues — Read and write (issue maintenance).
-  - Actions — Read and write only for run inspection/retry/dispatch or artifact management.
-  - Workflows — Read and write only if modifying `.github/workflows/`.
-  - Checks and Commit statuses — Read-only only if the runtime must inspect these APIs.
-- Do not grant Administration, Secrets, organization administration, or unrelated permissions. The owner's existing authenticated `gh` session installs the Actions secret; this PAT does not need Secrets permission.
-- Prefer a fine-grained PAT; do not silently substitute a classic PAT or broaden scope if an operation is unsupported.
+App installation does not imply private-key availability, token minting, or runtime injection. The active ChatGPT GitHub integration is a separate credential path and must not be described as the owner's GitHub App.
 
-Create the token in GitHub Settings UI: https://github.com/settings/personal-access-tokens/new . GitHub does not provide a supported CLI or public REST endpoint to mint a fine-grained PAT. Review repository selection, permissions, and expiry before generating it.
+## Credential selection and security
 
-## Secret installation and verification
+1. Prefer the active GitHub integration or a narrowly scoped workflow `GITHUB_TOKEN` for operations they can perform.
+2. Use the central App provider only inside a trusted runtime and only for authorized operations requiring its permissions.
+3. Do not add a PAT or App private key to repository Actions secrets by default. Do not create or depend on `REPO_AUTOMATION_TOKEN` for new bootstraps.
+4. Never expose an App private key, JWT, installation token, or authorization header in source, shell history, arguments, logs, artifacts, comments, telemetry, crash reports, or chat.
+5. Never expose credentials to fork PRs, unreviewed external contributions, or jobs executing PR-controlled code. Do not use `pull_request_target` with an untrusted checkout.
+6. Never use credentials to bypass rulesets, branch protection, required checks, reviews, environment approvals, or release policy. Never force-push or admin-merge.
+7. If the central provider is not injected, continue with the active integration where possible and report the exact blocked capability. Do not ask the owner to paste a private key or token into chat or a normal terminal prompt.
 
-Use the repository owner's existing `gh` login to install the already-created PAT. Prompt silently, validate that the PAT can read this exact repository with a one-command `GH_TOKEN` binding, pipe it to `gh secret set REPO_AUTOMATION_TOKEN --repo mojtaba-arvin/openstrategist`, unset the shell variable, and verify only the secret name with `gh secret list`. Never attempt to read the secret value.
+## Current repository status
 
-These are separate facts:
-
-- `SECRET_PRESENT`: the Actions secret name appears in `gh secret list`.
-- `TOKEN_CAN_READ_TARGET_REPOSITORY`: a one-command authenticated read of this repository succeeds. This does not prove write permissions.
-- `RUNTIME_INJECTED`: a trusted runner explicitly maps the secret into the agent process. This has not been configured or verified in this repository.
-
-## Runtime and security boundaries
-
-- A repository Actions secret is encrypted and cannot be read back through GitHub APIs. It is not automatically available to ChatGPT, the GitHub connector, or an unrelated external runner.
-- No trusted agent-runner workflow currently exists in this repository. Therefore the secret, if installed, remains provisioned-but-not-injected until a separately reviewed trusted runner integration consumes it.
-- Do not add `REPO_AUTOMATION_TOKEN` to `repository-policy.yml`. That workflow executes repository-controlled code on `pull_request` and is a validation workflow, not an agent runtime.
-- Never pass the PAT to fork PR code, unreviewed external contributions, or jobs executing PR-controlled scripts. Do not switch to `pull_request_target` with an untrusted checkout.
-- Never print, echo, trace, serialize, persist, commit, upload, or include the token in arguments, logs, artifacts, comments, telemetry, crash reports, or chat. Disable shell tracing during credential handling and redact authorization headers and credential-bearing URLs.
-- Never use the token to bypass rulesets, branch protection, required checks, reviews, environment approvals, or release policy. Never force-push or admin-merge.
-- Restrict any future secret-bearing runner to trusted events/branches and the smallest step that needs the credential. Preserve least-privilege workflow permissions.
-- If no trusted runner exists, document the secret as provisioned-but-not-injected; do not create a dummy workflow merely to prove secret presence.
-
-## Safe one-command example
-
-Only when the variable is already present:
-
-```sh
-GH_TOKEN="$REPO_AUTOMATION_TOKEN" gh api repos/mojtaba-arvin/openstrategist
-```
-
-Never print the token. Secret presence, repository read access, granted write permissions, and runtime injection are distinct verification states.
+- GitHub App registration and All-repositories installation are owner-reported.
+- Private-key availability to a trusted provider: not verified.
+- Live installation-token minting and permission scope: not verified.
+- Runtime injection into an OpenStrategist agent runner: not configured or verified.
+- No repository-specific PAT secret is required for ordinary contribution work.
