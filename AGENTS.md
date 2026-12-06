@@ -11,4 +11,12 @@
 
 ## GitHub automation credentials
 
-Before GitHub operations, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md). Check whether `REPO_AUTOMATION_TOKEN` is actually available without printing its value. Prefer the active GitHub integration or least-privilege `GITHUB_TOKEN` when sufficient; use `REPO_AUTOMATION_TOKEN` only for operations that need its additional granted permissions. If absent or insufficient, continue all other work and report the exact blocked operation. Never expose the token to logs, untrusted PR/fork code, artifacts, comments, or chat, and never use it to bypass repository protections.
+Before GitHub operations that need API/CLI access beyond the active integration, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md).
+
+- Prefer the active GitHub integration or a workflow-provided `GITHUB_TOKEN` for operations it is authorized to perform.
+- For authorized cross-repository automation, use the centrally managed GitHub App installation-token provider from `mojtaba-arvin/commands/scripts/github-app-token-provider/` only when it is actually available in a trusted runtime.
+- The provider requires `GITHUB_APP_ID` and exactly one private-key source supplied by a trusted secret manager/runtime. Never place the private key or installation token in this repository, a workflow, a command argument, logs, artifacts, PRs, or chat.
+- Request tokens for the exact target repository and minimum required permissions. Refresh through the provider; never persist tokens.
+- App installation does not prove that the private key is available to this agent, that a token can be minted, or that a trusted runtime injects it. Report those states separately.
+- If the provider is unavailable, continue with the active GitHub integration for operations it supports and identify only the exact blocked operation. Do not fall back to creating a repository PAT secret by default.
+- Never expose credentials to PR-controlled or fork code, and never use any credential to bypass repository protections.
