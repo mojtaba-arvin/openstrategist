@@ -13,7 +13,7 @@ OpenStrategist supports an optional repository-scoped GitHub credential for trus
   python3 -m unittest discover -s tests -v
   ```
 - The existing `repository-policy.yml` workflow runs on `pull_request`, with read-only `contents` and `pull-requests` permissions. It validates the branch name, every PR commit message, and the tests through aggregate `policy-gate`.
-- CI execution is not proof of merge enforcement. The exact `policy-gate` context must also be required by active branch protection or rulesets. The current bootstrap inspection did not establish that fact; treat it as UNVERIFIED until checked by an administrator.
+- The active repository ruleset `openstrategist-main-policy-gate` (ID `28818114`) targets `refs/heads/main` and requires the exact `policy-gate` status context. This is verified merge enforcement, not merely a workflow convention. The ruleset also requires a pull request, review-thread resolution, deletion protection, and non-fast-forward protection; it has no bypass actors.
 - No trusted agent-runner workflow was found. The existing workflow is PR validation and must not receive the automation PAT.
 
 ## Credential discovery and selection
