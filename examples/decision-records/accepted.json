@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision-demo-accepted-001",
+  "proposal_id": "proposal-demo-onboarding-001",
+  "proposal_version": 1,
+  "project_id": "project-demo",
+  "disposition": "accepted",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "workspace-member:owner-1",
+    "role": "project owner"
+  },
+  "recorded_at": "2026-12-07T05:30:00Z",
+  "decision_at": "2026-12-07T05:29:00Z",
+  "rationale": "A bounded onboarding experiment is sufficiently reversible and directly tests the observed setup-friction hypothesis.",
+  "selected_option_id": "limited-onboarding-test",
+  "modification_summary": null,
+  "rejected_alternatives": [
+    {
+      "option_id": "full-product-rewrite",
+      "rationale": "The available evidence does not justify a broad rewrite."
+    },
+    {
+      "option_id": "no-action",
+      "rationale": "A low-risk experiment can resolve a material uncertainty."
+    }
+  ],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "date",
+    "description": "Review leading and lagging indicators after the declared experiment horizon.",
+    "owner_ref": "workspace-member:owner-1",
+    "target_at": "2026-12-21T00:00:00Z"
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "evidence:setup-failure-001",
+    "evidence:usability-session-004"
+  ],
+  "not_reviewed_reason": null
+}
