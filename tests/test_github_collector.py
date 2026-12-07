@@ -1,12 +1,16 @@
 import json
 import tempfile
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.evidence_contract import validate_bundle
 from scripts.github_collector import (
     collect_project,
     make_evidence,
+    GitHubAPIError,
     GitHubClient,
     safe_filename,
     sanitize_object,
@@ -151,6 +155,37 @@ class PaginationTests(unittest.TestCase):
             client.get_paginated(
                 "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=2
             )
+
+
+class APIErrorClient(FakeClient):
+    def get_paginated(self, url, *, items_key=None, max_pages=10):
+        if "/pulls?" in url:
+            raise GitHubAPIError(403, "HTTP 403 (GitHub API rate limit exhausted)")
+        return super().get_paginated(url, items_key=items_key, max_pages=max_pages)
+
+
+class GitHubAPIErrorTests(unittest.TestCase):
+    def test_rate_limit_is_classified_without_exposing_response_body(self):
+        headers = Message()
+        headers["X-RateLimit-Remaining"] = "0"
+        error = urllib.error.HTTPError(
+            "https://api.github.com/repos/owner/repo", 403, "Forbidden", headers, None
+        )
+        with patch("scripts.github_collector.urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesRegex(GitHubAPIError, "rate limit exhausted"):
+                GitHubClient("test-token").get_json("https://api.github.com/repos/owner/repo")
+
+    def test_permission_or_rate_limit_gap_is_retained_in_bundle_coverage(self):
+        bundle = collect_project(
+            APIErrorClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+        pull_coverage = next(item for item in bundle["coverage"] if item["scope"] == "pull_requests")
+        self.assertEqual(pull_coverage["status"], "unavailable")
+        self.assertIn("rate limit exhausted", pull_coverage["reason"])
+        self.assertTrue(bundle["evidence"])
 
 
 class CollectionTests(unittest.TestCase):
