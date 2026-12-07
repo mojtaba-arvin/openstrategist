@@ -22,7 +22,7 @@
 - [ADR-0006: Deployment strategy](architecture/decisions/ADR-0006-deployment-strategy.md)
 - [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
 
-## Protocols
+## Collectors\n- [GitHub evidence collector](collectors/github-evidence-collector.md)\n\n## Protocols
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
 - [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
 - [Next Best Action and decision evaluation](protocols/next-best-action.md)
