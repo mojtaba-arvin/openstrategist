@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision-demo-modified-001",
+  "proposal_id": "proposal-demo-architecture-rewrite-001",
+  "proposal_version": 1,
+  "project_id": "project-demo",
+  "disposition": "modified",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "workspace-member:owner-1",
+    "role": "engineering owner"
+  },
+  "recorded_at": "2026-12-07T05:40:00Z",
+  "decision_at": "2026-12-07T05:39:00Z",
+  "rationale": "The proposed full rewrite is not supported by the available evidence; a narrow profiling experiment is safer and more informative.",
+  "selected_option_id": "profile-one-dependency",
+  "modification_summary": "Replace the full rewrite with a time-bounded profiling and dependency-isolation experiment.",
+  "rejected_alternatives": [
+    {
+      "option_id": "full-rewrite",
+      "rationale": "High cost and low reversibility without evidence of an architectural bottleneck."
+    }
+  ],
+  "dissent": [
+    {
+      "actor_ref": "workspace-member:engineer-2",
+      "position": "prefers full rewrite",
+      "rationale": "Concern that the current abstraction will constrain future changes."
+    }
+  ],
+  "override_of": "proposal-demo-architecture-rewrite-001",
+  "review_trigger": {
+    "kind": "metric",
+    "description": "Review after the declared workload profiling run completes.",
+    "owner_ref": "workspace-member:owner-1",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "evidence:ci-failure-pattern-001"
+  ],
+  "not_reviewed_reason": null
+}
