@@ -91,6 +91,98 @@ Persist accepted evidence append-only. A correction or later snapshot is a new o
 
 Deterministic projections are rebuildable views over retained evidence. Each projection records its method/version and input evidence references. A projection is not itself provider evidence. The strategic protocols consume bundles/projections, not webhook delivery objects or provider API response shapes.
 
+### 2.7 Sequence diagrams
+
+#### Webhook receipt, duplicate handling, and asynchronous enrichment
+
+```mermaid
+sequenceDiagram
+    participant GH as GitHub
+    participant Ingress as Webhook ingress
+    participant Inbox as Durable inbox
+    participant Worker as Async worker
+    participant API as GitHub API
+    participant Ledger as Evidence ledger
+    participant View as Projection
+
+    GH->>Ingress: POST raw delivery
+    Ingress->>Ingress: Verify HMAC before parsing
+    alt Invalid signature
+        Ingress-->>GH: 401/403; do not enqueue
+    else Valid signature
+        Ingress->>Inbox: Insert delivery ID + protected payload
+        alt Inbox write fails
+            Inbox-->>Ingress: Commit failed
+            Ingress-->>GH: Non-2xx; provider may redeliver
+        else Inbox write succeeds
+            Inbox-->>Ingress: Durable commit
+            Ingress-->>GH: 2xx acknowledgement
+            Worker->>Inbox: Claim committed delivery
+            Worker->>API: Re-check authorization and enrich resource
+            alt 401/403 revoked or permission lost
+                API-->>Worker: Authorization failure
+                Worker->>Inbox: Stop retry; mark scope unavailable
+            else 429/5xx/network failure
+                API-->>Worker: Retryable failure
+                Worker->>Inbox: Schedule bounded retry
+            else Resource read succeeds
+                API-->>Worker: Current resource state
+                Worker->>Ledger: Append normalized event and API observation
+                Ledger-->>Worker: Durable evidence commit
+                Worker->>View: Refresh deterministic projection
+            end
+        end
+    end
+```
+
+#### Reconciliation after missed delivery or service outage
+
+```mermaid
+sequenceDiagram
+    participant Scheduler as Reconciliation scheduler
+    participant Checkpoint as Resource checkpoint
+    participant API as GitHub API
+    participant Normalizer
+    participant Ledger as Evidence ledger
+    participant View as Projection
+
+    Scheduler->>Checkpoint: Load connection/resource cursor
+    Scheduler->>API: Fetch bounded overlapping window
+    loop Each page within configured budget
+        API-->>Scheduler: Page + next cursor
+        Scheduler->>Normalizer: Normalize source snapshot
+        Normalizer->>Ledger: Append idempotently
+    end
+    alt All pages persisted
+        Scheduler->>Checkpoint: Advance cursor after durable writes
+        Scheduler->>View: Rebuild/refresh projection
+    else API failure or page budget exhausted
+        Scheduler->>Ledger: Record partial/unavailable coverage
+        Note over Scheduler,Checkpoint: Do not advance beyond failed segment
+    end
+```
+
+#### Offline/local collection and replay
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant CLI as Local collector
+    participant API as GitHub API
+    participant File as Local Evidence Bundle
+    participant Validator
+    participant Protocol
+
+    User->>CLI: Run with explicit project mapping
+    CLI->>API: Read bounded repository/resource pages
+    API-->>CLI: Data, pagination, or API errors
+    CLI->>File: Normalize + write bundle with coverage
+    File->>Validator: Validate schema and privacy audit
+    Validator-->>User: Pass/fail without uploading
+    User->>Protocol: Replay validated bundle
+    Protocol-->>User: Traceable assessment/proposal
+```
+
 ## 3. Reconciliation and bounded backfill
 
 Webhook capture improves freshness; reconciliation repairs gaps and discovers current state not represented by received events.
