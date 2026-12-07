@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://openstrategist.dev/schemas/decision-record.schema.json",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/decision-record.schema.json",
   "title": "OpenStrategist Decision Record",
   "description": "A human disposition of an immutable Decision Proposal. This record never grants execution authorization.",
   "type": "object",
