@@ -394,5 +394,6 @@
         }
       }
     }
-  ]
+  ],
+  "$comment": "Canonical schema identifier follows the repository's published Evidence Bundle schema URI convention."
 }
