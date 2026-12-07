@@ -196,11 +196,12 @@ A separate worker process may scale independently while remaining in the same co
 
 | Stage | Allowed capability | Exit evidence |
 |---|---|---|
-| Gate 1 — local evidence path | Local CLI, canonical bundles, fixture tests, optional manual Actions artifact | Reproducible exports, schema/privacy checks, real-repository smoke test, known coverage/error behavior |
-| Gate 2 — continuous-ingestion decision | Design/prototype product App, ingress, inbox, enrichment, reconciliation | Demonstrated freshness need; local/Actions insufficiency; measured volume and cost; threat model, retention, residency, tenant model |
-| Gate 3 — operational deployment | Hosted or self-hosted service, worker/scheduler, SLOs and support | Backup/restore, key rotation, revocation, DLQ operations, tenant-isolation tests, incident and deletion procedures |
+| Gate 0 — protocol and evidence readiness | Local CLI, canonical bundles, fixture tests, optional manual Actions artifact | Reproducible exports, schema/privacy checks, real-repository smoke test, known coverage/error behavior, and replayable protocol inputs |
+| Gate 1 — pilot feasibility and decision usefulness | Run the defined project/decision pilot; do not conflate this with ingestion deployment | Freeze lifecycle rubric, sampling rules, baseline missingness, material-decision definition and experiment horizons; observe the required decisions and report attribution limits |
+| Gate 2 — continuous-ingestion justification | Only if a measured freshness/automation need cannot reasonably be met by local collection | Expected event volume/repository count; permission/privacy model; webhook loss/reordering/duplicate and reconciliation requirements; cost/failure ownership; tested threat model and retention/deletion policy |
+| Gate 3 — deployment expansion | Hosted or self-hosted service, worker/scheduler, SLOs and support | Backup/restore, key rotation, revocation, DLQ operations, tenant-isolation tests, incident and deletion procedures, residency and cost model |
 
-The current repository is in Gate 1. Gate 2 is a decision gate, not an automatic roadmap date. Do not deploy hosted infrastructure or create a product GitHub App as part of this issue.
+The repository is completing Gate 0; the real-repository Actions smoke test remains outstanding. Gate 1 is pilot feasibility and decision usefulness, not a local-ingestion milestone. Gate 2 is a decision gate, not an automatic roadmap date. Do not deploy hosted infrastructure or create a product GitHub App as part of this issue.
 
 ## 9. Required scenario walkthroughs
 
