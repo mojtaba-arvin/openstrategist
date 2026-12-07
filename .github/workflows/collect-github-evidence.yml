@@ -40,6 +40,8 @@ jobs:
             ""|/*|*..*) echo "mapping_path must be a safe repository-relative path" >&2; exit 2 ;;
           esac
           test -f "$MAPPING_PATH"
+      - name: Install schema validation dependency
+        run: python3 -m pip install --disable-pip-version-check --requirement requirements-test.txt
       - name: Collect and export Evidence Bundles
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,6 +53,19 @@ jobs:
             --mapping "$MAPPING_PATH" \
             --output-dir "$RUNNER_TEMP/evidence-bundles" \
             --max-pages-per-endpoint "$MAX_PAGES"
+      - name: Validate schema and audit exported payloads
+        env:
+          BUNDLE_DIR: ${{ runner.temp }}/evidence-bundles
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=( "$BUNDLE_DIR"/*.json )
+          if (( ${#bundles[@]} == 0 )); then
+            echo "Collector produced no Evidence Bundles" >&2
+            exit 1
+          fi
+          python3 -m scripts.evidence_contract "${bundles[@]}"
+          python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
       - name: Upload explicit collection output
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
