@@ -33,7 +33,7 @@ No hosted ingestion service, product GitHub App, webhook endpoint, queue, or mul
 
 - A provider delivery, source event, API observation, and reconstructed projection are different records/claims.
 - Verify webhook HMAC over the raw body before trusting payload fields; persist the delivery before acknowledging it and respond within GitHub's 10-second delivery window.
-- Do not assume automatic webhook retries: GitHub requires explicit failed-delivery redelivery (documented for the preceding three days) and reconciliation remains the independent repair path.
+- Do not assume automatic webhook retries: GitHub requires explicit failed-delivery redelivery (documented for the preceding three days) and reconciliation remains the independent repair path. GitHub App delivery APIs require an App JWT generated from the App ID/private key; the repository-scoped `GITHUB_TOKEN` is not sufficient.
 - Delivery ID deduplicates a delivery; evidence identity identifies a normalized observation.
 - Do not assume delivery order is source order. Enrich current state and prevent stale projections from overwriting newer state.
 - Reconcile periodically with bounded overlapping windows and durable per-resource checkpoints.
