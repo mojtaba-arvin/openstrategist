@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstrategist.dev/schemas/decision-record.schema.json",
+  "title": "OpenStrategist Decision Record",
+  "description": "A human disposition of an immutable Decision Proposal. This record never grants execution authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision_id",
+    "proposal_id",
+    "proposal_version",
+    "project_id",
+    "disposition",
+    "owner_status",
+    "decision_owner",
+    "recorded_at",
+    "decision_at",
+    "rationale",
+    "selected_option_id",
+    "modification_summary",
+    "rejected_alternatives",
+    "dissent",
+    "override_of",
+    "review_trigger",
+    "authorization_refs",
+    "evidence_refs",
+    "not_reviewed_reason"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposal_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposal_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "disposition": {
+      "enum": [
+        "accepted",
+        "modified",
+        "rejected",
+        "deferred",
+        "no_action",
+        "not_reviewed"
+      ]
+    },
+    "owner_status": {
+      "enum": [
+        "assigned",
+        "unassigned"
+      ]
+    },
+    "decision_owner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor_id",
+            "role"
+          ],
+          "properties": {
+            "actor_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decision_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "selected_option_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "modification_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rejected_alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "option_id",
+          "rationale"
+        ],
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "dissent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actor_ref",
+          "position",
+          "rationale"
+        ],
+        "properties": {
+          "actor_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "position": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "override_of": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "description",
+            "owner_ref",
+            "target_at"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "date",
+                "metric",
+                "event",
+                "manual_review"
+              ]
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "authorization_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "References to separate authorization records; never an authorization grant by this Decision Record."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "not_reviewed_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "owner_status": {
+            "const": "assigned"
+          }
+        },
+        "required": [
+          "owner_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_owner": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner_status": {
+            "const": "unassigned"
+          }
+        },
+        "required": [
+          "owner_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_owner": {
+            "type": "null"
+          },
+          "disposition": {
+            "const": "not_reviewed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "not_reviewed"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_at": {
+            "type": "null"
+          },
+          "not_reviewed_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "decision_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "not_reviewed_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "enum": [
+              "accepted",
+              "modified"
+            ]
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected_option_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "modified"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "modification_summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "deferred"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "review_trigger": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "no_action"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "selected_option_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
