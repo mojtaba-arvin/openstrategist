@@ -310,11 +310,11 @@ def collect_project(
     evidence: list[dict[str, Any]] = []
     coverage: list[dict[str, Any]] = []
     endpoints = [
-        ("issues", "issues", None),
-        ("pulls", "pull_requests", None),
-        ("releases", "releases", None),
-        ("commits", "commits", None),
-        ("actions/runs", "workflow_runs", "workflow_runs"),
+        ("issues", "issue", None),
+        ("pulls", "pull_request", None),
+        ("releases", "release", None),
+        ("commits", "commit", None),
+        ("actions/runs", "workflow_run", "workflow_runs"),
     ]
 
     for repository in project["repositories"]:
