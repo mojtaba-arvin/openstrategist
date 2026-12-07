@@ -54,7 +54,7 @@ The webhook ingress path must:
 3. Validate required delivery/event headers and resolve the installation to an already-authorized source connection.
 4. Persist the delivery in a durable inbox with a uniqueness constraint on the provider connection/installation and delivery ID.
 5. Commit the inbox record before acknowledging successful receipt.
-6. Return promptly; normalization, enrichment, and projection happen asynchronously.
+6. Return a 2XX response within 10 seconds after the inbox commit; normalization, enrichment, and projection happen asynchronously. Do not wait for a worker or provider API call before acknowledging receipt.
 
 The inbox stores the minimum delivery envelope and the payload or a protected payload reference needed for processing. Apply encryption, access controls, retention, and redaction policy to retained webhook content. Do not put secrets or unnecessary free text in logs.
 
@@ -66,7 +66,7 @@ Use two distinct identities:
 - **Delivery identity:** provider delivery ID, scoped to the connection/installation. It prevents the same delivery from being processed twice.
 - **Evidence identity:** canonical identity of the normalized observation, scoped to provider resource/object and normalizer semantics.
 
-A duplicate delivery is acknowledged after confirming the inbox already contains it; it does not create duplicate processing. Different deliveries may describe the same logical object or state and must not be deduplicated solely by delivery ID.
+A duplicate delivery is acknowledged after confirming the inbox already contains it; it does not create duplicate processing. GitHub's `X-GitHub-Delivery` value is reused when a delivery is explicitly redelivered, so it is the delivery-level idempotency key. Different deliveries may describe the same logical object or state and must not be deduplicated solely by delivery ID.
 
 Do not assume webhook arrival order equals source-event order or current-state order. Preserve the received event as an observation with its delivery ID and source timestamp where available. For current-state projections, enrich from the provider API and guard against stale responses using provider update timestamps/ETags or equivalent version signals. An older delivery may be retained as evidence without rolling a newer projection backwards.
 
@@ -119,7 +119,7 @@ sequenceDiagram
         Ingress->>Inbox: Insert delivery ID + protected payload
         alt Inbox write fails
             Inbox-->>Ingress: Commit failed
-            Ingress-->>GH: Non-2xx; provider may redeliver
+            Ingress-->>GH: Non-2xx; no automatic redelivery; schedule explicit recovery
         else Inbox write succeeds
             Inbox-->>Ingress: Durable commit
             Ingress-->>GH: 2xx acknowledgement
@@ -213,7 +213,7 @@ Backfill is bounded by provider API retention, permissions, rate limits, paginat
 |---|---|---|---|
 | Invalid webhook signature | Reject before parsing/trusting payload; do not enqueue | No retry as trusted evidence; alert/rate-limit abuse as appropriate | No source evidence; security event may be recorded separately |
 | Duplicate delivery ID | Acknowledge after idempotency check; no duplicate work | Inbox uniqueness constraint | One delivery record; no duplicate evidence |
-| Webhook endpoint unavailable before durable receipt | Provider may retry within its delivery policy; do not claim receipt | Provider redelivery plus periodic reconciliation | Gap remains unknown until reconciliation |
+| Webhook endpoint unavailable before durable receipt | GitHub does not automatically redeliver failed deliveries; do not claim receipt | Explicit redelivery operation/job (when still available) plus periodic API reconciliation | Gap remains unknown until reconciliation |
 | Worker crashes after inbox commit | Delivery remains durable and unacknowledged work is discoverable | Internal worker retry | Inbox record retained; no loss from process crash |
 | API 429 / secondary rate limit | Respect Retry-After/reset information; pause affected connection/resource | API enrichment worker or reconciliation scheduler | Partial coverage until successful retry |
 | API 5xx/network timeout | Bounded exponential backoff with jitter | Worker | Partial coverage; checkpoint does not advance over failed segment |
@@ -228,8 +228,8 @@ Backfill is bounded by provider API retention, permissions, rate limits, paginat
 
 ### Retry policy
 
-- **Provider delivery retry** handles failure before the endpoint durably accepts a delivery. Do not rely on it as the only retry mechanism.
-- **Internal processing retry** begins only after durable inbox commit. Use bounded exponential backoff with jitter; respect provider rate-limit headers and connection-level budgets.
+- **GitHub webhook redelivery is not automatic.** A failed delivery must be explicitly redelivered through the UI/API or an operator-controlled redelivery job. GitHub documents a three-day redelivery window; delivery history outside that window may no longer be recoverable through redelivery. API reconciliation remains necessary even when redelivery is available.
+- **Internal processing retry** begins only after durable inbox commit. Use bounded exponential backoff with jitter; respect `Retry-After`, `X-RateLimit-Reset`, and `X-RateLimit-Remaining`. For secondary limits without a retry header or exhausted primary quota, pause according to GitHub's guidance and stop after a bounded number of attempts. Do not continue hammering a rate-limited API.
 - **Dead-letter handling** is for exhausted, malformed, or repeatedly failing work. Store failure classification and a protected reference, not a copy of sensitive payload in logs. Redrive is an explicit operator action after the cause is fixed.
 - **Reconciliation retry** is independent of webhook redelivery and uses durable resource checkpoints. A successful webhook must not suppress periodic reconciliation.
 
@@ -322,3 +322,15 @@ The repository is completing Gate 0; the real-repository Actions smoke test rema
 - API failure, permission gap, pagination truncation, and offline operation never become zero or complete coverage.
 - A bundle can be validated and replayed without live provider access.
 - No hosted infrastructure, new App, repository write permission, or strategic execution capability is introduced by this design.
+
+
+## 11. Provider documentation and operational references
+
+The GitHub-specific behavior above is grounded in the following provider documentation; re-check these pages when implementing the future App/webhook service because provider behavior and API requirements can evolve:
+
+- [Handling failed webhook deliveries](https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries): GitHub does not automatically redeliver failed deliveries; recovery is manual or implemented by an explicit script/job.
+- [Redelivering webhooks](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks): deliveries from the past three days can be redelivered; the original delivery identifier is retained.
+- [Best practices for using webhooks](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks): use a webhook secret, respond within 10 seconds, check event/action, use `X-GitHub-Delivery`, and redeliver missed deliveries.
+- [REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api): use response headers, honor `Retry-After` and `X-RateLimit-Reset`, and apply bounded exponential backoff for secondary limits.
+- [REST API best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api): prefer authenticated conditional requests, request only needed data, and avoid excessive concurrency.
+- [REST API troubleshooting](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api): a 404 for a private resource can intentionally conceal whether the resource exists.
