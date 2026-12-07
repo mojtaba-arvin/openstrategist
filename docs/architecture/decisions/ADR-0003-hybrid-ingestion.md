@@ -5,7 +5,7 @@
 
 ## Context
 
-Pull APIs, GitHub Actions, webhooks, and self-hosted endpoints solve different parts of collection. Webhooks can be missed, duplicated, reordered, and delayed; they are not a complete historical ledger. Continuous ingestion adds a public ingress boundary, secret lifecycle, durable storage, asynchronous processing, reconciliation, tenant isolation, and on-call responsibility.
+Pull APIs, GitHub Actions, webhooks, and self-hosted endpoints solve different parts of collection. Webhooks can be missed, duplicated, reordered, and delayed; GitHub does not automatically redeliver failed webhook deliveries, so recovery requires explicit redelivery and API reconciliation. They are not a complete historical ledger. Continuous ingestion adds a public ingress boundary, secret lifecycle, durable storage, asynchronous processing, reconciliation, tenant isolation, and on-call responsibility.
 
 The product must validate its canonical evidence contract and strategic protocols before assuming those operational costs. The repository automation GitHub App is a separate identity from a future product GitHub App.
 
@@ -32,7 +32,8 @@ No hosted ingestion service, product GitHub App, webhook endpoint, queue, or mul
 ## Core invariants
 
 - A provider delivery, source event, API observation, and reconstructed projection are different records/claims.
-- Verify webhook HMAC over the raw body before trusting payload fields; persist the delivery before acknowledging it.
+- Verify webhook HMAC over the raw body before trusting payload fields; persist the delivery before acknowledging it and respond within GitHub's 10-second delivery window.
+- Do not assume automatic webhook retries: GitHub requires explicit failed-delivery redelivery (documented for the preceding three days) and reconciliation remains the independent repair path.
 - Delivery ID deduplicates a delivery; evidence identity identifies a normalized observation.
 - Do not assume delivery order is source order. Enrich current state and prevent stale projections from overwriting newer state.
 - Reconcile periodically with bounded overlapping windows and durable per-resource checkpoints.
