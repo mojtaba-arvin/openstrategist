@@ -140,6 +140,10 @@ Required Decision Record fields:
 
 A human override is preserved as a decision event with its rationale and relationship to the original proposal. Do not overwrite the agent recommendation or present the override as agent agreement.
 
+The machine-readable Draft 2020-12 schema is [decision-record.schema.json](../../schemas/decision-record.schema.json). Representative accepted, modified, no-action, and not-reviewed records are in [examples/decision-records](../../examples/decision-records/). The schema enforces owner/disposition consistency, explicit review state, and the separation between decision references and execution authorization. Validate it with:
+
+    python3 -m unittest discover -s tests -p test_decision_record_contract.py -v
+
 ### 5.3 Execution Authorization
 
 Authorization is a separate, explicit, scoped, time-bounded, revocable grant. It records:
