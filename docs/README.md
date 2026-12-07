@@ -10,6 +10,7 @@
 - [Domain model](architecture/domain-model.md)
 - [Canonical Evidence Bundle contract](architecture/evidence-contract.md) (JSON Schema: [evidence-bundle.schema.json](../schemas/evidence-bundle.schema.json); [representative examples](../examples/evidence-bundles/))
 - [Ingestion architecture](architecture/ingestion-architecture.md)
+- [Hybrid ingestion lifecycle and reconciliation](architecture/ingestion-lifecycle.md)
 - [Security and data governance](architecture/security-and-data-governance.md)
 - [Deployment models](architecture/deployment-models.md)
 
@@ -22,7 +23,10 @@
 - [ADR-0006: Deployment strategy](architecture/decisions/ADR-0006-deployment-strategy.md)
 - [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
 
-## Collectors\n- [GitHub evidence collector](collectors/github-evidence-collector.md)\n\n## Protocols
+## Collectors
+- [GitHub evidence collector](collectors/github-evidence-collector.md)
+
+## Protocols
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
 - [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
 - [Next Best Action and decision evaluation](protocols/next-best-action.md)

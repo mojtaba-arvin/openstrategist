@@ -1,6 +1,6 @@
 # Evidence ingestion architecture
 
-## Decision summary
+**Detailed design:** see [Hybrid ingestion lifecycle and reconciliation](ingestion-lifecycle.md) for all five options, source registration, snapshots, webhook receipt, idempotency, enrichment, reconciliation, failure ownership, cost/security boundaries, stage gates, and scenario walkthroughs.\n\n## Decision summary
 Use a staged hybrid strategy. The long-term architecture combines event capture, provider API enrichment, reconciliation, and portable Evidence Bundles. The first implementation is local-first; continuous hosted ingestion is deferred until evidence demonstrates a freshness/automation need that local collection cannot satisfy.
 
 ## Options
