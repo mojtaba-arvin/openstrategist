@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision-demo-not-reviewed-001",
+  "proposal_id": "proposal-demo-storage-migration-001",
+  "proposal_version": 1,
+  "project_id": "project-demo",
+  "disposition": "not_reviewed",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "workspace-member:owner-1",
+    "role": "project owner"
+  },
+  "recorded_at": "2026-12-07T05:30:00Z",
+  "decision_at": null,
+  "rationale": "No human disposition was recorded by the declared review trigger.",
+  "selected_option_id": null,
+  "modification_summary": null,
+  "rejected_alternatives": [],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "date",
+    "description": "Decision review deadline",
+    "owner_ref": "workspace-member:owner-1",
+    "target_at": "2026-12-06T00:00:00Z"
+  },
+  "authorization_refs": [],
+  "evidence_refs": [],
+  "not_reviewed_reason": "The review trigger passed without a recorded response."
+}
