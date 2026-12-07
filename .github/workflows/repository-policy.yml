@@ -47,7 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Run positive, negative, pagination-batch, and aggregate-gate tests
+      - name: Install pinned test dependencies
+        run: python3 -m pip install --disable-pip-version-check --requirement requirements-test.txt
+      - name: Run repository policy and Evidence Bundle contract tests
         run: python3 -m unittest discover -s tests -v
 
   policy-gate:
