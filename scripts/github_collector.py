@@ -189,6 +189,7 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
         return "repository", object_id, item.get("updated_at") or item.get("pushed_at"), payload
     if kind == "issue":
         object_id = str(item.get("id", ""))
+        labels = item.get("labels")
         payload = {
             "number": item.get("number"),
             "state": item.get("state"),
@@ -196,8 +197,8 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
             "updated_at": item.get("updated_at"),
             "closed_at": item.get("closed_at"),
             "labels": sorted(
-                label.get("name", "") for label in item.get("labels", []) if isinstance(label, dict)
-            ),
+                label.get("name", "") for label in labels if isinstance(label, dict)
+            ) if isinstance(labels, list) else [],
         }
         return "issue", object_id, item.get("updated_at") or item.get("created_at"), payload
     if kind == "pull_request":
@@ -206,7 +207,7 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
             "number": item.get("number"),
             "state": item.get("state"),
             "draft": item.get("draft"),
-            "merged": item.get("merged"),
+            "merged": bool(item.get("merged_at")) if "merged" not in item else item.get("merged"),
             "created_at": item.get("created_at"),
             "updated_at": item.get("updated_at"),
             "closed_at": item.get("closed_at"),
