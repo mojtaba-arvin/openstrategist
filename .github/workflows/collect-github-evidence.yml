@@ -1,0 +1,60 @@
+name: Collect GitHub evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      mapping_path:
+        description: Repository-relative JSON project mapping
+        required: true
+        default: examples/collector/project-map.example.json
+        type: string
+      max_pages_per_endpoint:
+        description: Maximum pages to read per resource endpoint (1-100)
+        required: true
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: github-evidence-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: collect-read-only-evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate mapping path
+        env:
+          MAPPING_PATH: ${{ inputs.mapping_path }}
+        run: |
+          set -euo pipefail
+          case "$MAPPING_PATH" in
+            ""|/*|*..*) echo "mapping_path must be a safe repository-relative path" >&2; exit 2 ;;
+          esac
+          test -f "$MAPPING_PATH"
+      - name: Collect and export Evidence Bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_PAGES: ${{ inputs.max_pages_per_endpoint }}
+          MAPPING_PATH: ${{ inputs.mapping_path }}
+        run: |
+          set -euo pipefail
+          python3 scripts/github_collector.py \
+            --mapping "$MAPPING_PATH" \
+            --output-dir "$RUNNER_TEMP/evidence-bundles" \
+            --max-pages-per-endpoint "$MAX_PAGES"
+      - name: Upload explicit collection output
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: evidence-bundles-${{ github.run_id }}
+          path: ${{ runner.temp }}/evidence-bundles/*.json
+          if-no-files-found: error
+          retention-days: 1

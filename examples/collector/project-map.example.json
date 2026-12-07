@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {
+      "project_id": "project-openstrategist-demo",
+      "repositories": [
+        "mojtaba-arvin/openstrategist"
+      ]
+    }
+  ]
+}

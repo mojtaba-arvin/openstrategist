@@ -1,0 +1,186 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.evidence_contract import validate_bundle
+from scripts.github_collector import (
+    collect_project,
+    make_evidence,
+    GitHubClient,
+    safe_filename,
+    sanitize_object,
+    validate_mapping,
+    write_bundles,
+)
+
+
+class MappingTests(unittest.TestCase):
+    def test_accepts_explicit_project_mapping(self):
+        projects = validate_mapping({
+            "projects": [
+                {"project_id": "project-alpha", "repositories": ["owner/api", "owner/web"]},
+                {"project_id": "project-beta", "repositories": ["owner/platform"]},
+            ]
+        })
+        self.assertEqual(len(projects), 2)
+        self.assertEqual(projects[0]["repositories"], ["owner/api", "owner/web"])
+
+    def test_rejects_implicit_or_ambiguous_mapping(self):
+        for mapping in (
+            {},
+            {"projects": []},
+            {"projects": [{"project_id": "p", "repositories": []}]},
+            {"projects": [{"project_id": "p", "repositories": ["not-a-repository"]}]},
+            {"projects": [{"project_id": "p", "repositories": ["owner/api", "owner/api"]}]},
+            {"projects": [{"project_id": "p", "repositories": ["owner/api"]},
+                          {"project_id": "p", "repositories": ["owner/web"]}]},
+        ):
+            with self.subTest(mapping=mapping):
+                with self.assertRaises(ValueError):
+                    validate_mapping(mapping)
+
+
+class NormalizationTests(unittest.TestCase):
+    def test_issue_normalization_excludes_body_and_author(self):
+        kind, object_id, occurred_at, payload = sanitize_object("issue", {
+            "id": 101, "number": 7, "state": "open", "created_at": "2026-12-01T00:00:00Z",
+            "updated_at": "2026-12-02T00:00:00Z", "body": "private text",
+            "user": {"login": "person"}, "labels": [{"name": "bug"}],
+        })
+        self.assertEqual((kind, object_id), ("issue", "101"))
+        self.assertEqual(occurred_at, "2026-12-02T00:00:00Z")
+        self.assertNotIn("body", payload)
+        self.assertNotIn("user", payload)
+        self.assertEqual(payload["labels"], ["bug"])
+
+    def test_evidence_identity_is_stable_for_same_normalized_snapshot(self):
+        item = {"id": 101, "number": 7, "state": "open", "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-02T00:00:00Z", "labels": []}
+        first = make_evidence("123", "issue", item, project_id="p", observed_at="2026-12-03T00:00:00Z",
+                              recorded_at="2026-12-03T00:00:01Z", capture_method="cli",
+                              coverage_status="complete_for_declared_scope", coverage_reason=None)
+        second = make_evidence("123", "issue", item, project_id="p", observed_at="2026-12-04T00:00:00Z",
+                               recorded_at="2026-12-04T00:00:01Z", capture_method="cli",
+                               coverage_status="complete_for_declared_scope", coverage_reason=None)
+        changed = dict(item, state="closed")
+        third = make_evidence("123", "issue", changed, project_id="p", observed_at="2026-12-04T00:00:00Z",
+                              recorded_at="2026-12-04T00:00:01Z", capture_method="cli",
+                              coverage_status="complete_for_declared_scope", coverage_reason=None)
+        self.assertEqual(first["evidence_id"], second["evidence_id"])
+        self.assertNotEqual(first["evidence_id"], third["evidence_id"])
+        self.assertTrue(first["provenance"]["payload_digest"].startswith("sha256:"))
+
+
+class FakeClient:
+    def get_json(self, url):
+        return ({
+            "id": 123,
+            "name": "sample",
+            "full_name": "owner/sample",
+            "visibility": "public",
+            "default_branch": "main",
+            "updated_at": "2026-12-06T00:00:00Z",
+        }, {})
+
+    def get_paginated(self, url, *, items_key=None, max_pages=10):
+        if "/issues?" in url:
+            return ([{"id": 11, "number": 1, "state": "open", "created_at": "2026-12-01T00:00:00Z",
+                      "updated_at": "2026-12-02T00:00:00Z", "labels": []},
+                     {"id": 12, "number": 2, "state": "open", "pull_request": {},
+                      "created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-02T00:00:00Z"}],
+                    "complete_for_declared_scope", None, "page=1")
+        if "/pulls?" in url:
+            return ([{"id": 21, "number": 3, "state": "closed", "draft": False, "merged_at": None,
+                      "created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-03T00:00:00Z"}],
+                    "partial", "max-pages-per-endpoint limit (1) reached", "page=1")
+        if "/releases?" in url:
+            return ([{"id": 31, "tag_name": "v1", "draft": False, "prerelease": False,
+                      "created_at": "2026-12-01T00:00:00Z", "published_at": "2026-12-02T00:00:00Z"}],
+                    "complete_for_declared_scope", None, "page=1")
+        if "/commits?" in url:
+            return ([{"sha": "abc123", "commit": {"author": {"date": "2026-12-02T00:00:00Z"}}}],
+                    "complete_for_declared_scope", None, "page=1")
+        if "/actions/runs?" in url:
+            return ([{"id": 41, "name": "CI", "event": "push", "status": "completed",
+                      "conclusion": "success", "created_at": "2026-12-02T00:00:00Z",
+                      "updated_at": "2026-12-02T00:01:00Z", "head_sha": "abc123"}],
+                    "complete_for_declared_scope", None, "page=1")
+        raise AssertionError(url)
+
+
+class PaginationClient(GitHubClient):
+    def __init__(self, pages):
+        super().__init__("test-token")
+        self.pages = list(pages)
+
+    def get_json(self, url):
+        return self.pages.pop(0)
+
+
+class PaginationTests(unittest.TestCase):
+    def test_paginates_until_next_link_is_absent(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://api.github.com/repos/owner/repo/issues?page=2>; rel="next"'}),
+            ([{"id": 2}], {}),
+        ])
+        items, status, reason, cursor = client.get_paginated(
+            "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=2
+        )
+        self.assertEqual([item["id"] for item in items], [1, 2])
+        self.assertEqual(status, "complete_for_declared_scope")
+        self.assertIsNone(reason)
+        self.assertIn("page=2", cursor)
+
+    def test_marks_truncated_pagination_as_partial(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://api.github.com/repos/owner/repo/issues?page=2>; rel="next"'}),
+        ])
+        items, status, reason, _ = client.get_paginated(
+            "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=1
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(status, "partial")
+        self.assertIn("max-pages-per-endpoint", reason)
+
+    def test_refuses_pagination_links_to_other_hosts(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://example.com/steal?page=2>; rel="next"'}),
+        ])
+        with self.assertRaises(RuntimeError):
+            client.get_paginated(
+                "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=2
+            )
+
+
+class CollectionTests(unittest.TestCase):
+    def test_collects_bounded_minimized_evidence_and_preserves_partial_coverage(self):
+        bundle = collect_project(
+            FakeClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+        self.assertEqual(bundle["project_id"], "project-alpha")
+        self.assertEqual(validate_bundle(bundle), [])
+        self.assertEqual(len(bundle["evidence"]), 6)
+        self.assertFalse(any("body" in item["payload"] for item in bundle["evidence"]))
+        self.assertFalse(any(item["payload"].get("number") == 2 for item in bundle["evidence"]))
+        pull_coverage = next(item for item in bundle["coverage"] if item["scope"] == "pull_requests")
+        self.assertEqual(pull_coverage["status"], "partial")
+        pull_record = next(item for item in bundle["evidence"] if item["source"]["object_type"] == "pull_request")
+        self.assertEqual(pull_record["coverage"]["status"], "partial")
+        self.assertIsNone(pull_record["source"]["connection_id"])
+
+    def test_output_filename_is_safe_and_export_is_local_json(self):
+        self.assertNotIn("/", safe_filename("../../project/alpha"))
+        bundle = {"project_id": "../../project/alpha", "evidence": [], "coverage": []}
+        with tempfile.TemporaryDirectory() as directory:
+            paths = write_bundles([bundle], Path(directory))
+            self.assertEqual(len(paths), 1)
+            loaded = json.loads(paths[0].read_text(encoding="utf-8"))
+            self.assertEqual(loaded["project_id"], "../../project/alpha")
+
+
+if __name__ == "__main__":
+    unittest.main()
