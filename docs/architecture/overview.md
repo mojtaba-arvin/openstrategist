@@ -1,0 +1,54 @@
+# Architecture overview
+
+## Intent
+OpenStrategist is a provider-independent strategic evidence framework with a reference engine. Its core consumes versioned Evidence Bundles and produces traceable assessments, hypotheses, Decision Proposals, and evaluation records. Strategic reasoning code does not call provider APIs.
+
+## Logical components
+1. Identity/access boundary.
+2. Project registry: portfolios, Strategic Projects, objectives, constraints, source relationships.
+3. Source connectors: GitHub first, plus structured external/human intake.
+4. Collectors/ingestion adapters: local CLI first; optional Actions; future webhook/API server path.
+5. Evidence contract/ledger: provenance, coverage, corrections, replay.
+6. Projection layer: deterministic metrics/snapshots with declared methods and input references.
+7. Strategic engine: versioned protocols; deterministic checks plus model-assisted hypothesis generation.
+8. Decision/evaluation records: proposal, human commitment, authorization, execution observations, outcomes.
+
+## Data flow
+```text
+Provider APIs       Human intake       Future external sources
+     |                   |                       |
+     +-------------------+-----------------------+
+                         |
+                 Collector adapters
+                         |
+                Canonical Evidence Bundle
+                         |
+            Validation / provenance / coverage
+                         |
+                   Evidence ledger
+                         |
+              Deterministic projections
+                         |
+                Versioned protocol run
+                         |
+       Findings / hypotheses / Decision Proposal
+                         |
+               Human decision record
+                         |
+                Outcome/evaluation evidence
+```
+
+## Initial implementation shape
+Local-first collector and protocol runner, portable files, reproducible validation. A future server starts as a modular monolith with PostgreSQL, durable inbox/outbox, and asynchronous workers. This is a direction, not a commitment to deploy a server in the first milestone.
+
+## Boundaries
+- Provider adapters produce evidence, not strategic judgments.
+- Provenance validation does not establish semantic truth.
+- Metrics are deterministic and versioned.
+- Models produce hypotheses with references; they do not certify themselves.
+- Missing data is never silently converted into a score.
+- Recommendation, decision, authorization, and execution are distinct.
+- Repository automation credentials and product connector credentials are separate.
+
+## Deferred
+Central product GitHub App, webhook receiver, queue, hosted multi-tenancy, tenant-scoped storage, external analytics connectors, and automatic write/execution capabilities.

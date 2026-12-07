@@ -1,0 +1,37 @@
+# OpenStrategist documentation
+
+## Strategy
+- [Strategic brief](strategy/strategic-brief.md)
+- [Research evidence register](strategy/research-evidence-register.md)
+- [Validation gates](strategy/validation-gates.md)
+
+## Architecture
+- [Architecture overview](architecture/overview.md)
+- [Domain model](architecture/domain-model.md)
+- [Canonical Evidence Bundle contract](architecture/evidence-contract.md)
+- [Ingestion architecture](architecture/ingestion-architecture.md)
+- [Security and data governance](architecture/security-and-data-governance.md)
+- [Deployment models](architecture/deployment-models.md)
+
+## Architecture decision records
+- [ADR-0001: Strategic Project domain](architecture/decisions/ADR-0001-project-domain-model.md)
+- [ADR-0002: Canonical Evidence Bundle](architecture/decisions/ADR-0002-evidence-contract.md)
+- [ADR-0003: Hybrid ingestion](architecture/decisions/ADR-0003-hybrid-ingestion.md)
+- [ADR-0004: Evidence provenance](architecture/decisions/ADR-0004-evidence-provenance.md)
+- [ADR-0005: Multi-tenancy and privacy](architecture/decisions/ADR-0005-multi-tenancy-and-privacy.md)
+- [ADR-0006: Deployment strategy](architecture/decisions/ADR-0006-deployment-strategy.md)
+- [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
+
+## Protocols
+- [Project Reality Assessment](protocols/project-reality-assessment.md)
+- [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
+- [Next Best Action and decision evaluation](protocols/next-best-action.md)
+
+## Implementation backlog
+- [Issue #9 — Project domain model](https://github.com/mojtaba-arvin/openstrategist/issues/9)
+- [Issue #10 — Evidence Bundle contract](https://github.com/mojtaba-arvin/openstrategist/issues/10)
+- [Issue #11 — Hybrid ingestion architecture](https://github.com/mojtaba-arvin/openstrategist/issues/11)
+- [Issue #12 — Local-first GitHub collector](https://github.com/mojtaba-arvin/openstrategist/issues/12)
+- [Issue #13 — Project Reality Assessment](https://github.com/mojtaba-arvin/openstrategist/issues/13)
+- [Issue #14 — Strategic Bottleneck Detection](https://github.com/mojtaba-arvin/openstrategist/issues/14)
+- [Issue #15 — Next Best Action and evaluation](https://github.com/mojtaba-arvin/openstrategist/issues/15)
