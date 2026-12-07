@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.evidence_contract import validate_bundle
 from scripts.github_collector import (
     collect_project,
     make_evidence,
@@ -161,6 +162,7 @@ class CollectionTests(unittest.TestCase):
             capture_method="cli",
         )
         self.assertEqual(bundle["project_id"], "project-alpha")
+        self.assertEqual(validate_bundle(bundle), [])
         self.assertEqual(len(bundle["evidence"]), 6)
         self.assertFalse(any("body" in item["payload"] for item in bundle["evidence"]))
         self.assertFalse(any(item["payload"].get("number") == 2 for item in bundle["evidence"]))
