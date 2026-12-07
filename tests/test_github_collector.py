@@ -6,6 +6,7 @@ from pathlib import Path
 from scripts.github_collector import (
     collect_project,
     make_evidence,
+    GitHubClient,
     safe_filename,
     sanitize_object,
     validate_mapping,
@@ -105,6 +106,50 @@ class FakeClient:
                       "updated_at": "2026-12-02T00:01:00Z", "head_sha": "abc123"}],
                     "complete_for_declared_scope", None, "page=1")
         raise AssertionError(url)
+
+
+class PaginationClient(GitHubClient):
+    def __init__(self, pages):
+        super().__init__("test-token")
+        self.pages = list(pages)
+
+    def get_json(self, url):
+        return self.pages.pop(0)
+
+
+class PaginationTests(unittest.TestCase):
+    def test_paginates_until_next_link_is_absent(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://api.github.com/repos/owner/repo/issues?page=2>; rel="next"'}),
+            ([{"id": 2}], {}),
+        ])
+        items, status, reason, cursor = client.get_paginated(
+            "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=2
+        )
+        self.assertEqual([item["id"] for item in items], [1, 2])
+        self.assertEqual(status, "complete_for_declared_scope")
+        self.assertIsNone(reason)
+        self.assertIn("page=2", cursor)
+
+    def test_marks_truncated_pagination_as_partial(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://api.github.com/repos/owner/repo/issues?page=2>; rel="next"'}),
+        ])
+        items, status, reason, _ = client.get_paginated(
+            "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=1
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(status, "partial")
+        self.assertIn("max-pages-per-endpoint", reason)
+
+    def test_refuses_pagination_links_to_other_hosts(self):
+        client = PaginationClient([
+            ([{"id": 1}], {"link": '<https://example.com/steal?page=2>; rel="next"'}),
+        ])
+        with self.assertRaises(RuntimeError):
+            client.get_paginated(
+                "https://api.github.com/repos/owner/repo/issues?per_page=100", max_pages=2
+            )
 
 
 class CollectionTests(unittest.TestCase):
