@@ -91,7 +91,13 @@ Persist accepted evidence append-only. A correction or later snapshot is a new o
 
 Deterministic projections are rebuildable views over retained evidence. Each projection records its method/version and input evidence references. A projection is not itself provider evidence. The strategic protocols consume bundles/projections, not webhook delivery objects or provider API response shapes.
 
-### 2.7 Sequence diagrams
+### 2.7 Strategic analysis and evaluation boundary
+
+A protocol run pins the Evidence Bundle IDs, schema/normalizer versions, protocol version, and any model/provider/prompt versions used. Assessments and bottleneck hypotheses cite evidence records; inferred causes remain hypotheses with alternatives and falsification tests.
+
+A Decision Proposal is not a human decision, execution authorization, or completed action. The human decision owner records accepted, rejected, modified, deferred, or not-reviewed disposition and rationale. Any later execution observation and outcome is collected as new evidence. The evaluation protocol compares the planned mechanism and indicators with observed outcomes while preserving counterfactual and attribution limits. It evaluates decision quality as well as project outcomes; a positive outcome is not automatically attributed to OpenStrategist. The initial system remains read-only and does not commit strategy or execute repository/product changes.
+
+### 2.8 Sequence diagrams
 
 #### Webhook receipt, duplicate handling, and asynchronous enrichment
 
