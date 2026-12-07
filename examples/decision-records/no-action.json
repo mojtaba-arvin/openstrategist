@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision-demo-no-action-001",
+  "proposal_id": "proposal-demo-telemetry-001",
+  "proposal_version": 1,
+  "project_id": "project-demo",
+  "disposition": "no_action",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "workspace-member:owner-2",
+    "role": "product owner"
+  },
+  "recorded_at": "2026-12-07T05:35:00Z",
+  "decision_at": "2026-12-07T05:34:00Z",
+  "rationale": "The proposed telemetry is not justified by the privacy impact; reassess only if aggregated evidence remains insufficient.",
+  "selected_option_id": null,
+  "modification_summary": null,
+  "rejected_alternatives": [
+    {
+      "option_id": "user-level-telemetry",
+      "rationale": "Excessive privacy impact for the expected information gain."
+    }
+  ],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "event",
+    "description": "Revisit if a privacy-preserving evidence request fails to resolve the decision question.",
+    "owner_ref": "workspace-member:owner-2",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "evidence:privacy-review-001"
+  ],
+  "not_reviewed_reason": null
+}
