@@ -58,6 +58,14 @@ class NormalizationTests(unittest.TestCase):
         self.assertNotIn("user", payload)
         self.assertEqual(payload["labels"], ["bug"])
 
+    def test_sparse_api_fields_remain_unknown_without_fabrication(self):
+        kind, object_id, occurred_at, payload = sanitize_object("issue", {"id": 102})
+        self.assertEqual((kind, object_id), ("issue", "102"))
+        self.assertIsNone(occurred_at)
+        self.assertIsNone(payload["created_at"])
+        self.assertIsNone(payload["updated_at"])
+        self.assertEqual(payload["labels"], [])
+
     def test_evidence_identity_is_stable_for_same_normalized_snapshot(self):
         item = {"id": 101, "number": 7, "state": "open", "created_at": "2026-12-01T00:00:00Z",
                 "updated_at": "2026-12-02T00:00:00Z", "labels": []}
