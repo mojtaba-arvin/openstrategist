@@ -62,6 +62,8 @@ Open **Actions → Collect GitHub evidence → Run workflow** and provide a repo
 - runs only on explicit `workflow_dispatch`;
 - uses a read-only, repository-scoped `GITHUB_TOKEN`;
 - does not receive repository secrets or an App private key;
+- validates every exported bundle against the canonical JSON Schema before upload;
+- audits payloads for excluded free-text fields and common credential patterns without echoing matched values;
 - uploads the resulting bundle files as a GitHub Actions artifact with a one-day retention period.
 
 Artifact upload is an explicit consequence of manually running this workflow. Treat artifacts as potentially sensitive repository data and restrict repository access accordingly. Use local mode when the output must remain on the user's machine.
@@ -97,6 +99,7 @@ Install the pinned test-only dependency and validate the examples or exported bu
 python3 -m pip install --requirement requirements-test.txt
 python3 -m scripts.evidence_contract examples/evidence-bundles/*.json
 python3 -m scripts.evidence_contract ./evidence-output/*.json
+python3 -m scripts.audit_evidence_bundle ./evidence-output/*.json
 python3 -m unittest discover -s tests -v
 ```
 
