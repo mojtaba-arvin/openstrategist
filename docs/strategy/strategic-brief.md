@@ -26,6 +26,18 @@ A Strategic Project is the unit of assessment. It may have zero, one, or many re
 
 GitHub activity cannot by itself establish adoption, customer value, production reliability, funding, or maintainer wellbeing.
 
+## Five assessment dimensions
+
+A Project Reality Assessment examines five dimensions independently. Each dimension records the current evidence-backed position, the gap to the project's declared target, and the main blocker; none is collapsed into a single percentage or universal health score.
+
+1. **Value Progress** — whether the project is solving an important problem and whether there is evidence of meaningful value. Repository activity cannot establish problem importance, adoption, retention, customer value, willingness to pay, or outcomes.
+2. **Product Progress** — whether the user-needed capabilities are usable and solve the intended workflow. Code, issues, tests, and release notes can show implementation intent or completion; they do not prove actual usability or user satisfaction.
+3. **Engineering Progress** — architecture, code, tests, security, maintainability, and technical quality. Repository evidence can show implementation, automated checks, reviews, dependency/security reports, and documented design; it does not by itself prove runtime safety, production performance, or absence of vulnerabilities.
+4. **Operational Progress** — ability to install, run, maintain, monitor, and recover the product in its real environment. Deployment manifests, runbooks, workflows, monitoring configuration, and recovery procedures are observable artifacts; actual reliability, restore success, incident response, and operational cost require runtime/incident/restore evidence.
+5. **Sustainability Progress** — capacity for continued development, contribution, maintenance, and future resources. Contribution activity is observable, but it does not establish maintainer wellbeing, available capacity, burnout, motivation, funding, or long-term commitments.
+
+GitHub is one evidence source, not a substitute for external evidence. Depending on the dimension, external evidence may include customer interviews and research, adoption/usage/retention analytics, usability studies, production telemetry and incidents, restore exercises, operating costs, maintainer/team capacity reports, and funding/resource commitments. Label the source and uncertainty of each claim. Never infer that a project is valuable, usable, reliable, or sustainable from repository activity alone.
+
 ## Evidence classes
 | Class | Meaning | Example |
 |---|---|---|
