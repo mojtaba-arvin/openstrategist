@@ -8,7 +8,7 @@
 ## Architecture
 - [Architecture overview](architecture/overview.md)
 - [Domain model](architecture/domain-model.md)
-- [Canonical Evidence Bundle contract](architecture/evidence-contract.md)
+- [Canonical Evidence Bundle contract](architecture/evidence-contract.md) (JSON Schema: [evidence-bundle.schema.json](../schemas/evidence-bundle.schema.json); [representative examples](../examples/evidence-bundles/))
 - [Ingestion architecture](architecture/ingestion-architecture.md)
 - [Security and data governance](architecture/security-and-data-governance.md)
 - [Deployment models](architecture/deployment-models.md)
