@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/evidence-bundle.schema.json",
+  "title": "OpenStrategist Evidence Bundle",
+  "description": "Provider-neutral, portable evidence bundle. Schema version 1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "project_id",
+    "created_at",
+    "collector",
+    "coverage",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "collector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "capture_method"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capture_method": {
+          "enum": [
+            "cli",
+            "github_actions",
+            "api_snapshot",
+            "webhook",
+            "human_input",
+            "external_import",
+            "deterministic_calculation",
+            "model_generation"
+          ]
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_ref",
+          "scope",
+          "status"
+        ],
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "complete_for_declared_scope",
+              "partial",
+              "not_collected",
+              "unavailable",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "observed_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "source",
+          "evidence_class",
+          "observation_type",
+          "occurred_at",
+          "observed_at",
+          "recorded_at",
+          "provenance",
+          "coverage",
+          "payload",
+          "supersedes"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "connection_id",
+              "resource_type",
+              "resource_id",
+              "object_type",
+              "object_id"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "minLength": 1
+              },
+              "connection_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resource_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resource_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "object_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "object_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "evidence_class": {
+            "enum": [
+              "source_observed",
+              "external_observed",
+              "human_reported",
+              "deterministic_derived",
+              "model_inferred"
+            ]
+          },
+          "observation_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "occurred_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capture_method",
+              "delivery_id",
+              "signature_status",
+              "payload_digest",
+              "collector_version",
+              "normalizer_version"
+            ],
+            "properties": {
+              "capture_method": {
+                "enum": [
+                  "cli",
+                  "github_actions",
+                  "api_snapshot",
+                  "webhook",
+                  "human_input",
+                  "external_import",
+                  "deterministic_calculation",
+                  "model_generation"
+                ]
+              },
+              "delivery_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "signature_status": {
+                "enum": [
+                  "verified",
+                  "unverified",
+                  "invalid",
+                  "not_applicable"
+                ]
+              },
+              "payload_digest": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "collector_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "normalizer_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "status",
+              "reason"
+            ],
+            "properties": {
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "complete_for_declared_scope",
+                  "partial",
+                  "not_collected",
+                  "unavailable",
+                  "not_applicable",
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "payload": {
+            "type": "object"
+          },
+          "supersedes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "evidence_class": {
+                  "const": "human_reported"
+                }
+              },
+              "required": [
+                "evidence_class"
+              ]
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "required": [
+                    "author",
+                    "capture_method"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "evidence_class": {
+                  "const": "deterministic_derived"
+                }
+              },
+              "required": [
+                "evidence_class"
+              ]
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "required": [
+                    "method_id",
+                    "method_version",
+                    "input_evidence_ids",
+                    "calculated_at"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "evidence_class": {
+                  "const": "model_inferred"
+                }
+              },
+              "required": [
+                "evidence_class"
+              ]
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "required": [
+                    "model_provider",
+                    "model_name",
+                    "model_version",
+                    "prompt_version",
+                    "input_evidence_ids",
+                    "uncertainty",
+                    "falsification_test"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
