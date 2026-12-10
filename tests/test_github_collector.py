@@ -214,6 +214,13 @@ class CollectionTests(unittest.TestCase):
             capture_method="cli",
         )
         self.assertEqual(bundle["project_id"], "project-alpha")
+        repeated = collect_project(
+            FakeClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+        self.assertEqual(bundle["bundle_id"], repeated["bundle_id"])
         self.assertEqual(validate_bundle(bundle), [])
         self.assertEqual(len(bundle["evidence"]), 6)
         self.assertFalse(any("body" in item["payload"] for item in bundle["evidence"]))
