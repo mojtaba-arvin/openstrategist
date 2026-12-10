@@ -20,7 +20,7 @@ OpenStrategist uses the central GitHub App installation-token provider for trust
 
 ## Central GitHub App provider
 
-The owner reports that GitHub App ID `6081322` is installed on `mojtaba-arvin` with **All repositories** access. Treat this as owner-provided configuration, not as proof that a trusted runtime has credentials.
+The Gateway GitHub App ID `6081322` has an **All repositories** installation for `mojtaba-arvin`. GH-022 confirmed that OpenStrategist is included and verified the requested permission scopes through protected App-backed qualification. This does not imply runtime injection into an OpenStrategist agent runner.
 
 The protected Gateway workflow is the only runtime that receives the Gateway App private key and mints short-lived installation tokens. It validates the exact repository installation and scopes each token to the requested repository and minimum permissions. OpenStrategist workflows receive evidence and sanitized results only; they never receive the Gateway private key or source tokens.
 
