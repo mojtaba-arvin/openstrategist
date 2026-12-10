@@ -59,11 +59,10 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         project_ids.add(bundle["project_id"])
         for item in bundle["evidence"]:
             identifier = item["evidence_id"]
-            if identifier in evidence_ids:
-                raise ValueError(f"{path}: duplicate evidence_id across accepted bundles")
-            evidence_ids.add(identifier)
-            evidence_count += 1
-            object_type_counts[item["source"]["object_type"]] += 1
+            if identifier not in evidence_ids:
+                evidence_ids.add(identifier)
+                evidence_count += 1
+                object_type_counts[item["source"]["object_type"]] += 1
         for item in bundle["coverage"]:
             coverage_counts[item["status"]] += 1
     candidates: list[dict[str, Any]] = []
