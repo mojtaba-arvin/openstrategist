@@ -28,7 +28,7 @@ Adopt a GitHub-native, installation-only, scheduled ingestion architecture:
 
 2. **Control plane — GitHub Agent Gateway**
    - Gateway owns orchestration policy, trusted workflow execution, bounded scheduling, request correlation, and operational audit.
-   - The Gateway Issue Inbox remains available for operator-initiated control actions, exceptional recovery, and sanitized status. It is not a required manual trigger for every collection.
+   - The Gateway Issue Inbox is a machine-populated durable queue/audit for collection batches, retries, exceptions, and results. Trusted workflows create/update machine records under a dedicated machine-actor policy; no human creates Issues or dispatches routine collection.
    - Routine collection is started by a protected scheduled Gateway workflow. It discovers installations and selected repositories through the Collector App API, then processes eligible sources automatically.
    - The existing Gateway operator App is not reused as the read-only source identity.
 
