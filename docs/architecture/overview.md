@@ -38,8 +38,11 @@ Provider APIs       Human intake       Future external sources
                 Outcome/evaluation evidence
 ```
 
+## Execution ownership
+Gateway owns the GitHub credential boundary and bounded source intake. OpenStrategist owns evidence validation, deterministic projections, strategic protocols, and product outputs after evidence is accepted into this repository. See [ADR-0009](decisions/ADR-0009-openstrategist-processing-ownership.md).
+
 ## Initial implementation shape
-Local-first collector and protocol runner, portable files, reproducible validation. A future server starts as a modular monolith with PostgreSQL, durable inbox/outbox, and asynchronous workers. This is a direction, not a commitment to deploy a server in the first milestone.
+Local-first collector and protocol runner remain supported. Accepted Gateway evidence is processed by an OpenStrategist-owned GitHub Actions workflow using repository-scoped read-only credentials. A future server starts as a modular monolith with PostgreSQL, durable inbox/outbox, and asynchronous workers. This is a direction, not a commitment to deploy a server in the first milestone.
 
 ## Boundaries
 - Provider adapters produce evidence, not strategic judgments.
