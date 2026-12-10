@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/portfolio-observation-v1.schema.json",
+  "title": "OpenStrategist Portfolio Discovery Observation v1",
+  "description": "Append-only per-run provenance for portfolio discovery. Contains only public owner-owned repository IDs; private/internal identifiers and metadata are excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observation_id", "observed_at", "owner", "source", "pagination", "inventory"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "observation_id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "owner": {
+      "type": "object", "additionalProperties": false,
+      "required": ["github_user_id", "login"],
+      "properties": {
+        "github_user_id": { "type": "integer", "minimum": 1 },
+        "login": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "discovery_method", "installation_id", "connection_id"],
+      "properties": {
+        "provider": { "const": "github" },
+        "discovery_method": { "const": "gateway_app_installation" },
+        "installation_id": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        "connection_id": { "type": "string", "pattern": "^github-app-installation:[1-9][0-9]*$" }
+      }
+    },
+    "pagination": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "pages"],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "pages": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "inventory": {
+      "type": "object", "additionalProperties": false,
+      "required": ["observed_public_owner_repository_ids", "eligible_repository_count", "manifest_changed", "manifest_sha256"],
+      "properties": {
+        "observed_public_owner_repository_ids": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[1-9][0-9]*$" }
+        },
+        "eligible_repository_count": { "type": "integer", "minimum": 0 },
+        "manifest_changed": { "type": "boolean" },
+        "manifest_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}
