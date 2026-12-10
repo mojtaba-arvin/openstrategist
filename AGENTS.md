@@ -20,3 +20,4 @@ Before GitHub operations that need API/CLI access beyond the active integration,
 - Gateway App installation and protected token minting are verified through GH-022; this does not prove that a separate OpenStrategist agent runner receives Gateway credentials. Report that runtime state separately.
 - If the Gateway cannot perform an operation, use the active GitHub integration only when that action is registered and authorized; otherwise report the exact missing capability. Do not fall back to creating a repository PAT secret by default.
 - Never expose credentials to PR-controlled or fork code, and never use any credential to bypass repository protections.
+Bootstrap Agent Skills: `.agents/skills/README.md`.
