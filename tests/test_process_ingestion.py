@@ -1,0 +1,52 @@
+from __future__ import annotations
+import json, tempfile, unittest
+from pathlib import Path
+from scripts.process_ingestion import build_projection
+from scripts.source_candidates import build_github_repository_candidate
+
+def sample_bundle() -> dict:
+    timestamp = "2026-12-10T00:00:00Z"
+    return {
+        "schema_version": "1.0", "bundle_id": "github-bundle:test-1",
+        "project_id": "github-repository-123", "created_at": timestamp,
+        "collector": {"name": "test", "version": "1", "capture_method": "github_actions"},
+        "coverage": [{"source_ref": "github:repository:123", "scope": "repository", "status": "complete_for_declared_scope"}],
+        "evidence": [{
+            "evidence_id": "github:sha256:test-evidence",
+            "source": {"provider": "github", "connection_id": None, "resource_type": "repository", "resource_id": "123", "object_type": "repository", "object_id": "123"},
+            "evidence_class": "source_observed", "observation_type": "github.repository.snapshot",
+            "occurred_at": None, "observed_at": timestamp, "recorded_at": timestamp,
+            "provenance": {"capture_method": "github_actions", "delivery_id": None, "signature_status": "not_applicable", "payload_digest": "sha256:" + "a" * 64, "collector_version": "1", "normalizer_version": "1"},
+            "coverage": {"scope": "repository", "status": "complete_for_declared_scope", "reason": None},
+            "payload": {"name": "sample"}, "supersedes": None,
+        }],
+    }
+
+class IngestionProcessingTests(unittest.TestCase):
+    def test_projection_is_deterministic_for_same_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); evidence_dir = root / "evidence"; candidate_dir = root / "candidates"
+            evidence_dir.mkdir(); candidate_dir.mkdir()
+            (evidence_dir / "bundle.json").write_text(json.dumps(sample_bundle()), encoding="utf-8")
+            candidate = build_github_repository_candidate(
+                {"id": 123, "full_name": "example/project", "private": False, "visibility": "public"},
+                observed_at="2026-12-10T00:00:00Z", installation_id=456,
+            )
+            (candidate_dir / "123.json").write_text(json.dumps(candidate), encoding="utf-8")
+            first = build_projection(evidence_dir, candidate_dir)
+            self.assertEqual(first, build_projection(evidence_dir, candidate_dir))
+            self.assertEqual(first["summary"]["bundle_count"], 1)
+            self.assertEqual(first["summary"]["evidence_count"], 1)
+            self.assertEqual(first["summary"]["candidate_count"], 1)
+
+    def test_projection_rejects_prohibited_free_text(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); evidence_dir = root / "evidence"; candidate_dir = root / "candidates"
+            evidence_dir.mkdir(); candidate_dir.mkdir()
+            bundle = sample_bundle(); bundle["evidence"][0]["payload"]["body"] = "not allowed"
+            (evidence_dir / "bundle.json").write_text(json.dumps(bundle), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "privacy audit failed"):
+                build_projection(evidence_dir, candidate_dir)
+
+if __name__ == "__main__":
+    unittest.main()

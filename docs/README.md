@@ -10,6 +10,7 @@
 - [Domain model](architecture/domain-model.md) (provisional source candidate schema: [source-candidate.schema.json](../schemas/source-candidate.schema.json))
 - [Canonical Evidence Bundle contract](architecture/evidence-contract.md) (JSON Schema: [evidence-bundle.schema.json](../schemas/evidence-bundle.schema.json); [representative examples](../examples/evidence-bundles/))
 - [Ingestion architecture](architecture/ingestion-architecture.md)
+- [Evidence processing workflow](../.github/workflows/openstrategist-evidence-processing.yml)
 - [Hybrid ingestion lifecycle and reconciliation](architecture/ingestion-lifecycle.md)
 - [Security and data governance](architecture/security-and-data-governance.md)
 - [Deployment models](architecture/deployment-models.md)
@@ -23,6 +24,7 @@
 - [ADR-0006: Deployment strategy](architecture/decisions/ADR-0006-deployment-strategy.md)
 - [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
 - [ADR-0008: Zero-touch GitHub App evidence intake](architecture/decisions/ADR-0008-zero-touch-github-app-intake.md)
+- [ADR-0009: OpenStrategist owns downstream evidence processing](architecture/decisions/ADR-0009-openstrategist-processing-ownership.md)
 
 ## Collectors
 - [OpenStrategist Collector App registration](integrations/openstrategist-collector-app.md) (manifest: [openstrategist-collector-app-manifest.json](integrations/openstrategist-collector-app-manifest.json))

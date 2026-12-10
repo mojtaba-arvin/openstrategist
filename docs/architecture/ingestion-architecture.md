@@ -1,60 +1,63 @@
 # Evidence ingestion architecture
 
-**Decision record:** [ADR-0008 — Zero-touch GitHub App evidence intake](decisions/ADR-0008-zero-touch-github-app-intake.md) defines the accepted target for unattended collection from repositories outside the operator's ownership.
+**Decision records:** [ADR-0008 — Zero-touch GitHub App evidence intake](decisions/ADR-0008-zero-touch-github-app-intake.md) defines source authorization and secure intake. [ADR-0009 — OpenStrategist owns downstream evidence processing](decisions/ADR-0009-openstrategist-processing-ownership.md) defines execution ownership after evidence acceptance.
 
 **Detailed lifecycle:** see [Hybrid ingestion lifecycle and reconciliation](ingestion-lifecycle.md) for snapshots, source identity, event semantics, idempotency, enrichment, reconciliation, failure ownership, and security boundaries.
 
 ## Decision summary
 
-Keep the existing local CLI and canonical Evidence Bundle contract. Add a GitHub-native automated path in which an external repository maintainer performs only one action: installs the public OpenStrategist Collector GitHub App with read-only permissions and selects repositories.
+Keep the existing local CLI and canonical Evidence Bundle contract. External maintainers install the public OpenStrategist Collector GitHub App with read-only permissions and select repositories.
 
-Gateway is the control plane. A protected scheduled Gateway workflow discovers Collector App installations and selected repositories, collects bounded API observations, validates Evidence Bundles, and persists them using a separate destination-writer identity. Routine collection does not require a human-created Issue.
+Gateway is the trusted GitHub intake plane: it holds the Collector App private key, discovers installations, enforces source eligibility, mints exact-repository read-only tokens, performs bounded source API reads, and delivers accepted bundles through a verified destination PR. It does not own strategic/product processing.
 
-The current implementation is still local-first. The accepted target is zero-touch scheduled GitHub App ingestion; it is not yet implemented. The current public OpenStrategist repository may receive public-source evidence only.
+OpenStrategist is the product processing plane: it owns full-corpus validation, privacy and consistency checks, deterministic projections, protocol execution, assessments, hypotheses, evaluation records, and product reports. Its processing workflows run in the OpenStrategist repository after accepted evidence reaches `main`.
 
-## Collection options
+The public OpenStrategist repository accepts public-source evidence only. Private-source ingestion requires a separate private destination and security decision.
+
+## Collection and processing options
 
 | Option | Role | Decision |
 |---|---|---|
 | Pull API + local CLI | User-controlled bootstrap, offline replay, diagnostics | Keep supported |
 | Repository-local GitHub Actions | Optional source-adjacent automation | Never required |
-| Read-only Collector App + scheduled Gateway Actions | Zero-touch onboarding and automated public-source collection | Accepted implementation target |
+| Gateway scheduled Actions | Credential boundary, installation discovery, bounded source reads, verified evidence delivery | Accepted intake implementation |
+| OpenStrategist processing Actions | Full-corpus validation, deterministic projections, protocol and product workloads | Accepted processing implementation |
 | App webhook + durable ingress | Lower-latency event signals | Deferred; Actions is not an inbound HTTP receiver |
-| Hosted/self-hosted service | Private evidence, managed persistence, stronger service guarantees | Deferred pending separate security and operations approval |
+| Hosted credential broker | Secure cross-repository token brokering for OpenStrategist workers | Deferred; requires a separate authenticated service and security decision |
 
 ## Target flow
 
 ```text
 External maintainer installs the read-only Collector App
-  -> selects repositories in the installation
-  -> Gateway scheduled workflow discovers installations/repositories
-  -> verify installation, repository membership, visibility and permissions
-  -> mint exact-source, read-only installation token
-  -> collect bounded GitHub API observations and reconcile
-  -> normalize and validate canonical Evidence Bundle
-  -> mint/use separate destination-writer identity
-  -> persist only to the fixed OpenStrategist evidence destination
-  -> update checkpoint only after verified persistence
-  -> publish sanitized run status for operator audit
+  -> selects repositories
+  -> Gateway discovers installation and selected public repositories
+  -> Gateway checks visibility, 14-day activity, archive/fork state and permissions
+  -> Gateway mints exact-source read-only installation tokens
+  -> Gateway performs bounded GitHub API reads and intake normalization
+  -> Gateway validates intake payloads and delivers them through a destination PR
+  -> Gateway verifies merged destination blobs and records sanitized operational status
+  -> OpenStrategist processing workflow starts from accepted main-branch evidence
+  -> OpenStrategist validates the full corpus and builds deterministic projections
+  -> OpenStrategist runs available strategic protocols and publishes reproducible outputs
 ```
 
-The Gateway Issue Inbox is the machine-populated queue/audit for collection batches, retries, exceptions, and sanitized results. Trusted workflows create/update its records; no human-created Issue or workflow dispatch is required for routine ingestion or recovery.
+The Gateway Issue Inbox is the operational queue/audit for intake batches, retries, exceptions, and delivery results. It is not the product's evidence ledger or strategic processing queue. No human-created Issue or workflow dispatch is required for routine intake.
 
-## Credential and visibility boundaries
+## Execution and credential boundary
 
-- The Collector App is a dedicated source-reader identity with read-only permissions. Do not reuse the Gateway operator App as the source-reader identity.
-- Collector App private key material exists only in Gateway-controlled Actions secrets. Short-lived tokens are scoped to the exact installation/repository and read permissions.
-- Destination writes use a separate writer identity and are hard-bound to the OpenStrategist destination and approved evidence paths. A source-reader token cannot write.
-- No source repository receives a workflow, secret, token, private key, or code change.
-- Because this repository is public, the initial destination accepts public-source evidence only. Private sources are rejected before payload collection/persistence until a private destination and access/retention model are approved.
+- Collector App private key and installation-token minting remain in Gateway-controlled Actions secrets/workflows.
+- Source tokens are exact-repository scoped and read-only. They must never be passed through OpenStrategist workflow inputs, Issues, artifacts, or logs.
+- Gateway continues to perform bounded source API reads because no secure token broker currently exists. This is source intake, not downstream product processing.
+- OpenStrategist processing workflows use only the repository-scoped read-only `GITHUB_TOKEN` and accepted public evidence already present in the repository.
+- Full-corpus schema validation, privacy audits, cross-bundle consistency, deterministic projections, strategic protocol runs, and report generation belong to OpenStrategist.
+- A future token broker is a separate decision requiring authenticated caller identity, server-side source authorization, replay protection, least-privilege token issuance, and audit. Do not silently introduce a hosted service.
+- Generated projections and reports are derived artifacts, not canonical source evidence. They pin input bundle/candidate IDs and method versions and must be reproducible.
 
 ## Polling is not webhook delivery
 
 GitHub Actions provides scheduled and dispatched workflow execution, not a public inbound HTTP endpoint. A GitHub App webhook cannot directly start an Actions workflow without a reachable receiver. Therefore the first automated path uses scheduled installation discovery, bounded API polling, and periodic reconciliation.
 
-Scheduled runs are best-effort and may be delayed by GitHub Actions availability, load, quotas, or API rate limits. The system must expose last successful observation and coverage rather than promise a real-time SLA. API snapshots are observations of currently available state, not a complete record of every historical transition.
-
-If a future webhook path is approved, it must verify HMAC over the raw body, durably persist deliveries before acknowledging, deduplicate delivery IDs, process asynchronously, and retain reconciliation as the independent repair mechanism. It must not be introduced by silently adding an external service.
+Scheduled runs are best-effort, not a real-time SLA. The system must expose last successful observation and coverage rather than promise real-time freshness. API snapshots are observations of currently available state, not a complete record of every historical transition.
 
 ## Evidence semantics
 
@@ -69,4 +72,3 @@ A polled API observation must never be represented as a received webhook event. 
 ## Reliability
 
 Use bounded pages, resources, concurrency, retries, and per-run API budgets. Make installation/repository/resource observations idempotent. Persist checkpoints only after the covered evidence has been durably written and verified. Distinguish unchanged, empty, partial, unavailable, inaccessible, deleted, and revoked states. Never convert missing evidence into zero.
-
