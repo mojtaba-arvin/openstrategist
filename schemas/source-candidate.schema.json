@@ -154,6 +154,10 @@
         },
         "source_identity": {
           "const": "immutable_github_repository_id"
+        },
+        "installation_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
         }
       }
     },
