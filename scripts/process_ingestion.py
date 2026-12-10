@@ -6,7 +6,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
-from scripts.audit_evidence_bundle import audit_bundle
+try:
+    from scripts.audit_evidence_bundle import audit_bundle
+except ModuleNotFoundError:
+    from audit_evidence_bundle import audit_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
