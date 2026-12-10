@@ -34,7 +34,7 @@
         "required": [
           "repository_id", "full_name", "owner", "visibility", "default_branch",
           "archived", "disabled", "access_scope", "first_seen_at",
-          "last_changed_at", "lifecycle_state", "previous_names",
+          "last_changed_at", "lifecycle_state", "last_transition", "previous_names",
           "eligible_for_collection"
         ],
         "properties": {
@@ -56,6 +56,7 @@
           "first_seen_at": { "type": "string", "format": "date-time" },
           "last_changed_at": { "type": "string", "format": "date-time" },
           "lifecycle_state": { "enum": ["active", "archived", "disabled", "transferred", "not_observed", "excluded_by_policy"] },
+          "last_transition": { "enum": ["discovered", "renamed", "updated", "archived", "disabled", "transferred", "not_observed", "excluded_by_policy", "reactivated", "unchanged"] },
           "previous_names": {
             "type": "array", "uniqueItems": true,
             "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }
