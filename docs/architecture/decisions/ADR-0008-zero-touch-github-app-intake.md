@@ -77,8 +77,8 @@ Separate destination-writer identity
 Evidence ledger → deterministic projections → strategic protocols
 
 Gateway Issue Inbox:
-  operator control / exception recovery / sanitized run status
-  (not a per-source or per-run manual prerequisite)
+  automatically populated machine queue / audit for batches, retries, exceptions, and results
+  (no human-created request or workflow dispatch)
 ```
 
 ## Consequences
