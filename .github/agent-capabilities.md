@@ -22,18 +22,12 @@ OpenStrategist uses the central GitHub App installation-token provider for trust
 
 The owner reports that GitHub App ID `6081322` is installed on `mojtaba-arvin` with **All repositories** access. Treat this as owner-provided configuration, not as proof that a trusted runtime has credentials.
 
-The reusable provider implementation is maintained in the private `mojtaba-arvin/commands` repository at `scripts/github-app-token-provider/`. Its interface is:
+The protected Gateway workflow is the only runtime that receives the Gateway App private key and mints short-lived installation tokens. It validates the exact repository installation and scopes each token to the requested repository and minimum permissions. OpenStrategist workflows receive evidence and sanitized results only; they never receive the Gateway private key or source tokens.
 
-- `get_installation_token(owner, repositories, permissions)`
-- `invalidate_token()`
-- `healthcheck()`
-
-The provider:
-- Requires `GITHUB_APP_ID` and exactly one of `GITHUB_APP_PRIVATE_KEY` or `GITHUB_APP_PRIVATE_KEY_FILE`.
-- Can resolve the numeric installation ID through the authenticated App API; do not confuse an App Client ID with an installation ID.
-- Verifies owner and All-repositories installation selection.
-- Mints short-lived tokens for explicit repository names and explicit least-privilege permissions.
-- Keeps tokens and resolved installation IDs in process memory and refreshes tokens before API-provided expiry.
+The Gateway execution plane:
+- Verifies the exact target repository is included in the App installation before minting a token.
+- Mints short-lived, least-privilege installation tokens for the requested operation.
+- Keeps private keys and tokens inside protected Gateway workflows and out of Issues, artifacts, and logs.
 - Redacts credential-bearing errors and never prints credentials.
 
 ### Runtime state must be reported separately
@@ -60,9 +54,9 @@ App installation does not imply private-key availability, token minting, or runt
 
 ## Current repository status
 
-- GitHub App registration and All-repositories installation are owner-reported.
-- Private-key availability to a trusted provider: not verified.
-- Live installation-token minting and permission scope: not verified.
+- GitHub App registration and All-repositories installation: verified for OpenStrategist through GH-022.
+- Private-key availability to the protected Gateway workflow: verified by successful App-backed qualification.
+- Live installation-token minting and permission scope: verified for OpenStrategist through GH-022; exact permissions are checked per operation.
 - Runtime injection into an OpenStrategist agent runner: not configured or verified.
 - No repository-specific PAT secret is required for ordinary contribution work.
 
