@@ -19,7 +19,7 @@
       "repository.read",
       "evidence.collect",
       "assessment.run",
-      "decision.record",
+      "decision.artifact.create",
       "branch.create",
       "branch.update",
       "pull_request.create"
