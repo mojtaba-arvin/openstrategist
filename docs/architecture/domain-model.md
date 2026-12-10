@@ -72,6 +72,14 @@ Stable identifiers:
 - Evidence Item uses the canonical evidence identity defined by the Evidence Bundle contract and preserves the original provider object/event identifiers where available.
 - External evidence uses a source-specific stable identifier when available; otherwise the collector records the identity method and its uncertainty.
 
+## Automatically discovered source candidates
+
+A public GitHub App installation may create a **provisional Strategic Project candidate** without asserting that the repository is the whole strategic project. Candidate identity is deterministic from the immutable GitHub repository ID (`github-repository-<id>`); repository rename or transfer updates its locator without changing candidate identity. Repeated discovery is idempotent.
+
+A candidate is explicitly marked `provisional`. Its source resource is a GitHub repository keyed by immutable repository ID. The initial association is `unknown` with `unattributed` scope, and lifecycle classification is `uncertain` with no numeric confidence. Repository owner/name, README text, commit frequency, and contributor identity must not silently establish project ownership, merge candidates, or set a lifecycle stage. A human or a future evidence-backed grouping protocol may later confirm, merge, split, or supersede candidates while retaining provenance and history.
+
+The machine-readable candidate contract is [`source-candidate.schema.json`](../../schemas/source-candidate.schema.json), and the deterministic builder is `scripts/source_candidates.py`. This candidate manifest is distinct from the Evidence Bundle contract; the bundle's `project_id` references the provisional candidate until a stronger project attribution exists.
+
 ## Project and repository attribution
 
 A repository is a Source Resource of type `repository`; it is not a Strategic Project. Examples:
