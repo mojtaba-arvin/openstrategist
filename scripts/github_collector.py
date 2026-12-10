@@ -489,7 +489,10 @@ def main() -> int:
             if metadata.get("private") is not False or metadata.get("visibility") != "public":
                 raise ValueError("repository is no longer public; collection is denied")
             if args.candidate_output:
-                from scripts.source_candidates import build_github_repository_candidate
+                try:
+                    from scripts.source_candidates import build_github_repository_candidate
+                except ModuleNotFoundError:
+                    from source_candidates import build_github_repository_candidate
                 candidate = build_github_repository_candidate(metadata)
                 args.candidate_output.parent.mkdir(parents=True, exist_ok=True)
                 args.candidate_output.write_text(
