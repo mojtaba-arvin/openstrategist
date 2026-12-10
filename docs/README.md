@@ -16,6 +16,7 @@
 - [Security and data governance](architecture/security-and-data-governance.md)
 - [Deployment models](architecture/deployment-models.md)
 - [Unattended autonomy policy v1](../schemas/autonomy-policy-v1.schema.json) and [self-owned pilot policy example](../policies/autonomy/v1/self-owned-pilot.example.json)
+- [Owner portfolio discovery and reconciliation](architecture/portfolio-discovery.md), [portfolio manifest schema](../schemas/portfolio-manifest-v1.schema.json), and [discovery observation schema](../schemas/portfolio-observation-v1.schema.json)
 
 ## Architecture decision records
 - [ADR-0001: Strategic Project domain](architecture/decisions/ADR-0001-project-domain-model.md)
