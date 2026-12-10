@@ -1,8 +1,14 @@
 name: Collect GitHub evidence
+run-name: Collect GitHub evidence / ${{ inputs.gateway_request_id }}
 
 on:
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: Correlation ID supplied by the central Gateway
+        required: false
+        default: ""
+        type: string
       mapping_path:
         description: Repository-relative JSON project mapping
         required: true

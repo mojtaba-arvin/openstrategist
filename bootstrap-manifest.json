@@ -37,12 +37,62 @@
     "skill_version": "0.1.0-dev.14"
   },
   "identity": {
-    "trusted_actor_ids": []
+    "trusted_actor_ids": [
+      6056661
+    ]
   },
   "verification": {
-    "last_verified_at": null,
-    "state": "NOT_VERIFIED",
-    "evidence": {}
+    "last_verified_at": "2026-12-10T08:44:13Z",
+    "state": "AVAILABLE_VERIFIED",
+    "evidence": {
+      "task_v1": {
+        "policy_issue": 51,
+        "policy_pr": {
+          "number": 52,
+          "url": "https://github.com/mojtaba-arvin/openstrategist/pull/52",
+          "head_sha": "5f17c1d91777d3a8ecc9d4fb1c5d7588b4ef5980",
+          "merge_commit_sha": "a9d1668cfa803fcb138fc857c979d23afb2c214d",
+          "workflow_run_id": 48507045721,
+          "conclusion": "success"
+        },
+        "trusted_actor_ids": [
+          6056661
+        ],
+        "enabled_task_types": [
+          "inspect",
+          "test",
+          "build"
+        ],
+        "inspect_run": {
+          "id": 48507227643,
+          "url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48507227643",
+          "request_id": "openstrategist-inspect-20261210",
+          "target_sha": "a9d1668cfa803fcb138fc857c979d23afb2c214d",
+          "conclusion": "success"
+        },
+        "test_run": {
+          "id": 48507297772,
+          "url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48507297772",
+          "request_id": "openstrategist-test-20261210",
+          "target_sha": "a9d1668cfa803fcb138fc857c979d23afb2c214d",
+          "conclusion": "success",
+          "tests_passed": 52
+        },
+        "build": {
+          "status": "NOT_RUN",
+          "reason": "No supported build manifest or entry point exists at repository root; the fixed build task would return UNSUPPORTED_BUILD_LAYOUT."
+        }
+      },
+      "bootstrap_adoption": {
+        "issue_number": 47,
+        "source_repository": "mojtaba-arvin/github-repository-bootstrap",
+        "source_commit": "970f1f3180a25b9e1d693ea17d3a1a0e9cb98f86",
+        "destination_base_sha": "2fe8cce859ad3609a980472e9cda4211d25d47ca",
+        "applied_state": "APPLIED",
+        "managed_path_observation": "NOT_OBSERVED",
+        "verification_disposition": "PARTIAL"
+      }
+    }
   },
   "template_provenance": {
     "used": true,
