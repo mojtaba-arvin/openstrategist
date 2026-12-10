@@ -148,6 +148,18 @@ class PortfolioManifestTests(unittest.TestCase):
         self.assertNotIn("11", ids)
         self.assertNotIn("12", ids)
 
+    def test_missing_repository_state_proof_and_existing_owner_mismatch_fail_closed(self):
+        missing_state = snapshot()
+        del missing_state["repositories"][0]["disabled"]
+        with self.assertRaises(PortfolioError):
+            reconcile(current=missing_state)
+
+        existing, _ = reconcile()
+        wrong_owner_manifest = deepcopy(existing)
+        wrong_owner_manifest["owner"] = {"github_user_id": 9002, "login": "another-owner"}
+        with self.assertRaises(PortfolioError):
+            reconcile(existing=wrong_owner_manifest)
+
     def test_wrong_source_and_incomplete_pagination_are_not_trusted_as_complete(self):
         invalid_source = snapshot()
         invalid_source["source"]["discovery_method"] = "github_user_oauth"
