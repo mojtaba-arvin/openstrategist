@@ -186,6 +186,7 @@ def reconcile_portfolio(
             raise PortfolioError("existing manifest owner does not match the enabled autonomy policy")
     old = _existing_index(existing_manifest)
     seen_ids: set[str] = set()
+    observed_public_owner_ids: set[str] = set()
     observed: dict[str, dict[str, Any]] = {}
     for repo in repositories:
         if not isinstance(repo, dict):
@@ -216,6 +217,7 @@ def reconcile_portfolio(
                 observed[rid] = {"kind": "not_observed"}
             continue
 
+        observed_public_owner_ids.add(rid)
         full_name = repo.get("full_name")
         if not isinstance(full_name, str) or not FULL_NAME_RE.fullmatch(full_name):
             raise PortfolioError("public owner repository has an invalid canonical locator")
@@ -311,6 +313,7 @@ def reconcile_portfolio(
         "complete": complete,
         "pages": pages,
         "eligible_count": sum(1 for item in manifest["repositories"] if item["eligible_for_collection"]),
+        "observed_public_owner_repository_ids": sorted(observed_public_owner_ids, key=int),
         "manifest_changed": manifest_changed,
         "manifest_sha256": hashlib.sha256(
             json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -319,12 +322,55 @@ def reconcile_portfolio(
     return manifest, summary
 
 
+
+def build_observation_record(
+    snapshot: dict[str, Any],
+    summary: dict[str, Any],
+    manifest: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a per-run provenance record without changing the stable manifest."""
+    observation_id = snapshot.get("observation_id")
+    if not isinstance(observation_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", observation_id):
+        raise PortfolioError("observation_id must be a non-empty safe identifier")
+    owner = manifest.get("owner") or {}
+    source = manifest.get("source") or {}
+    ids = summary.get("observed_public_owner_repository_ids")
+    if not isinstance(ids, list) or any(not isinstance(item, str) or not item.isdigit() for item in ids):
+        raise PortfolioError("observation public repository IDs are invalid")
+    if len(ids) != len(set(ids)):
+        raise PortfolioError("observation contains duplicate public repository IDs")
+    return {
+        "schema_version": "1.0",
+        "observation_id": observation_id,
+        "observed_at": summary["observed_at"],
+        "owner": {"github_user_id": owner["github_user_id"], "login": owner["login"]},
+        "source": {
+            "provider": source["provider"],
+            "discovery_method": source["discovery_method"],
+            "installation_id": source["installation_id"],
+            "connection_id": source["connection_id"],
+        },
+        "pagination": {
+            "complete": summary["complete"],
+            "pages": summary["pages"],
+        },
+        "inventory": {
+            "observed_public_owner_repository_ids": ids,
+            "eligible_repository_count": summary["eligible_count"],
+            "manifest_changed": summary["manifest_changed"],
+            "manifest_sha256": summary["manifest_sha256"],
+        },
+    }
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Reconcile a Gateway-provided owner repository inventory")
     parser.add_argument("--snapshot", required=True)
     parser.add_argument("--policy", required=True)
     parser.add_argument("--existing-manifest")
     parser.add_argument("--output", required=True)
+    parser.add_argument("--observation-output")
     args = parser.parse_args()
     try:
         snapshot = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
@@ -335,6 +381,9 @@ def main() -> int:
         )
         manifest, summary = reconcile_portfolio(existing, snapshot, policy)
         Path(args.output).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        if args.observation_output:
+            observation = build_observation_record(snapshot, summary, manifest)
+            Path(args.observation_output).write_text(json.dumps(observation, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(summary, sort_keys=True))
     except (OSError, UnicodeError, json.JSONDecodeError, PolicyError, PortfolioError) as exc:
         print(json.dumps({"status": "error", "reason": str(exc)}, sort_keys=True))
