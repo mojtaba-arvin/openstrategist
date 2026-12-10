@@ -46,7 +46,7 @@
       "properties": {
         "allowed": {
           "type": "array", "uniqueItems": true,
-          "items": { "enum": ["repository.read", "evidence.collect", "assessment.run", "decision.record", "branch.create", "branch.update", "pull_request.create", "pull_request.merge"] }
+          "items": { "enum": ["repository.read", "evidence.collect", "assessment.run", "decision.artifact.create", "branch.create", "branch.update", "pull_request.create", "pull_request.merge"] }
         },
         "denied": {
           "type": "array", "uniqueItems": true,
