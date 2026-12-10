@@ -2,7 +2,7 @@
 
 ## Scope
 
-The first collector is a read-only Python command-line tool. It uses only the Python standard library at runtime and GitHub REST API v3. It produces one canonical Evidence Bundle per explicitly mapped Strategic Project.
+The first collector is a read-only Python command-line tool. It uses only the Python standard library at runtime and GitHub REST API v3. It produces one canonical Evidence Bundle per explicitly mapped Strategic Project or per automatically discovered provisional source candidate. The existing explicit mapping mode remains supported for local users.
 
 It is not a webhook service, hosted database, background daemon, or automatic repository writer. It does not create labels, issues, pull requests, branches, or comments.
 
@@ -41,6 +41,24 @@ Example: [project-map.example.json](../../examples/collector/project-map.example
 
 Each project requires a non-empty unique `project_id` and at least one unique `owner/repository` name. The collector emits one bundle per project.
 
+## Automatic installed-repository mode
+
+The central Gateway workflow invokes the same collector with one repository selected by the read-only OpenStrategist Collector App. It supplies the immutable GitHub repository ID and deterministic provisional candidate ID; no project-map file is needed:
+
+```sh
+GH_TOKEN="$SHORT_LIVED_EXACT_REPOSITORY_TOKEN" \
+python3 scripts/github_collector.py \
+  --repository public-owner/project \
+  --repository-id 123456789 \
+  --project-id github-repository-123456789 \
+  --candidate-output ./evidence-output/source-candidate.json \
+  --output-dir ./evidence-output
+```
+
+The mode rechecks the repository ID and explicitly public visibility immediately before collection. It emits a provisional candidate manifest with unknown attribution and uncertain lifecycle classification; it does not claim that a repository equals a validated strategic project. Candidate identity survives repository rename/transfer because it is derived from the immutable repository ID. Private, internal, and unknown-visibility sources are rejected.
+
+The candidate manifest is validated against [source-candidate.schema.json](../../schemas/source-candidate.schema.json). Bundle filenames include the bundle ID so repeated snapshots do not overwrite earlier local exports.
+
 ## Local usage
 
 Python 3.10+ is recommended. No runtime package installation is required.
@@ -54,7 +72,7 @@ python3 scripts/github_collector.py \
 
 The default page size is 100 and the default maximum is 10 pages per endpoint. Increase the bound deliberately when needed. If another page exists after the configured limit, coverage is marked `partial`; the collector never claims completeness after truncation.
 
-The collector writes JSON files locally using atomic temporary-file replacement. It prints only project IDs, evidence counts, coverage counts, and output paths; it does not print private issue/PR payloads or credentials. Local collection never uploads data.
+The collector writes JSON files locally using atomic temporary-file replacement. Bundle filenames include their bundle IDs. It prints only project IDs, evidence counts, coverage counts, and output paths; it does not print private issue/PR payloads or credentials. Local collection never uploads data.
 
 ## GitHub Actions usage
 
@@ -111,4 +129,4 @@ The collector itself has no third-party runtime dependency. CI validates fixture
 - API pagination and rate limits bound what can be observed. Unknown or unavailable evidence is not zero.
 - The default Actions token cannot read arbitrary private repositories in the account.
 - The current normalizer is version `1`; schema and normalizer migrations must be explicit.
-- The first implementation does not yet maintain durable incremental checkpoints across runs. Repeated runs are portable snapshots, not a reconciled event ledger.
+- The canonical collector remains a bounded snapshot exporter; durable checkpoints and reconciliation are owned by the Gateway ingestion workflow. Repeated snapshots are append-only at the destination and are not represented as a complete event history.
