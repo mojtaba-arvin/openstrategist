@@ -11,7 +11,7 @@ class EvidenceProcessingWorkflowContractTests(unittest.TestCase):
         self.assertIn("gateway_request_id:", workflow)
         self.assertIn("evidence_run_id:", workflow)
         self.assertIn("actions: read", workflow)
-        self.assertIn("path: .github/workflows/collect-github-evidence.yml", workflow)
+        self.assertIn('"path": ".github/workflows/collect-github-evidence.yml"', workflow)
         self.assertIn("evidence-bundles-${{ inputs.evidence_run_id }}", workflow)
         self.assertIn("actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093", workflow)
         self.assertIn('--evidence-dir "$RUNNER_TEMP/openstrategist-imported-evidence"', workflow)
