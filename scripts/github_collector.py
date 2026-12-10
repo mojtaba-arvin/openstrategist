@@ -496,7 +496,7 @@ def main() -> int:
                 candidate = build_github_repository_candidate(metadata)
                 args.candidate_output.parent.mkdir(parents=True, exist_ok=True)
                 args.candidate_output.write_text(
-                    json.dumps(candidate, ensure_ascii=False, indent=2, sort_keys=True) + "\\n",
+                    json.dumps(candidate, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8",
                 )
             bundles = [collect_project(
