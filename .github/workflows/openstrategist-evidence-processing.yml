@@ -42,7 +42,7 @@ jobs:
       - name: Validate and process the complete accepted evidence corpus
         run: |
           set -euo pipefail
-          python scripts/process_ingestion.py --output "$RUNNER_TEMP/openstrategist-processing-report.json"
+          python -m scripts.process_ingestion --output "$RUNNER_TEMP/openstrategist-processing-report.json"
 
       - name: Run OpenStrategist regression suite
         run: python -m unittest discover -s tests -v
