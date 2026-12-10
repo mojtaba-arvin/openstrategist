@@ -1,0 +1,71 @@
+{
+  "owner": {
+    "github_user_id": 9001,
+    "login": "portfolio-fixture"
+  },
+  "source": {
+    "provider": "github",
+    "discovery_method": "gateway_app_installation",
+    "installation_id": "123456"
+  },
+  "observed_at": "2026-12-10T10:00:00Z",
+  "complete": true,
+  "pagination_exhausted": true,
+  "pages": 1,
+  "repositories": [
+    {
+      "id": 11,
+      "full_name": "portfolio-fixture/active-service",
+      "owner": {"id": 9001, "login": "portfolio-fixture"},
+      "visibility": "public",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": false
+    },
+    {
+      "id": 12,
+      "full_name": "portfolio-fixture/archived-service",
+      "owner": {"id": 9001, "login": "portfolio-fixture"},
+      "visibility": "public",
+      "default_branch": "main",
+      "archived": true,
+      "disabled": false
+    },
+    {
+      "id": 13,
+      "full_name": "portfolio-fixture/private-sentinel",
+      "owner": {"id": 9001, "login": "portfolio-fixture"},
+      "visibility": "private",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": false
+    },
+    {
+      "id": 14,
+      "full_name": "portfolio-fixture/internal-sentinel",
+      "owner": {"id": 9001, "login": "portfolio-fixture"},
+      "visibility": "internal",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": false
+    },
+    {
+      "id": 15,
+      "full_name": "another-owner/collaborator-repo",
+      "owner": {"id": 9002, "login": "another-owner"},
+      "visibility": "public",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": false
+    },
+    {
+      "id": 16,
+      "full_name": "portfolio-fixture/disabled-service",
+      "owner": {"id": 9001, "login": "portfolio-fixture"},
+      "visibility": "public",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": true
+    }
+  ]
+}
