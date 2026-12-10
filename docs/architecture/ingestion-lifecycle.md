@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document specifies the target lifecycle and operational ownership for Issue #11. It does not authorize implementation of a hosted service. The current supported path remains local-first collection with optional, manually invoked GitHub Actions collection and portable Evidence Bundles.
+This document specifies the target lifecycle and operational ownership for Issue #11 and the GitHub-native public-source ingestion path in ADR-0008. The local-first CLI remains supported. The central Gateway scheduled Collector App path is being implemented without requiring source-repository workflows or secrets. Hosted webhook ingress remains deferred.
 
 **Decision:** hybrid is the long-term ingestion direction. It composes event capture, provider API reads, reconciliation, and offline collection; it is not a webhook-only architecture. Every path emits the same versioned Evidence Bundle defined in [the evidence contract](evidence-contract.md).
 
@@ -28,7 +28,7 @@ This document specifies the target lifecycle and operational ownership for Issue
 
 ### 2.1 Source registration and authorization
 
-A Strategic Project explicitly references one or more sources. A GitHub source connection records the provider, immutable installation/account/repository identifiers, selected repository scope, granted permissions, connection owner/workspace, and lifecycle state. Repository names and URLs are locators, not identities.
+A Strategic Project explicitly references one or more sources. An App installation automatically registers a Source Resource keyed by immutable GitHub repository ID and creates a provisional project candidate with a deterministic candidate ID. The candidate is not a validated Strategic Project: attribution starts unknown/unattributed and lifecycle classification starts uncertain. Repository names and URLs are locators, not identities. Explicit mappings remain available when project attribution is known.
 
 Authorization is established outside webhook payloads. In a future hosted service, tenant/workspace identity is derived from the authenticated connection and installation mapping, never trusted from an incoming event body. Local collection uses the user's existing GitHub CLI identity or an explicitly injected short-lived least-privilege token.
 
