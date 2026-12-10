@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/source-candidate.schema.json",
+  "title": "OpenStrategist Provisional Source Candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate_id",
+    "project_id",
+    "status",
+    "display_name",
+    "created_at",
+    "updated_at",
+    "source_resources",
+    "associations",
+    "classification",
+    "provenance",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "candidate_id": {
+      "type": "string",
+      "pattern": "^github:repository:[1-9][0-9]*$"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^github-repository-[1-9][0-9]*$"
+    },
+    "status": {
+      "const": "provisional"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 3
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_resources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "resource_type",
+          "resource_id",
+          "locator",
+          "visibility"
+        ],
+        "properties": {
+          "provider": {
+            "const": "github"
+          },
+          "resource_type": {
+            "const": "repository"
+          },
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "locator": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "visibility": {
+            "const": "public"
+          },
+          "default_branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "associations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_resource_id",
+          "status",
+          "attribution_scope",
+          "rationale"
+        ],
+        "properties": {
+          "source_resource_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "const": "unknown"
+          },
+          "attribution_scope": {
+            "const": "unattributed"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "confidence",
+        "rationale"
+      ],
+      "properties": {
+        "stage": {
+          "const": "uncertain"
+        },
+        "confidence": {
+          "type": "null"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery_method",
+        "observed_at",
+        "source_identity"
+      ],
+      "properties": {
+        "discovery_method": {
+          "const": "github_app_installation"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_identity": {
+          "const": "immutable_github_repository_id"
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "first_seen_at",
+        "last_seen_at"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "active",
+            "revoked",
+            "suspended",
+            "deselected"
+          ]
+        },
+        "first_seen_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_seen_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
