@@ -38,7 +38,7 @@ External maintainer installs the read-only Collector App
   -> publish sanitized run status for operator audit
 ```
 
-The Gateway Issue Inbox remains available for operator control actions, exceptional recovery, and sanitized status. It is not a required intake form or a per-run manual trigger.
+The Gateway Issue Inbox is the machine-populated queue/audit for collection batches, retries, exceptions, and sanitized results. Trusted workflows create/update its records; no human-created Issue or workflow dispatch is required for routine ingestion or recovery.
 
 ## Credential and visibility boundaries
 
