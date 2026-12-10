@@ -25,7 +25,7 @@ The current Gateway GH-022 qualification is single-target scoped. It proves that
 The canonical state format is `schemas/portfolio-manifest-v1.schema.json`. Reconciliation is implemented by `scripts/portfolio.py`.
 
 - The manifest is sorted by immutable repository ID.
-- First-seen and last-changed timestamps are retained; per-run observation timestamps belong in the workflow's separate audit/result record.
+- First-seen and last-changed timestamps are retained in the stable manifest. Each run also emits an append-only observation record with the last observation timestamp, source connection identity, pagination completeness, public repository IDs, and manifest digest.
 - An unchanged complete inventory produces byte-equivalent manifest data even when the observation timestamp changes.
 - A partial or truncated inventory can add/update observed eligible records, but it never marks missing records as absent.
 - A complete inventory that no longer contains a previously public repository changes it to `not_observed`; it does not guess whether the cause was deletion, deselection, access revocation, or visibility change.
@@ -42,6 +42,6 @@ The current public destination cannot safely preserve new private-repository ide
 
 The CLI accepts a Gateway-produced snapshot, the versioned autonomy policy, an optional existing manifest, and an output path:
 
-`python3 -m scripts.portfolio --snapshot SNAPSHOT.json --policy policies/autonomy/v1/self-owned-pilot.example.json --existing-manifest CURRENT.json --output NEXT.json`
+`python3 -m scripts.portfolio --snapshot SNAPSHOT.json --policy policies/autonomy/v1/self-owned-pilot.example.json --existing-manifest CURRENT.json --output NEXT.json --observation-output OBSERVATION.json`
 
-This reconciliation module is deterministic and does not call GitHub. The scheduled Gateway adapter, destination PR/read-back, and live installation acceptance remain pending Gateway #1288. Discovery does not modify source repositories and does not authorize collection by itself; the autonomy policy must separately permit the repository and action.
+The observation record contains only verified public owner-owned repository IDs; it never includes private/internal identifiers or metadata. The manifest remains unchanged for an identical inventory, while the separate observation record captures every run. This reconciliation module is deterministic and does not call GitHub. The scheduled Gateway adapter, destination PR/read-back, and live installation acceptance remain pending Gateway #1288. Discovery does not modify source repositories and does not authorize collection by itself; the autonomy policy must separately permit the repository and action.
