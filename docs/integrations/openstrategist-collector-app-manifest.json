@@ -1,0 +1,15 @@
+{
+  "name": "OpenStrategist Collector",
+  "url": "https://github.com/mojtaba-arvin/openstrategist",
+  "public": true,
+  "default_events": [],
+  "default_permissions": {
+    "actions": "read",
+    "contents": "read",
+    "issues": "read",
+    "metadata": "read",
+    "pull_requests": "read"
+  },
+  "request_oauth_on_install": false,
+  "callback_urls": []
+}

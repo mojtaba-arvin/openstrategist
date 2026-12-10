@@ -25,6 +25,7 @@
 - [ADR-0008: Zero-touch GitHub App evidence intake](architecture/decisions/ADR-0008-zero-touch-github-app-intake.md)
 
 ## Collectors
+- [OpenStrategist Collector App registration](integrations/openstrategist-collector-app.md) (manifest: [openstrategist-collector-app-manifest.json](integrations/openstrategist-collector-app-manifest.json))
 - [GitHub evidence collector](collectors/github-evidence-collector.md)
 
 ## Protocols
