@@ -13,7 +13,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -408,9 +407,20 @@ def collect_project(
     recorded_at = utc_now()
     for record in evidence:
         record["recorded_at"] = recorded_at
+    bundle_fingerprint = {
+        "project_id": project["project_id"],
+        "evidence_ids": sorted(record["evidence_id"] for record in evidence),
+        "coverage": sorted(
+            (
+                item["source_ref"], item["scope"], item["status"], item.get("reason"), item.get("cursor")
+            )
+            for item in coverage
+        ),
+    }
+    bundle_id = "github-bundle:sha256:" + sha256_text(canonical_json(bundle_fingerprint))
     return {
         "schema_version": "1.0",
-        "bundle_id": str(uuid.uuid4()),
+        "bundle_id": bundle_id,
         "project_id": project["project_id"],
         "created_at": recorded_at,
         "collector": {
