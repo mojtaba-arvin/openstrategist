@@ -10,7 +10,7 @@ def utc_now() -> str:
 
 
 def build_github_repository_candidate(
-    repository: dict[str, Any], *, observed_at: str | None = None
+    repository: dict[str, Any], *, observed_at: str | None = None, installation_id: int | None = None
 ) -> dict[str, Any]:
     repository_id = repository.get("id")
     full_name = repository.get("full_name")
@@ -53,6 +53,7 @@ def build_github_repository_candidate(
             "discovery_method": "github_app_installation",
             "observed_at": observed,
             "source_identity": "immutable_github_repository_id",
+            **({"installation_id": str(installation_id)} if type(installation_id) is int and installation_id > 0 else {}),
         },
         "lifecycle": {
             "state": "active",

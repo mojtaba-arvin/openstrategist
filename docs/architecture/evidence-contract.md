@@ -26,7 +26,7 @@ Model output is never source evidence. The schema requires inference metadata fo
 
 ## Identity and idempotency
 
-- `bundle_id` identifies an export/collection bundle; it is not an evidence identity.
+- `bundle_id` identifies an export/collection bundle; it is not an evidence identity. A collector may derive it deterministically from the project/source identity, normalized evidence IDs, and declared coverage so an identical snapshot is idempotent; observation timestamps alone should not create a new logical bundle.
 - `evidence_id` is stable for the same logical source observation under the same normalization semantics.
 - Preserve immutable provider resource/object IDs. Slugs and display names are locators, not stable identities.
 - `delivery_id` identifies a provider delivery. It deduplicates a delivery, not necessarily a logical source object; the same logical object may be observed through a later snapshot or correction.

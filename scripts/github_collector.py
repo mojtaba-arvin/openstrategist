@@ -13,7 +13,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -408,9 +407,20 @@ def collect_project(
     recorded_at = utc_now()
     for record in evidence:
         record["recorded_at"] = recorded_at
+    bundle_fingerprint = {
+        "project_id": project["project_id"],
+        "evidence_ids": sorted(record["evidence_id"] for record in evidence),
+        "coverage": sorted(
+            (
+                item["source_ref"], item["scope"], item["status"], item.get("reason"), item.get("cursor")
+            )
+            for item in coverage
+        ),
+    }
+    bundle_id = "github-bundle:sha256:" + sha256_text(canonical_json(bundle_fingerprint))
     return {
         "schema_version": "1.0",
-        "bundle_id": str(uuid.uuid4()),
+        "bundle_id": bundle_id,
         "project_id": project["project_id"],
         "created_at": recorded_at,
         "collector": {
@@ -454,6 +464,7 @@ def main() -> int:
     source.add_argument("--mapping", type=Path, help="JSON project-to-repository mapping")
     source.add_argument("--repository", help="Single installed repository in owner/name form")
     parser.add_argument("--repository-id", help="Immutable GitHub repository ID required with --repository")
+    parser.add_argument("--installation-id", help="GitHub App installation ID for source connection provenance")
     parser.add_argument("--project-id", help="Stable provisional candidate ID required with --repository")
     parser.add_argument("--candidate-output", type=Path, help="Write the provisional source-candidate manifest")
     parser.add_argument("--output-dir", required=True, type=Path, help="Local output directory")
@@ -493,7 +504,10 @@ def main() -> int:
                     from scripts.source_candidates import build_github_repository_candidate
                 except ModuleNotFoundError:
                     from source_candidates import build_github_repository_candidate
-                candidate = build_github_repository_candidate(metadata)
+                candidate = build_github_repository_candidate(
+                    metadata,
+                    installation_id=int(args.installation_id) if args.installation_id else None,
+                )
                 args.candidate_output.parent.mkdir(parents=True, exist_ok=True)
                 args.candidate_output.write_text(
                     json.dumps(candidate, ensure_ascii=False, indent=2, sort_keys=True) + "\n",

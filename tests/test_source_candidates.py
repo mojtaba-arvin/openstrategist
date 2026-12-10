@@ -44,9 +44,19 @@ class SourceCandidateTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build_github_repository_candidate(dict(self.repository, **changes))
 
+    def test_installation_identity_is_recorded_without_exposing_credentials(self):
+        candidate = build_github_repository_candidate(
+            self.repository, observed_at="2026-12-10T00:00:00Z", installation_id=987
+        )
+        self.assertEqual(candidate["provenance"]["installation_id"], "987")
+        self.assertNotIn("token", json.dumps(candidate).lower())
+        self.assertNotIn("private-key", json.dumps(candidate).lower())
+
     def test_candidate_matches_versioned_schema(self):
         schema = json.loads((ROOT / "schemas/source-candidate.schema.json").read_text(encoding="utf-8"))
-        candidate = build_github_repository_candidate(self.repository, observed_at="2026-12-10T00:00:00Z")
+        candidate = build_github_repository_candidate(
+            self.repository, observed_at="2026-12-10T00:00:00Z", installation_id=987
+        )
         validator = Draft202012Validator(schema, format_checker=FormatChecker())
         self.assertEqual(list(validator.iter_errors(candidate)), [])
 

@@ -50,12 +50,13 @@ GH_TOKEN="$SHORT_LIVED_EXACT_REPOSITORY_TOKEN" \
 python3 scripts/github_collector.py \
   --repository public-owner/project \
   --repository-id 123456789 \
+  --installation-id 987654321 \
   --project-id github-repository-123456789 \
   --candidate-output ./evidence-output/source-candidate.json \
   --output-dir ./evidence-output
 ```
 
-The mode rechecks the repository ID and explicitly public visibility immediately before collection. It emits a provisional candidate manifest with unknown attribution and uncertain lifecycle classification; it does not claim that a repository equals a validated strategic project. Candidate identity survives repository rename/transfer because it is derived from the immutable repository ID. Private, internal, and unknown-visibility sources are rejected.
+The mode rechecks the repository ID and explicitly public visibility immediately before collection. It emits a provisional candidate manifest with unknown attribution and uncertain lifecycle classification; it does not claim that a repository equals a validated strategic project. Candidate identity survives repository rename/transfer because it is derived from the immutable repository ID. The source App installation ID is retained as connection provenance, never as the repository identity. Private, internal, and unknown-visibility sources are rejected.
 
 The candidate manifest is validated against [source-candidate.schema.json](../../schemas/source-candidate.schema.json). Bundle filenames include the bundle ID so repeated snapshots do not overwrite earlier local exports.
 
