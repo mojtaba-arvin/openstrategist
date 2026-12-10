@@ -7,11 +7,12 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from scripts.portfolio import PortfolioError, reconcile_portfolio
+from scripts.portfolio import PortfolioError, build_observation_record, reconcile_portfolio
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "tests/fixtures/portfolio/complete-inventory.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((ROOT / "schemas/portfolio-manifest-v1.schema.json").read_text(encoding="utf-8"))
+OBSERVATION_SCHEMA = json.loads((ROOT / "schemas/portfolio-observation-v1.schema.json").read_text(encoding="utf-8"))
 POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.example.json").read_text(encoding="utf-8"))
 POLICY["owner"] = {"github_user_id": 9001, "login": "portfolio-fixture"}
 
@@ -29,6 +30,21 @@ class PortfolioManifestTests(unittest.TestCase):
         Draft202012Validator.check_schema(SCHEMA)
         manifest, _ = reconcile()
         Draft202012Validator(SCHEMA).validate(manifest)
+
+    def test_observation_record_preserves_last_seen_provenance_without_private_ids(self):
+        manifest, summary = reconcile()
+        observation = build_observation_record(FIXTURE, summary, manifest)
+        Draft202012Validator.check_schema(OBSERVATION_SCHEMA)
+        Draft202012Validator(OBSERVATION_SCHEMA).validate(observation)
+        self.assertEqual(observation["observation_id"], "fixture-run-001")
+        self.assertEqual(observation["inventory"]["observed_public_owner_repository_ids"], ["11", "12", "16"])
+        serialized = json.dumps(observation)
+        self.assertNotIn("private-sentinel", serialized)
+        self.assertNotIn('"13"', serialized)
+        invalid = snapshot()
+        invalid["observation_id"] = "contains spaces"
+        with self.assertRaises(PortfolioError):
+            build_observation_record(invalid, summary, manifest)
 
     def test_only_public_repositories_owned_by_verified_account_are_persisted(self):
         manifest, summary = reconcile()
