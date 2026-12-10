@@ -37,13 +37,11 @@
     "skill_version": "0.1.0-dev.14"
   },
   "identity": {
-    "trusted_actor_ids": [
-      6056661
-    ]
+    "trusted_actor_ids": []
   },
   "verification": {
-    "last_verified_at": "2026-12-10T09:04:58Z",
-    "state": "AVAILABLE_VERIFIED",
+    "last_verified_at": null,
+    "state": "NOT_VERIFIED",
     "evidence": {
       "task_v1": {
         "policy_issue": 51,
@@ -170,7 +168,8 @@
         "status": "PENDING_EXTERNAL_ACCEPTANCE",
         "required": "Register and publish the public read-only Collector App, then obtain installation and selection by an independently owned public-repository maintainer.",
         "verified": false
-      }
+      },
+      "scope_note": "Task-v1 and local collector/processing evidence proves those operational paths only. It does not substitute for the complete Bootstrap-managed path observation and read-back required to verify adoption."
     }
   },
   "template_provenance": {
