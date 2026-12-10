@@ -42,7 +42,7 @@
     ]
   },
   "verification": {
-    "last_verified_at": "2026-12-10T08:44:13Z",
+    "last_verified_at": "2026-12-10T09:04:58Z",
     "state": "AVAILABLE_VERIFIED",
     "evidence": {
       "task_v1": {
@@ -91,6 +91,85 @@
         "applied_state": "APPLIED",
         "managed_path_observation": "NOT_OBSERVED",
         "verification_disposition": "PARTIAL"
+      },
+      "local_collector_smoke": {
+        "gateway_qualification": {
+          "issue": 1202,
+          "workflow_run_id": 48509692407,
+          "status": "GATEWAY_INSTANCE_QUALIFIED",
+          "installation_id": 189590100,
+          "app_id": 6081322,
+          "permissions": {
+            "actions": "write",
+            "contents": "read"
+          }
+        },
+        "gateway_dispatch": {
+          "issue": 1203,
+          "apply_workflow_run_id": 48509804444,
+          "request_id": "openstrategist-local-collector-20261210-01"
+        },
+        "target_run": {
+          "id": 48509869645,
+          "url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48509869645",
+          "head_sha": "21cfeaafaa103233fd39c6cd356f207ba523cc32",
+          "conclusion": "success"
+        },
+        "artifact": {
+          "id": 16385635945,
+          "name": "evidence-bundles-48509869645",
+          "size_bytes": 20368,
+          "sha256": "ffee0716f43f48918771941d36a6e6d940e7875d542f558eba2d2781924f0558"
+        },
+        "bundle": {
+          "bundle_id": "github-bundle:sha256:3ff21661f2ac8bea6c17e362be97bf3cdf9bc9aa483200ca508865888805e33a",
+          "evidence_count": 146,
+          "coverage_count": 6,
+          "coverage_status": "complete_for_declared_scope",
+          "schema_validation": "success",
+          "privacy_audit": "safe"
+        }
+      },
+      "processing": {
+        "pr": 57,
+        "merge_commit_sha": "5c21eeaea3416f1c08f68708568490501fae10e8",
+        "gateway_dispatch": {
+          "issue": 1207,
+          "apply_workflow_run_id": 48510746553,
+          "request_id": "openstrategist-process-collector-20261210-01"
+        },
+        "target_run": {
+          "id": 48510820696,
+          "url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48510820696",
+          "head_sha": "5c21eeaea3416f1c08f68708568490501fae10e8",
+          "conclusion": "success",
+          "tests_passed": 53
+        },
+        "artifact": {
+          "id": 16385940739,
+          "name": "openstrategist-processing-5c21eeaea3416f1c08f68708568490501fae10e8",
+          "size_bytes": 600
+        },
+        "projection": {
+          "id": "github-ingestion-index:sha256:1b5bbc79475823912114541cdf62251f2080a237de03420c9462e8dba4825327",
+          "input_digest": "sha256:1b5bbc79475823912114541cdf62251f2080a237de03420c9462e8dba4825327",
+          "bundle_count": 1,
+          "evidence_count": 146,
+          "project_count": 1,
+          "candidate_count": 0,
+          "coverage_by_status": {
+            "complete_for_declared_scope": 6
+          }
+        }
+      },
+      "external_collector_app_acceptance": {
+        "issues": [
+          29,
+          36
+        ],
+        "status": "PENDING_EXTERNAL_ACCEPTANCE",
+        "required": "Register and publish the public read-only Collector App, then obtain installation and selection by an independently owned public-repository maintainer.",
+        "verified": false
       }
     }
   },

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-pilot-readiness-2026-12-10",
+  "proposal_id": "proposal:openstrategist-pilot-readiness-2026-12-10",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "not_reviewed",
+  "owner_status": "unassigned",
+  "decision_owner": null,
+  "recorded_at": "2026-12-10T09:04:58Z",
+  "decision_at": null,
+  "rationale": "This record preserves the current review state only. The pilot proposal is an analysis output and has not been committed by an explicitly assigned decision owner.",
+  "selected_option_id": null,
+  "modification_summary": null,
+  "rejected_alternatives": [],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": null,
+  "authorization_refs": [],
+  "evidence_refs": [
+    "github-bundle:sha256:3ff21661f2ac8bea6c17e362be97bf3cdf9bc9aa483200ca508865888805e33a",
+    "github-ingestion-index:sha256:1b5bbc79475823912114541cdf62251f2080a237de03420c9462e8dba4825327",
+    "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48509869645",
+    "https://github.com/mojtaba-arvin/openstrategist/actions/runs/48510820696"
+  ],
+  "not_reviewed_reason": "No human disposition was provided for this proposal; no accountable decision owner was explicitly assigned in this pilot run."
+}

@@ -30,21 +30,21 @@ The Gateway execution plane:
 - Keeps private keys and tokens inside protected Gateway workflows and out of Issues, artifacts, and logs.
 - Redacts credential-bearing errors and never prints credentials.
 
-### Gateway provider state must be reported separately
+### Gateway App and token state must be reported separately
 
 - `APP_REGISTERED`: the GitHub App exists.
 - `APP_INSTALLED`: the App is installed on the intended owner.
 - `INSTALLATION_SCOPE_ALL_REPOSITORIES`: installation selection is All repositories.
-- `PRIVATE_KEY_AVAILABLE_TO_TRUSTED_PROVIDER`: the private key is injected into an approved runtime.
+- `PRIVATE_KEY_AVAILABLE_TO_GATEWAY`: the private key is configured only in the central Gateway's protected secret store for its App-token action.
 - `TOKEN_MINTED`: a real installation token was minted successfully.
 - `TOKEN_PERMISSION_SCOPE`: the minted token has only the requested repository and permission scope.
 
-App installation does not imply private-key availability, token minting, or runtime injection. The active ChatGPT GitHub integration is a separate credential path and must not be described as the owner's GitHub App.
+App installation, protected Gateway key availability, and token minting are independently verified states. The active ChatGPT GitHub integration is a separate credential path and must not be described as the owner's GitHub App.
 
 ## Credential selection and security
 
 1. Prefer the active GitHub integration or a narrowly scoped workflow `GITHUB_TOKEN` for operations they can perform.
-2. Use the central App provider only inside a trusted runtime and only for authorized operations requiring its permissions.
+2. Use the central Gateway App only through its registered operations and protected workflows; never copy its credentials into the target repository.
 3. Do not add a PAT or App private key to repository Actions secrets by default. Do not create or depend on `REPO_AUTOMATION_TOKEN` for new bootstraps.
 4. Never expose an App private key, JWT, installation token, or authorization header in source, shell history, arguments, logs, artifacts, comments, telemetry, crash reports, or chat.
 5. Never expose credentials to fork PRs, unreviewed external contributions, or jobs executing PR-controlled code. Do not use `pull_request_target` with an untrusted checkout.
@@ -56,7 +56,6 @@ App installation does not imply private-key availability, token minting, or runt
 - GitHub App registration and All-repositories installation: verified for OpenStrategist through GH-022.
 - Private-key availability to the protected Gateway workflow: verified by successful App-backed qualification.
 - Live installation-token minting and permission scope: verified for OpenStrategist through GH-022; exact permissions are checked per operation.
-- Runtime injection into an OpenStrategist agent runner: not configured or verified.
 - No repository-specific PAT secret is required for ordinary contribution work.
 
 <!-- github-agent-gateway:required-operation-routing:start -->
