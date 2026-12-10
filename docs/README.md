@@ -22,6 +22,7 @@
 - [ADR-0005: Multi-tenancy and privacy](architecture/decisions/ADR-0005-multi-tenancy-and-privacy.md)
 - [ADR-0006: Deployment strategy](architecture/decisions/ADR-0006-deployment-strategy.md)
 - [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
+- [ADR-0008: Zero-touch GitHub App evidence intake](architecture/decisions/ADR-0008-zero-touch-github-app-intake.md)
 
 ## Collectors
 - [GitHub evidence collector](collectors/github-evidence-collector.md)
@@ -36,6 +37,7 @@
 - [Issue #10 — Evidence Bundle contract](https://github.com/mojtaba-arvin/openstrategist/issues/10)
 - [Issue #11 — Hybrid ingestion architecture](https://github.com/mojtaba-arvin/openstrategist/issues/11)
 - [Issue #12 — Local-first GitHub collector](https://github.com/mojtaba-arvin/openstrategist/issues/12)
+- [Issue #29 — Zero-touch GitHub App evidence intake](https://github.com/mojtaba-arvin/openstrategist/issues/29)
 - [Issue #13 — Project Reality Assessment](https://github.com/mojtaba-arvin/openstrategist/issues/13)
 - [Issue #14 — Strategic Bottleneck Detection](https://github.com/mojtaba-arvin/openstrategist/issues/14)
 - [Issue #15 — Next Best Action and evaluation](https://github.com/mojtaba-arvin/openstrategist/issues/15)
