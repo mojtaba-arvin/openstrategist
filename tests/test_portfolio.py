@@ -113,9 +113,10 @@ class PortfolioManifestTests(unittest.TestCase):
         self.assertFalse(records["16"]["eligible_for_collection"])
 
     def test_denylist_and_allowlist_are_enforced_before_collection(self):
+        first, _ = reconcile()
         denied = deepcopy(POLICY)
         denied["scope"]["denylist"] = [11]
-        manifest, _ = reconcile(policy=denied)
+        manifest, _ = reconcile(existing=first, policy=denied)
         record = next(item for item in manifest["repositories"] if item["repository_id"] == "11")
         self.assertEqual(record["lifecycle_state"], "excluded_by_policy")
         self.assertFalse(record["eligible_for_collection"])
@@ -123,7 +124,7 @@ class PortfolioManifestTests(unittest.TestCase):
         allowed = deepcopy(POLICY)
         allowed["scope"]["repository_selection"] = "allowlist"
         allowed["scope"]["allowlist"] = [11]
-        manifest, _ = reconcile(policy=allowed)
+        manifest, _ = reconcile(existing=first, policy=allowed)
         records = {item["repository_id"]: item for item in manifest["repositories"]}
         self.assertTrue(records["11"]["eligible_for_collection"])
         self.assertEqual(records["12"]["lifecycle_state"], "excluded_by_policy")
