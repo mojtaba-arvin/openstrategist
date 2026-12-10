@@ -78,7 +78,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertEqual(self.evaluate("repository.read", repository=archived)["reason"],
                          "repository_archived")
         disabled = {**REPOSITORY, "disabled": True}
-        self.assertEqual(self.evaluate("repository.read", repository=disabled)["reason],
+        self.assertEqual(self.evaluate("repository.read", repository=disabled)["reason"],
                          "repository_disabled")
         blocked_policy = json.loads(json.dumps(POLICY))
         blocked_policy["scope"]["denylist"] = [101]
@@ -91,37 +91,37 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         allowlisted["scope"]["allowlist"] = [101]
         self.assertTrue(self.evaluate("repository.read", policy=allowlisted)["allowed"])
         allowlisted["scope"]["allowlist"] = [102]
-        self.assertEqual(self.evaluate("repository.read", policy=allowlisted)["reason],
+        self.assertEqual(self.evaluate("repository.read", policy=allowlisted)["reason"],
                          "repository_not_allowlisted")
 
     def test_unlisted_and_unconditionally_denied_operations_are_rejected(self):
-        self.assertEqual(self.evaluate("pull_request.merge")["reason], "operation_explicitly_denied")
-        self.assertEqual(self.evaluate("git.force_push")["reason], "operation_explicitly_denied")
-        self.assertEqual(self.evaluate("repository.default_branch.write")["reason],
+        self.assertEqual(self.evaluate("pull_request.merge")["reason"], "operation_explicitly_denied")
+        self.assertEqual(self.evaluate("git.force_push")["reason"], "operation_explicitly_denied")
+        self.assertEqual(self.evaluate("repository.default_branch.write")["reason"],
                          "operation_explicitly_denied")
-        self.assertEqual(self.evaluate("unknown.operation")["reason], "operation_not_allowlisted")
+        self.assertEqual(self.evaluate("unknown.operation")["reason"], "operation_not_allowlisted")
 
     def test_stop_conditions_and_limits_deny_actions(self):
         self.assertEqual(self.evaluate("assessment.run", {"stop_flags": ["ownership_unverified"]})["reason"],
                          "stop_condition_active")
-        self.assertEqual(self.evaluate("assessment.run", {"actions_this_cycle": 30})["reason],
+        self.assertEqual(self.evaluate("assessment.run", {"actions_this_cycle": 30})["reason"],
                          "cycle_action_limit_reached")
-        self.assertEqual(self.evaluate("assessment.run", {"api_requests_this_hour": 120})["reason],
+        self.assertEqual(self.evaluate("assessment.run", {"api_requests_this_hour": 120})["reason"],
                          "api_rate_limit_reached")
-        self.assertEqual(self.evaluate("assessment.run", {"model_cost_usd_this_cycle": 0.01})["reason],
+        self.assertEqual(self.evaluate("assessment.run", {"model_cost_usd_this_cycle": 0.01})["reason"],
                          "model_budget_exceeded")
 
     def test_branch_changes_require_issue_linked_topic_branch_and_no_force_push(self):
         good = {"branch": "feat/issue-62-add-policy-check", "force_push": False}
         self.assertTrue(self.evaluate("branch.create", good)["allowed"])
-        self.assertEqual(self.evaluate("branch.update", {"branch": "main", "force_push": False})["reason],
+        self.assertEqual(self.evaluate("branch.update", {"branch": "main", "force_push": False})["reason"],
                          "topic_branch_must_reference_a_valid_issue")
         self.assertEqual(self.evaluate("branch.update", {
             "branch": "feat/issue-62-add-policy-check", "force_push": True,
-        })["reason], "default_branch_or_force_push_is_forbidden")
+        })["reason"], "default_branch_or_force_push_is_forbidden")
         self.assertEqual(self.evaluate("branch.create", {
             **good, "changes_this_cycle": 3,
-        })["reason], "cycle_change_limit_reached")
+        })["reason"], "cycle_change_limit_reached")
 
     def test_pull_request_must_be_same_repository_and_target_default_branch(self):
         good = {
@@ -131,17 +131,17 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         }
         self.assertTrue(self.evaluate("pull_request.create", good)["allowed"])
         wrong_base = {**good, "base_branch": "release"}
-        self.assertEqual(self.evaluate("pull_request.create", wrong_base)["reason],
+        self.assertEqual(self.evaluate("pull_request.create", wrong_base)["reason"],
                          "pull_request_must_target_default_branch_from_same_repository")
         fork_head = {**good, "head_repo_id": 202}
-        self.assertEqual(self.evaluate("pull_request.create", fork_head)["reason],
+        self.assertEqual(self.evaluate("pull_request.create", fork_head)["reason"],
                          "pull_request_must_target_default_branch_from_same_repository")
         self.assertEqual(self.evaluate("pull_request.create", {
             **good, "pull_requests_this_cycle": 2,
-        })["reason], "cycle_pull_request_limit_reached")
+        })["reason"], "cycle_pull_request_limit_reached")
         self.assertEqual(self.evaluate("pull_request.create", {
             **good, "pull_requests_for_repository": 1,
-        })["reason], "repository_pull_request_limit_reached")
+        })["reason"], "repository_pull_request_limit_reached")
 
     def test_merge_requires_explicit_opt_in_and_all_normal_governance_evidence(self):
         merge_policy = json.loads(json.dumps(POLICY))
@@ -167,7 +167,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         ):
             with self.subTest(patch=patch):
                 self.assertEqual(self.evaluate("pull_request.merge", {**base, **patch},
-                                               policy=merge_policy)["reason], reason)
+                                               policy=merge_policy)["reason"], reason)
 
     def test_audit_record_preserves_policy_actor_repository_evidence_and_result(self):
         record = build_audit_record(
