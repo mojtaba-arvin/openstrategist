@@ -16,7 +16,7 @@ Before GitHub operations that need API/CLI access beyond the active integration,
 - Prefer the active GitHub integration or a workflow-provided `GITHUB_TOKEN` for operations it is authorized to perform.
 - For authorized cross-repository automation and privileged GitHub operations, use the configured Gateway Issue Inbox and its registered operations. Do not rely on implementation paths in private repositories or embed private provider source in this public repository.
 - The Gateway App private key and installation tokens are available only inside protected Gateway workflows. Never place the private key or installation token in this repository, a workflow, a command argument, logs, artifacts, PRs, or chat.
-- Request tokens for the exact target repository and minimum required permissions. Refresh through the provider; never persist tokens.
+- Route privileged requests through Gateway; it mints short-lived tokens for the exact target repository and minimum required permissions. Never persist tokens.
 - Gateway App installation and protected token minting are verified through GH-022; this does not prove that a separate OpenStrategist agent runner receives Gateway credentials. Report that runtime state separately.
 - If the Gateway cannot perform an operation, use the active GitHub integration only when that action is registered and authorized; otherwise report the exact missing capability. Do not fall back to creating a repository PAT secret by default.
 - Never expose credentials to PR-controlled or fork code, and never use any credential to bypass repository protections.
