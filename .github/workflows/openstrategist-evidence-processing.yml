@@ -1,0 +1,56 @@
+name: OpenStrategist evidence processing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/ingestion/github/**"
+      - "data/source-candidates/github/**"
+      - "schemas/evidence-bundle.schema.json"
+      - "schemas/source-candidate.schema.json"
+      - "scripts/process_ingestion.py"
+      - "scripts/audit_evidence_bundle.py"
+      - "scripts/evidence_contract.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openstrategist-evidence-processing
+  cancel-in-progress: false
+
+jobs:
+  process:
+    name: Validate and project accepted evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out accepted OpenStrategist state
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned validation dependency
+        run: python -m pip install --disable-pip-version-check --requirement requirements-test.txt
+
+      - name: Validate and process the complete accepted evidence corpus
+        run: |
+          set -euo pipefail
+          python scripts/process_ingestion.py --output "$RUNNER_TEMP/openstrategist-processing-report.json"
+
+      - name: Run OpenStrategist regression suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Publish deterministic processing projection
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: openstrategist-processing-${{ github.sha }}
+          path: ${{ runner.temp }}/openstrategist-processing-report.json
+          if-no-files-found: error
+          retention-days: 7
