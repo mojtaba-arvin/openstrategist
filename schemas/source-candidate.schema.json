@@ -175,7 +175,8 @@
             "active",
             "revoked",
             "suspended",
-            "deselected"
+            "deselected",
+            "unavailable"
           ]
         },
         "first_seen_at": {
@@ -185,6 +186,10 @@
         "last_seen_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "availability_reason": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
