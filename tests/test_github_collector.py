@@ -183,6 +183,15 @@ class GitHubAPIErrorTests(unittest.TestCase):
             with self.assertRaisesRegex(GitHubAPIError, "rate limit exhausted"):
                 GitHubClient("test-token").get_json("https://api.github.com/repos/owner/repo")
 
+    def test_repository_identity_and_visibility_are_rechecked_for_app_collection(self):
+        with self.assertRaisesRegex(ValueError, "identity changed"):
+            collect_project(
+                FakeClient(),
+                {"project_id": "github-repository-123", "repositories": ["owner/sample"]},
+                expected_repository_id="999",
+                require_public=True,
+            )
+
     def test_permission_or_rate_limit_gap_is_retained_in_bundle_coverage(self):
         bundle = collect_project(
             APIErrorClient(),
@@ -215,14 +224,15 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(pull_record["coverage"]["status"], "partial")
         self.assertIsNone(pull_record["source"]["connection_id"])
 
-    def test_output_filename_is_safe_and_export_is_local_json(self):
+    def test_output_filename_is_safe_and_repeated_bundles_do_not_overwrite(self):
         self.assertNotIn("/", safe_filename("../../project/alpha"))
-        bundle = {"project_id": "../../project/alpha", "evidence": [], "coverage": []}
+        first = {"project_id": "../../project/alpha", "bundle_id": "run-one", "evidence": [], "coverage": []}
+        second = {"project_id": "../../project/alpha", "bundle_id": "run-two", "evidence": [], "coverage": []}
         with tempfile.TemporaryDirectory() as directory:
-            paths = write_bundles([bundle], Path(directory))
-            self.assertEqual(len(paths), 1)
-            loaded = json.loads(paths[0].read_text(encoding="utf-8"))
-            self.assertEqual(loaded["project_id"], "../../project/alpha")
+            paths = write_bundles([first, second], Path(directory))
+            self.assertEqual(len(paths), 2)
+            loaded = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+            self.assertEqual({item["bundle_id"] for item in loaded}, {"run-one", "run-two"})
 
 
 if __name__ == "__main__":

@@ -305,6 +305,8 @@ def collect_project(
     *,
     max_pages: int = DEFAULT_MAX_PAGES,
     capture_method: str = "cli",
+    expected_repository_id: str | None = None,
+    require_public: bool = False,
 ) -> dict[str, Any]:
     observed_at = utc_now()
     evidence: list[dict[str, Any]] = []
@@ -323,6 +325,10 @@ def collect_project(
             repo, _ = client.get_json(base)
             if not isinstance(repo, dict) or not repo.get("id"):
                 raise RuntimeError("repository metadata response omitted immutable repository ID")
+            if expected_repository_id is not None and str(repo["id"]) != str(expected_repository_id):
+                raise ValueError("repository identity changed after installation discovery")
+            if require_public and (repo.get("private") is not False or repo.get("visibility") != "public"):
+                raise ValueError("repository is no longer public; collection is denied")
         except (GitHubAPIError, RuntimeError) as exc:
             reason = str(exc)
             for scope in ("repository", "issues", "pull_requests", "releases", "commits", "workflow_runs"):
@@ -417,12 +423,14 @@ def collect_project(
     }
 
 
-def safe_filename(project_id: str) -> str:
+def safe_filename(project_id: str, bundle_id: str | None = None) -> str:
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", project_id).strip(".-") or "project"
     if len(slug) > 60:
         slug = slug[:60].rstrip(".-")
     suffix = sha256_text(project_id)[:8]
-    return f"bundle-{slug}-{suffix}.json"
+    bundle_suffix = re.sub(r"[^A-Za-z0-9-]+", "", bundle_id or "")[:36]
+    identity = f"-{bundle_suffix}" if bundle_suffix else ""
+    return f"bundle-{slug}-{suffix}{identity}.json"
 
 
 def write_bundles(
@@ -431,7 +439,7 @@ def write_bundles(
     output_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for bundle in bundles:
-        path = output_dir / safe_filename(bundle["project_id"])
+        path = output_dir / safe_filename(bundle["project_id"], bundle.get("bundle_id"))
         serialized = json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         temporary = path.with_suffix(path.suffix + ".tmp")
         temporary.write_text(serialized, encoding="utf-8")
@@ -442,15 +450,29 @@ def write_bundles(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mapping", required=True, type=Path, help="JSON project-to-repository mapping")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--mapping", type=Path, help="JSON project-to-repository mapping")
+    source.add_argument("--repository", help="Single installed repository in owner/name form")
+    parser.add_argument("--repository-id", help="Immutable GitHub repository ID required with --repository")
+    parser.add_argument("--project-id", help="Stable provisional candidate ID required with --repository")
+    parser.add_argument("--candidate-output", type=Path, help="Write the provisional source-candidate manifest")
     parser.add_argument("--output-dir", required=True, type=Path, help="Local output directory")
     parser.add_argument("--max-pages-per-endpoint", type=int, default=DEFAULT_MAX_PAGES)
     args = parser.parse_args()
     if not 1 <= args.max_pages_per_endpoint <= 100:
         parser.error("--max-pages-per-endpoint must be between 1 and 100")
     try:
-        mapping = json.loads(args.mapping.read_text(encoding="utf-8"))
-        projects = validate_mapping(mapping)
+        if args.repository:
+            if not args.repository_id or not args.repository_id.isdigit() or not args.project_id:
+                parser.error("--repository requires numeric --repository-id and --project-id")
+            if not REPOSITORY_RE.fullmatch(args.repository):
+                parser.error("--repository must use owner/name form")
+        elif args.repository_id or args.project_id or args.candidate_output:
+            parser.error("--repository-id, --project-id, and --candidate-output require --repository")
+        mapping_projects = None
+        if args.mapping is not None:
+            mapping = json.loads(args.mapping.read_text(encoding="utf-8"))
+            mapping_projects = validate_mapping(mapping)
         token = load_token()
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -458,12 +480,39 @@ def main() -> int:
 
     capture_method = "github_actions" if os.environ.get("GITHUB_ACTIONS") == "true" else "cli"
     client = GitHubClient(token)
-    bundles = [
-        collect_project(
-            client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method
-        )
-        for project in projects
-    ]
+    if args.repository:
+        project = {"project_id": args.project_id, "repositories": [args.repository]}
+        try:
+            metadata, _ = client.get_json(f"{API_ROOT}/repos/{args.repository}")
+            if not isinstance(metadata, dict) or str(metadata.get("id")) != args.repository_id:
+                raise ValueError("repository identity changed after installation discovery")
+            if metadata.get("private") is not False or metadata.get("visibility") != "public":
+                raise ValueError("repository is no longer public; collection is denied")
+            if args.candidate_output:
+                try:
+                    from scripts.source_candidates import build_github_repository_candidate
+                except ModuleNotFoundError:
+                    from source_candidates import build_github_repository_candidate
+                candidate = build_github_repository_candidate(metadata)
+                args.candidate_output.parent.mkdir(parents=True, exist_ok=True)
+                args.candidate_output.write_text(
+                    json.dumps(candidate, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+            bundles = [collect_project(
+                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method,
+                expected_repository_id=args.repository_id, require_public=True,
+            )]
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    else:
+        bundles = [
+            collect_project(
+                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method
+            )
+            for project in mapping_projects or []
+        ]
     paths = write_bundles(bundles, args.output_dir)
     for path, bundle in zip(paths, bundles):
         unavailable = sum(item["status"] == "unavailable" for item in bundle["coverage"])
