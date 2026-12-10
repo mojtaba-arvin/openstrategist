@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/autonomy-policy-v1.schema.json",
+  "title": "OpenStrategist Unattended Autonomy Policy v1",
+  "description": "A fail-closed, versioned authority boundary for unattended self-owned repository assessment and bounded branch/PR execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_id", "status", "owner", "scope", "operations", "limits", "merge", "stop_conditions", "audit"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "policy_id": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["enabled", "disabled"] },
+    "owner": {
+      "type": "object", "additionalProperties": false,
+      "required": ["github_user_id", "login"],
+      "properties": {
+        "github_user_id": { "type": "integer", "minimum": 1 },
+        "login": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repository_selection", "allowlist", "denylist", "include_private", "include_archived", "require_verified_owner"],
+      "properties": {
+        "repository_selection": { "enum": ["owner_owned", "allowlist"] },
+        "allowlist": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "denylist": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "include_private": { "type": "boolean" },
+        "include_archived": { "type": "boolean" },
+        "require_verified_owner": { "const": true }
+      },
+      "allOf": [{
+        "if": { "properties": { "repository_selection": { "const": "allowlist" } }, "required": ["repository_selection"] },
+        "then": { "properties": { "allowlist": { "minItems": 1 } } }
+      }]
+    },
+    "operations": {
+      "type": "object", "additionalProperties": false,
+      "required": ["allowed", "denied"],
+      "properties": {
+        "allowed": {
+          "type": "array", "uniqueItems": true,
+          "items": { "enum": ["repository.read", "evidence.collect", "assessment.run", "decision.artifact.create", "branch.create", "branch.update", "pull_request.create", "pull_request.merge"] }
+        },
+        "denied": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "required": ["max_actions_per_cycle", "max_changes_per_cycle", "max_pull_requests_per_cycle", "max_pull_requests_per_repository", "max_concurrent_repositories", "max_api_requests_per_hour", "max_model_cost_usd_per_cycle"],
+      "properties": {
+        "max_actions_per_cycle": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "max_changes_per_cycle": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "max_pull_requests_per_cycle": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "max_pull_requests_per_repository": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "max_concurrent_repositories": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "max_api_requests_per_hour": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "max_model_cost_usd_per_cycle": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "merge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "require_verified_protection", "require_all_checks_success", "require_resolved_review_threads", "allow_admin_merge"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "require_verified_protection": { "const": true },
+        "require_all_checks_success": { "const": true },
+        "require_resolved_review_threads": { "const": true },
+        "allow_admin_merge": { "const": false }
+      }
+    },
+    "stop_conditions": {
+      "type": "array", "uniqueItems": true,
+      "items": { "enum": ["policy_invalid", "ownership_unverified", "scope_changed", "evidence_stale", "evidence_incomplete", "budget_exceeded", "rate_limit_exceeded", "required_checks_failed", "protection_unverified", "repeated_failure", "rollback_failed", "unexpected_api_error"] }
+    },
+    "audit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["required", "record_policy_version", "record_actor", "record_repository_id", "record_input_evidence_ids", "record_action", "record_timestamp", "record_result", "record_stop_or_rollback_status"],
+      "properties": {
+        "required": { "const": true },
+        "record_policy_version": { "const": true },
+        "record_actor": { "const": true },
+        "record_repository_id": { "const": true },
+        "record_input_evidence_ids": { "const": true },
+        "record_action": { "const": true },
+        "record_timestamp": { "const": true },
+        "record_result": { "const": true },
+        "record_stop_or_rollback_status": { "const": true }
+      }
+    }
+  },
+  "allOf": [{
+    "if": { "properties": { "merge": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] } }, "required": ["merge"] },
+    "then": { "properties": { "operations": { "properties": { "allowed": { "contains": { "const": "pull_request.merge" } } } } } }
+  }],
+  "$comment": "No operation may expand the verified repository scope, write directly to a protected default branch, force-push, bypass governance, weaken CI, access secrets, or perform release/deployment/billing actions."
+}

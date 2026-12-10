@@ -15,6 +15,7 @@
 - [Hybrid ingestion lifecycle and reconciliation](architecture/ingestion-lifecycle.md)
 - [Security and data governance](architecture/security-and-data-governance.md)
 - [Deployment models](architecture/deployment-models.md)
+- [Unattended autonomy policy v1](../schemas/autonomy-policy-v1.schema.json) and [self-owned pilot policy example](../policies/autonomy/v1/self-owned-pilot.example.json)
 
 ## Architecture decision records
 - [ADR-0001: Strategic Project domain](architecture/decisions/ADR-0001-project-domain-model.md)
@@ -26,6 +27,7 @@
 - [ADR-0007: Human authority boundaries](architecture/decisions/ADR-0007-human-authority-boundaries.md)
 - [ADR-0008: Zero-touch GitHub App evidence intake](architecture/decisions/ADR-0008-zero-touch-github-app-intake.md)
 - [ADR-0009: OpenStrategist owns downstream evidence processing](architecture/decisions/ADR-0009-openstrategist-processing-ownership.md)
+- [ADR-0010: Bounded unattended self-owned pilot autonomy](architecture/decisions/ADR-0010-unattended-self-owned-pilot-autonomy.md)
 
 ## Collectors
 - [OpenStrategist Collector App registration](integrations/openstrategist-collector-app.md) (manifest: [openstrategist-collector-app-manifest.json](integrations/openstrategist-collector-app-manifest.json))
