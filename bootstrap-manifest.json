@@ -134,7 +134,9 @@
               ".github/agent-capabilities.md"
             ],
             "note": "No repository-owned file was modified. The docs/ directory tree hash changed only because Bootstrap-managed child files within it changed; the docs directory itself is a container."
-          }
+          },
+          "manifest_record_branch": "chore/issue-79-verify-bootstrap-adoption",
+          "manifest_record_pr": 80
         }
       },
       "local_collector_smoke": {
