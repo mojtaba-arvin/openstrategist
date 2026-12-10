@@ -9,6 +9,7 @@
     "installation_id": "123456"
   },
   "observed_at": "2026-12-10T10:00:00Z",
+  "observation_id": "fixture-run-001",
   "complete": true,
   "pagination_exhausted": true,
   "pages": 1,
