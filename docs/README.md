@@ -7,7 +7,7 @@
 
 ## Architecture
 - [Architecture overview](architecture/overview.md)
-- [Domain model](architecture/domain-model.md)
+- [Domain model](architecture/domain-model.md) (provisional source candidate schema: [source-candidate.schema.json](../schemas/source-candidate.schema.json))
 - [Canonical Evidence Bundle contract](architecture/evidence-contract.md) (JSON Schema: [evidence-bundle.schema.json](../schemas/evidence-bundle.schema.json); [representative examples](../examples/evidence-bundles/))
 - [Ingestion architecture](architecture/ingestion-architecture.md)
 - [Hybrid ingestion lifecycle and reconciliation](architecture/ingestion-lifecycle.md)
@@ -38,6 +38,7 @@
 - [Issue #11 — Hybrid ingestion architecture](https://github.com/mojtaba-arvin/openstrategist/issues/11)
 - [Issue #12 — Local-first GitHub collector](https://github.com/mojtaba-arvin/openstrategist/issues/12)
 - [Issue #29 — Zero-touch GitHub App evidence intake](https://github.com/mojtaba-arvin/openstrategist/issues/29)
+- [Issue #32 — Automatic provisional source candidates](https://github.com/mojtaba-arvin/openstrategist/issues/32)
 - [Issue #13 — Project Reality Assessment](https://github.com/mojtaba-arvin/openstrategist/issues/13)
 - [Issue #14 — Strategic Bottleneck Detection](https://github.com/mojtaba-arvin/openstrategist/issues/14)
 - [Issue #15 — Next Best Action and evaluation](https://github.com/mojtaba-arvin/openstrategist/issues/15)
