@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, tempfile, unittest
+import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from scripts.process_ingestion import build_projection
 from scripts.source_candidates import build_github_repository_candidate
@@ -47,6 +47,19 @@ class IngestionProcessingTests(unittest.TestCase):
             (evidence_dir / "bundle.json").write_text(json.dumps(bundle), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "privacy audit failed"):
                 build_projection(evidence_dir, candidate_dir)
+
+    def test_cli_entrypoint_runs_without_package_import_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result = root / "report.json"
+            completed = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "process_ingestion.py"),
+                 "--evidence-dir", str(root / "empty-evidence"), "--candidate-dir", str(root / "empty-candidates"),
+                 "--output", str(result)],
+                cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["bundle_count"], 0)
 
 if __name__ == "__main__":
     unittest.main()
