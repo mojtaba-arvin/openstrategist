@@ -16,11 +16,11 @@ OpenStrategist uses the central GitHub App installation-token provider for trust
 - The active repository ruleset `openstrategist-main-policy-gate` (ID `28818114`) targets `refs/heads/main` and requires the exact `policy-gate` status context. It requires a PR with zero approvals, review-thread resolution, non-fast-forward protection, and deletion protection. Its bypass-actor list is empty.
 - The exact PR #4 head `a70853b355f7a0fd1d5c3121df73a34914c59c18` emitted a successful Repository policy run (run `47612201579`). This is evidence for that PR head only; always verify the exact current PR head.
 - Classic branch-protection details were not readable through the current integration. Do not infer their absence from that API limitation.
-- No trusted agent-runner workflow is configured. The PR validation workflow must not receive the GitHub App private key or installation token.
+- The PR validation workflow must not receive the Gateway GitHub App private key or installation token.
 
 ## Central GitHub App provider
 
-The Gateway GitHub App ID `6081322` has an **All repositories** installation for `mojtaba-arvin`. GH-022 confirmed that OpenStrategist is included and verified the requested permission scopes through protected App-backed qualification. This does not imply runtime injection into an OpenStrategist agent runner.
+The Gateway GitHub App ID `6081322` has an **All repositories** installation for `mojtaba-arvin`. GH-022 confirmed that OpenStrategist is included and verified the requested permission scopes through protected App-backed qualification.
 
 The protected Gateway workflow is the only runtime that receives the Gateway App private key and mints short-lived installation tokens. It validates the exact repository installation and scopes each token to the requested repository and minimum permissions. OpenStrategist workflows receive evidence and sanitized results only; they never receive the Gateway private key or source tokens.
 
@@ -30,7 +30,7 @@ The Gateway execution plane:
 - Keeps private keys and tokens inside protected Gateway workflows and out of Issues, artifacts, and logs.
 - Redacts credential-bearing errors and never prints credentials.
 
-### Runtime state must be reported separately
+### Gateway provider state must be reported separately
 
 - `APP_REGISTERED`: the GitHub App exists.
 - `APP_INSTALLED`: the App is installed on the intended owner.
@@ -38,7 +38,6 @@ The Gateway execution plane:
 - `PRIVATE_KEY_AVAILABLE_TO_TRUSTED_PROVIDER`: the private key is injected into an approved runtime.
 - `TOKEN_MINTED`: a real installation token was minted successfully.
 - `TOKEN_PERMISSION_SCOPE`: the minted token has only the requested repository and permission scope.
-- `RUNTIME_INJECTED`: the intended agent runtime actually receives the provider capability.
 
 App installation does not imply private-key availability, token minting, or runtime injection. The active ChatGPT GitHub integration is a separate credential path and must not be described as the owner's GitHub App.
 
@@ -50,7 +49,7 @@ App installation does not imply private-key availability, token minting, or runt
 4. Never expose an App private key, JWT, installation token, or authorization header in source, shell history, arguments, logs, artifacts, comments, telemetry, crash reports, or chat.
 5. Never expose credentials to fork PRs, unreviewed external contributions, or jobs executing PR-controlled code. Do not use `pull_request_target` with an untrusted checkout.
 6. Never use credentials to bypass rulesets, branch protection, required checks, reviews, environment approvals, or release policy. Never force-push or admin-merge.
-7. If the central provider is not injected, continue with the active integration where possible and report the exact blocked capability. Do not ask the owner to paste a private key or token into chat or a normal terminal prompt.
+7. If the central Gateway provider is unavailable for an operation, continue with the active integration where possible and report the exact blocked capability. Do not ask the owner to paste a private key or token into chat or a normal terminal prompt.
 
 ## Current repository status
 
