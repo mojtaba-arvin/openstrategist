@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Validate accepted ingestion inputs and build a deterministic inventory projection."""
+from __future__ import annotations
+import argparse, hashlib, json, sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+from jsonschema import Draft202012Validator, FormatChecker
+from scripts.audit_evidence_bundle import audit_bundle
+
+ROOT = Path(__file__).resolve().parents[1]
+BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
+CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
+PROJECTION_VERSION = "1"
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{path}: invalid JSON ({type(exc).__name__})") from None
+
+def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[Path]:
+    if not directory.exists():
+        return []
+    paths = sorted(directory.rglob("*.json"))
+    if exclude_checkpoints:
+        paths = [path for path in paths if "checkpoints" not in path.relative_to(directory).parts]
+    return paths
+
+def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
+    bundle_paths = collect_json(evidence_dir, exclude_checkpoints=True)
+    candidate_paths = collect_json(candidate_dir)
+    bundle_schema, candidate_schema = load_json(BUNDLE_SCHEMA), load_json(CANDIDATE_SCHEMA)
+    Draft202012Validator.check_schema(bundle_schema)
+    Draft202012Validator.check_schema(candidate_schema)
+    bundle_validator = Draft202012Validator(bundle_schema, format_checker=FormatChecker())
+    candidate_validator = Draft202012Validator(candidate_schema, format_checker=FormatChecker())
+    bundle_ids: list[str] = []
+    evidence_ids: set[str] = set()
+    project_ids: set[str] = set()
+    evidence_count = 0
+    coverage_counts: Counter[str] = Counter()
+    object_type_counts: Counter[str] = Counter()
+    for path in bundle_paths:
+        bundle = load_json(path)
+        errors = list(bundle_validator.iter_errors(bundle))
+        if errors:
+            raise ValueError(f"{path}: Evidence Bundle schema validation failed ({len(errors)} errors)")
+        privacy_errors = audit_bundle(bundle)
+        if privacy_errors:
+            raise ValueError(f"{path}: Evidence Bundle privacy audit failed ({len(privacy_errors)} findings)")
+        bundle_id = bundle["bundle_id"]
+        if bundle_id in bundle_ids:
+            raise ValueError(f"{path}: duplicate bundle_id")
+        bundle_ids.append(bundle_id)
+        project_ids.add(bundle["project_id"])
+        for item in bundle["evidence"]:
+            identifier = item["evidence_id"]
+            if identifier not in evidence_ids:
+                evidence_ids.add(identifier)
+                evidence_count += 1
+                object_type_counts[item["source"]["object_type"]] += 1
+        for item in bundle["coverage"]:
+            coverage_counts[item["status"]] += 1
+    candidates: list[dict[str, Any]] = []
+    candidate_ids: set[str] = set()
+    lifecycle_counts: Counter[str] = Counter()
+    for path in candidate_paths:
+        candidate = load_json(path)
+        errors = list(candidate_validator.iter_errors(candidate))
+        if errors:
+            raise ValueError(f"{path}: source-candidate schema validation failed ({len(errors)} errors)")
+        identifier = candidate["candidate_id"]
+        if identifier in candidate_ids:
+            raise ValueError(f"{path}: duplicate candidate_id")
+        candidate_ids.add(identifier)
+        lifecycle_counts[candidate["lifecycle"]["state"]] += 1
+        candidates.append({
+            "candidate_id": identifier,
+            "project_id": candidate["project_id"],
+            "display_name": candidate["display_name"],
+            "lifecycle_state": candidate["lifecycle"]["state"],
+        })
+    inputs = {
+        "projection_version": PROJECTION_VERSION,
+        "bundle_ids": sorted(bundle_ids),
+        "candidate_ids": sorted(candidate_ids),
+    }
+    input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
+    return {
+        "schema_version": "1.0",
+        "projection": "github-ingestion-inventory",
+        "projection_version": PROJECTION_VERSION,
+        "projection_id": f"github-ingestion-index:sha256:{input_digest}",
+        "input_digest": f"sha256:{input_digest}",
+        "inputs": inputs,
+        "summary": {
+            "bundle_count": len(bundle_ids),
+            "evidence_count": evidence_count,
+            "project_count": len(project_ids),
+            "candidate_count": len(candidates),
+            "coverage_by_status": dict(sorted(coverage_counts.items())),
+            "evidence_by_object_type": dict(sorted(object_type_counts.items())),
+            "candidate_by_lifecycle_state": dict(sorted(lifecycle_counts.items())),
+        },
+        "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
+    }
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence-dir", type=Path, default=ROOT / "data" / "ingestion" / "github")
+    parser.add_argument("--candidate-dir", type=Path, default=ROOT / "data" / "source-candidates" / "github")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        projection = build_projection(args.evidence_dir, args.candidate_dir)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(projection, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"Processed accepted GitHub evidence: bundles={projection['summary']['bundle_count']} evidence={projection['summary']['evidence_count']} candidates={projection['summary']['candidate_count']}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
