@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "decision-record.schema.json"
 EXAMPLES = ROOT / "examples" / "decision-records"
+RECORDS = ROOT / "data" / "decision-records"
 
 
 class DecisionRecordSchemaTests(unittest.TestCase):
@@ -30,6 +31,12 @@ class DecisionRecordSchemaTests(unittest.TestCase):
     def test_all_representative_decision_records_validate(self):
         for path in sorted(EXAMPLES.glob("*.json")):
             with self.subTest(example=path.name):
+                record = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(self.errors(record), [])
+
+    def test_pilot_decision_records_validate(self):
+        for path in sorted(RECORDS.glob("*.json")):
+            with self.subTest(record=path.name):
                 record = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(self.errors(record), [])
 

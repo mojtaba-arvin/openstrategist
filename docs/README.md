@@ -1,6 +1,7 @@
 # OpenStrategist documentation
 
 ## Strategy
+- [Evidence-backed pilot assessment (2026-12-10)](reports/2026-12-10-openstrategist-pilot-assessment.md)
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
 - [Validation gates](strategy/validation-gates.md)
