@@ -1,7 +1,6 @@
 {
   "name": "OpenStrategist Collector",
   "url": "https://github.com/mojtaba-arvin/openstrategist",
-  "description": "Read-only public GitHub repository evidence collection for OpenStrategist.",
   "public": true,
   "default_events": [],
   "default_permissions": {
