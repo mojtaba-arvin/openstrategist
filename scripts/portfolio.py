@@ -124,7 +124,7 @@ def _record_transition(
         changed = True
         if state in {"archived", "disabled"}:
             transition = state
-        elif record.get("lifecycle_state") in {"not_observed", "transferred", "excluded_by_policy"}:
+        elif record.get("lifecycle_state") != "active":
             transition = "reactivated"
     if record.get("lifecycle_state") != state:
         record["lifecycle_state"] = state
@@ -176,6 +176,14 @@ def reconcile_portfolio(
     if type(pages) is not int or pages < 1:
         raise PortfolioError("snapshot page count must be a positive integer")
 
+    if existing_manifest is not None:
+        previous_owner = existing_manifest.get("owner") or {}
+        if (
+            previous_owner.get("github_user_id") != owner_id
+            or not isinstance(previous_owner.get("login"), str)
+            or previous_owner["login"].casefold() != owner_login.casefold()
+        ):
+            raise PortfolioError("existing manifest owner does not match the enabled autonomy policy")
     old = _existing_index(existing_manifest)
     seen_ids: set[str] = set()
     observed: dict[str, dict[str, Any]] = {}
@@ -202,7 +210,7 @@ def reconcile_portfolio(
             continue
 
         visibility = repo.get("visibility")
-        if visibility != "public":
+        if visibility != "public" or repo.get("private") is True:
             # Never persist new private/internal identifiers or metadata.
             if rid in old:
                 observed[rid] = {"kind": "not_observed"}
@@ -211,11 +219,13 @@ def reconcile_portfolio(
         full_name = repo.get("full_name")
         if not isinstance(full_name, str) or not FULL_NAME_RE.fullmatch(full_name):
             raise PortfolioError("public owner repository has an invalid canonical locator")
+        if full_name.split("/", 1)[0].casefold() != owner_login.casefold():
+            raise PortfolioError("public repository locator does not match its verified owner")
         default_branch = repo.get("default_branch")
         if default_branch is not None and (not isinstance(default_branch, str) or not default_branch):
             raise PortfolioError("default_branch must be a non-empty string or null")
         archived = repo.get("archived")
-        disabled = repo.get("disabled", False)
+        disabled = repo.get("disabled")
         if type(archived) is not bool or type(disabled) is not bool:
             raise PortfolioError("repository archived/disabled state must be explicit booleans")
 
