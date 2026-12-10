@@ -16,13 +16,20 @@ class BootstrapManifestVerificationTests(unittest.TestCase):
         self.assertEqual(policy["trusted_actor_ids"], [6056661])
         self.assertEqual(manifest["verification"]["evidence"]["task_v1"]["trusted_actor_ids"], [6056661])
 
-    def test_bootstrap_verification_stays_open_until_managed_paths_are_observed(self) -> None:
+    def test_bootstrap_verification_is_recorded_after_managed_paths_are_observed(self) -> None:
         manifest = json.loads((ROOT / "bootstrap-manifest.json").read_text(encoding="utf-8"))
         verification = manifest["verification"]
-        self.assertEqual(verification["state"], "NOT_VERIFIED")
-        self.assertIsNone(verification["last_verified_at"])
-        self.assertEqual(manifest["observed_state"]["status"], "NOT_OBSERVED")
-        self.assertEqual(verification["evidence"]["bootstrap_adoption"]["verification_disposition"], "PARTIAL")
+        self.assertEqual(verification["state"], "VERIFIED")
+        self.assertIsNotNone(verification["last_verified_at"])
+        self.assertEqual(manifest["observed_state"]["status"], "OBSERVED")
+        observed = manifest["observed_state"]["managed_paths"]
+        self.assertEqual(len(observed), 52)
+        self.assertTrue(all(item["exists"] and item["readable"] for item in observed.values()))
+        self.assertTrue(all(len(item["sha256"]) == 64 for item in observed.values()))
+        self.assertEqual(verification["evidence"]["bootstrap_adoption"]["verification_disposition"], "VERIFIED")
+        audit = verification["evidence"]["bootstrap_adoption"]["latest_template_update"]["hash_audit"]
+        self.assertEqual(audit["matched"], 52)
+        self.assertEqual(audit["mismatched"], 0)
         self.assertEqual(verification["evidence"]["external_collector_app_acceptance"]["verified"], False)
 
     def test_operational_acceptance_evidence_is_preserved(self) -> None:
