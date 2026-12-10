@@ -464,6 +464,7 @@ def main() -> int:
     source.add_argument("--mapping", type=Path, help="JSON project-to-repository mapping")
     source.add_argument("--repository", help="Single installed repository in owner/name form")
     parser.add_argument("--repository-id", help="Immutable GitHub repository ID required with --repository")
+    parser.add_argument("--installation-id", help="GitHub App installation ID for source connection provenance")
     parser.add_argument("--project-id", help="Stable provisional candidate ID required with --repository")
     parser.add_argument("--candidate-output", type=Path, help="Write the provisional source-candidate manifest")
     parser.add_argument("--output-dir", required=True, type=Path, help="Local output directory")
@@ -503,7 +504,10 @@ def main() -> int:
                     from scripts.source_candidates import build_github_repository_candidate
                 except ModuleNotFoundError:
                     from source_candidates import build_github_repository_candidate
-                candidate = build_github_repository_candidate(metadata)
+                candidate = build_github_repository_candidate(
+                    metadata,
+                    installation_id=int(args.installation_id) if args.installation_id else None,
+                )
                 args.candidate_output.parent.mkdir(parents=True, exist_ok=True)
                 args.candidate_output.write_text(
                     json.dumps(candidate, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
