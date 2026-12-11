@@ -42,6 +42,13 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(projects[0]["repository_ids"], ["123", "456"])
         self.assertEqual(projects[0]["repositories"], [])
 
+    def test_production_map_uses_verified_immutable_repository_id(self):
+        mapping = json.loads((Path(__file__).resolve().parents[1] / "data/projects/collector-map.json").read_text(encoding="utf-8"))
+        projects = validate_mapping(mapping)
+        self.assertEqual(projects[0]["project_id"], "project-openstrategist-demo")
+        self.assertEqual(projects[0]["repository_ids"], ["1484734686"])
+        self.assertEqual(projects[0]["owner"]["github_user_id"], 6056661)
+
     def test_rejects_implicit_or_ambiguous_mapping(self):
         for mapping in (
             {},
