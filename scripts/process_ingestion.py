@@ -93,6 +93,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         "candidate_ids": sorted(candidate_ids),
     }
     input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
+    project_registry_path = ROOT / "data" / "projects" / "registry.json"
+    project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
+    existing_ledger_path = ROOT / "data" / "evidence-ledger" / "ledger.json"
+    existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
+    evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -108,7 +113,10 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
             "coverage_by_status": dict(sorted(coverage_counts.items())),
             "evidence_by_object_type": dict(sorted(object_type_counts.items())),
             "candidate_by_lifecycle_state": dict(sorted(lifecycle_counts.items())),
+            "ledger_bundle_count": evidence_ledger["summary"]["bundle_count"],
+            "ledger_record_count": evidence_ledger["summary"]["record_count"],
         },
+        "evidence_ledger": evidence_ledger,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
