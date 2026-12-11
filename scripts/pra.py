@@ -20,31 +20,31 @@ PORTFOLIO_SCHEMA = ROOT / "schemas" / "portfolio-manifest-v1.schema.json"
 DIMENSIONS = {
     "value": {
         "question": "Is meaningful customer or stakeholder value demonstrated against a declared objective?",
-        "prefixes": ("customer.", "analytics.", "usage.", "revenue.", "market.", "value."),
+        "prefixes": ("customer.", "analytics.", "usage.", "revenue.", "market.", "value.", "external.customer.", "external.analytics.",),
         "classes": {"external_observed", "human_reported"},
         "limitation": "Repository activity and implementation artifacts cannot establish customer value, adoption, retention, or revenue.",
     },
     "product": {
         "question": "Are user-facing capabilities usable for the intended workflow?",
-        "prefixes": ("product.", "feature.", "issue.", "pull_request.", "release.", "user_feedback.", "usability."),
+        "prefixes": ("product.", "feature.", "issue.", "pull_request.", "release.", "user_feedback.", "usability.", "github.issue.", "github.pull_request.", "github.release.", "github.repository."),
         "classes": {"source_observed", "external_observed", "human_reported"},
         "limitation": "Repository artifacts do not establish usability or successful completion of a real user workflow.",
     },
     "engineering": {
         "question": "Is the technical foundation appropriately designed, secure, maintainable, and tested?",
-        "prefixes": ("pull_request.", "workflow.", "repository.", "dependency.", "security.", "test.", "build.", "code."),
+        "prefixes": ("pull_request.", "workflow.", "repository.", "dependency.", "security.", "test.", "build.", "code.", "github.pull_request.", "github.workflow_run.", "github.repository.", "github.commit."),
         "classes": {"source_observed", "external_observed", "human_reported", "deterministic_derived"},
         "limitation": "Repository observations do not prove production performance, runtime security, or behavior under real workloads.",
     },
     "operational": {
         "question": "Can the product be installed, operated, monitored, and recovered in its real environment?",
-        "prefixes": ("deployment.", "incident.", "monitoring.", "recovery.", "runtime.", "workflow.", "operations."),
+        "prefixes": ("deployment.", "incident.", "monitoring.", "recovery.", "runtime.", "workflow.", "operations.", "github.workflow_run.", "github.deployment."),
         "classes": {"source_observed", "external_observed", "human_reported", "deterministic_derived"},
         "limitation": "Configuration and workflow artifacts do not prove production operation, successful recovery, or operating cost.",
     },
     "sustainability": {
         "question": "Are people and resources available to sustain development and maintenance?",
-        "prefixes": ("contributor.", "maintainer.", "team.", "funding.", "staffing.", "release.", "capacity.", "issue."),
+        "prefixes": ("contributor.", "maintainer.", "team.", "funding.", "staffing.", "release.", "capacity.", "issue.", "github.commit.", "github.issue.", "github.pull_request.", "github.release."),
         "classes": {"source_observed", "external_observed", "human_reported"},
         "limitation": "Activity patterns cannot establish maintainer capacity, wellbeing, motivation, funding, or staffing.",
     },
