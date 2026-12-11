@@ -26,7 +26,9 @@
     "timestamp",
     "result",
     "disposition",
-    "stop_or_rollback_status"
+    "stop_or_rollback_status",
+    "project_id",
+    "measurement_contracts"
   ],
   "properties": {
     "schema_version": {
@@ -150,6 +152,16 @@
     },
     "stop_or_rollback_status": {
       "type": "string"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "measurement_contracts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
     }
   }
 }
