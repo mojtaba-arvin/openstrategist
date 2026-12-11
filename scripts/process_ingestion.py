@@ -20,6 +20,10 @@ try:
 except ModuleNotFoundError:
     from sbd import run_sbd
 try:
+    from scripts.nba import run_nba
+except ModuleNotFoundError:
+    from nba import run_nba
+try:
     from scripts.audit_evidence_bundle import audit_bundle
 except ModuleNotFoundError:
     from audit_evidence_bundle import audit_bundle
@@ -139,6 +143,10 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
     ]
+    nba_proposals = [
+        run_nba(project_registry, evidence_ledger, pra_run, sbd_run, sbd_run["inputs"]["project_id"])
+        for sbd_run in sbd_runs
+    ]
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -160,10 +168,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
             "pra_run_id": pra_run["run_id"],
             "sbd_run_count": len(sbd_runs),
             "sbd_candidate_count": sum(len(item["candidates"]) for item in sbd_runs),
+            "nba_proposal_count": len(nba_proposals),
         },
         "evidence_ledger": evidence_ledger,
         "pra_run": pra_run,
         "sbd_runs": sbd_runs,
+        "nba_proposals": nba_proposals,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 

@@ -46,6 +46,8 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["sbd_run_count"], 1)
             self.assertEqual(first["summary"]["sbd_candidate_count"], 0)
             self.assertEqual(first["sbd_runs"][0]["comparison"]["result"], "no_defensible_hypothesis")
+            self.assertEqual(first["summary"]["nba_proposal_count"], 1)
+            self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "clarify-project-objective")
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir)["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
@@ -72,6 +74,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["ledger_record_count"], 0)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["pra_assessment_count"], 27)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["sbd_candidate_count"], 0)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 1)
 
 if __name__ == "__main__":
     unittest.main()

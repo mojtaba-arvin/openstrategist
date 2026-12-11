@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/decision-proposal-v1.schema.json",
+  "title": "OpenStrategist Decision Proposal v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposal_id",
+    "version",
+    "project_id",
+    "created_at",
+    "author",
+    "proposal_status",
+    "context",
+    "upstream",
+    "problem_statement",
+    "options",
+    "recommended_option_id",
+    "comparison_result",
+    "expected_mechanism",
+    "target_outcome",
+    "indicators",
+    "baseline",
+    "counterfactual",
+    "evaluation_plan",
+    "costs_and_risks",
+    "reversibility",
+    "dependencies",
+    "assumptions",
+    "decision_owner",
+    "human_boundary",
+    "decision_record",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^decision-proposal:sha256:[a-f0-9]{64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposal_status": {
+      "enum": [
+        "proposed",
+        "ready_for_human_review",
+        "withdrawn",
+        "superseded"
+      ]
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective_id",
+        "objective_statement",
+        "assessment_window",
+        "constraints",
+        "decision_question"
+      ],
+      "properties": {
+        "objective_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "objective_statement": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assessment_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision_question": {
+          "type": "string"
+        }
+      }
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pra_run_id",
+        "sbd_run_id",
+        "hypothesis_ids",
+        "evidence_ids"
+      ],
+      "properties": {
+        "pra_run_id": {
+          "type": "string"
+        },
+        "sbd_run_id": {
+          "type": "string"
+        },
+        "hypothesis_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "problem_statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "option_id",
+          "option_type",
+          "label",
+          "rationale",
+          "target_hypothesis_ids",
+          "expected_mechanism",
+          "evidence_basis",
+          "expected_outcome",
+          "leading_indicators",
+          "lagging_indicators",
+          "cost_effort",
+          "risks",
+          "reversibility",
+          "dependencies",
+          "time_to_signal",
+          "uncertainty",
+          "stop_change_conditions"
+        ],
+        "properties": {
+          "option_id": {
+            "type": "string"
+          },
+          "option_type": {
+            "enum": [
+              "clarify_objective",
+              "gather_evidence",
+              "falsification_test",
+              "intervention",
+              "defer",
+              "no_action"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "target_hypothesis_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_mechanism": {
+            "type": "string"
+          },
+          "evidence_basis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_outcome": {
+            "type": "string"
+          },
+          "leading_indicators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lagging_indicators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cost_effort": {
+            "type": "string"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reversibility": {
+            "type": "string"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "time_to_signal": {
+            "type": "string"
+          },
+          "uncertainty": {
+            "type": "string"
+          },
+          "stop_change_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "recommended_option_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "comparison_result": {
+      "enum": [
+        "recommended_evidence_gathering",
+        "recommended_falsification_test",
+        "insufficient_evidence_to_recommend",
+        "objective_clarification_required"
+      ]
+    },
+    "expected_mechanism": {
+      "type": "string"
+    },
+    "target_outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement",
+        "target",
+        "population",
+        "horizon"
+      ],
+      "properties": {
+        "statement": {
+          "type": "string"
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "population": {
+          "type": "string"
+        },
+        "horizon": {
+          "type": "string"
+        }
+      }
+    },
+    "indicators": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leading",
+        "lagging"
+      ],
+      "properties": {
+        "leading": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lagging": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "window",
+        "cohort",
+        "quality"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "window": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cohort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quality": {
+          "type": "string"
+        }
+      }
+    },
+    "counterfactual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "limitations"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evaluation_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "horizon",
+        "review_trigger",
+        "evidence_owner",
+        "analysis_method",
+        "stop_change_conditions"
+      ],
+      "properties": {
+        "horizon": {
+          "type": "string"
+        },
+        "review_trigger": {
+          "type": "string"
+        },
+        "evidence_owner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "analysis_method": {
+          "type": "string"
+        },
+        "stop_change_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "costs_and_risks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effort",
+        "financial_cost",
+        "operating_cost",
+        "opportunity_cost",
+        "adverse_effects",
+        "uncertainty"
+      ],
+      "properties": {
+        "effort": {
+          "type": "string"
+        },
+        "financial_cost": {
+          "type": "string"
+        },
+        "operating_cost": {
+          "type": "string"
+        },
+        "opportunity_cost": {
+          "type": "string"
+        },
+        "adverse_effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncertainty": {
+          "type": "string"
+        }
+      }
+    },
+    "reversibility": {
+      "type": "string"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decision_owner": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "human_boundary": {
+      "type": "string"
+    },
+    "decision_record": {
+      "type": "null"
+    },
+    "execution_authorization": {
+      "type": "null"
+    }
+  }
+}
