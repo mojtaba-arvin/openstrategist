@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "owner": {
+    "github_user_id": 6056661,
+    "login": "mojtaba-arvin"
+  },
+  "projects": [
+    {
+      "project_id": "project-openstrategist-demo",
+      "repository_ids": [
+        "1484734686"
+      ]
+    }
+  ]
+}

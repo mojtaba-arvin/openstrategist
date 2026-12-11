@@ -21,6 +21,7 @@ def fixture_registry():
         {"project_id": "project-beta", "name": "Beta", "status": "provisional", "objectives": [], "context_snapshots": []},
         {"project_id": "project-empty", "name": "No sources yet", "status": "provisional", "objectives": [], "context_snapshots": []},
     ]
+    value["associations"] = []
     value["source_resources"] = value["source_resources"][:3]
     for i, resource in enumerate(value["source_resources"]):
         resource["source_resource_id"] = f"github:repository:{100+i}"
@@ -40,14 +41,17 @@ def association(association_id, project_id, source_id, scope="project_specific",
 
 
 class ProjectRegistryTests(unittest.TestCase):
-    def test_current_registry_is_schema_valid_and_does_not_invent_projects(self):
+    def test_current_registry_uses_recorded_pilot_mapping_and_preserves_missing_objectives(self):
         Draft202012Validator.check_schema(SCHEMA)
         validate_registry(REGISTRY)
-        self.assertEqual(REGISTRY["projects"], [])
-        self.assertEqual(REGISTRY["associations"], [])
+        self.assertEqual([item["project_id"] for item in REGISTRY["projects"]], ["project-openstrategist-demo"])
+        self.assertEqual(REGISTRY["projects"][0]["objectives"], [])
+        self.assertEqual(len(REGISTRY["associations"]), 1)
+        self.assertEqual(REGISTRY["associations"][0]["source_resource_id"], "github:repository:1484734686")
         projection = build_projection(REGISTRY)
+        self.assertEqual(projection["summary"]["project_count"], 1)
         self.assertEqual(projection["summary"]["source_resource_count"], 27)
-        self.assertEqual(projection["summary"]["unattributed_source_count"], 27)
+        self.assertEqual(projection["summary"]["unattributed_source_count"], 26)
 
     def test_one_project_can_have_multiple_repositories(self):
         value = fixture_registry()

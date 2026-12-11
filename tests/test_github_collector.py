@@ -20,8 +20,11 @@ from scripts.github_collector import (
 
 
 class MappingTests(unittest.TestCase):
+    OWNER = {"github_user_id": 6056661, "login": "mojtaba-arvin"}
+
     def test_accepts_explicit_project_mapping(self):
         projects = validate_mapping({
+            "schema_version": "1.0", "owner": self.OWNER,
             "projects": [
                 {"project_id": "project-alpha", "repositories": ["owner/api", "owner/web"]},
                 {"project_id": "project-beta", "repositories": ["owner/platform"]},
@@ -29,20 +32,88 @@ class MappingTests(unittest.TestCase):
         })
         self.assertEqual(len(projects), 2)
         self.assertEqual(projects[0]["repositories"], ["owner/api", "owner/web"])
+        self.assertEqual(projects[0]["owner"], self.OWNER)
+
+    def test_accepts_immutable_repository_id_mapping(self):
+        projects = validate_mapping({
+            "schema_version": "1.0", "owner": self.OWNER,
+            "projects": [{"project_id": "project-alpha", "repository_ids": [123, "456"]}],
+        })
+        self.assertEqual(projects[0]["repository_ids"], ["123", "456"])
+        self.assertEqual(projects[0]["repositories"], [])
+
+    def test_production_map_uses_verified_immutable_repository_id(self):
+        mapping = json.loads((Path(__file__).resolve().parents[1] / "data/projects/collector-map.json").read_text(encoding="utf-8"))
+        projects = validate_mapping(mapping)
+        self.assertEqual(projects[0]["project_id"], "project-openstrategist-demo")
+        self.assertEqual(projects[0]["repository_ids"], ["1484734686"])
+        self.assertEqual(projects[0]["owner"]["github_user_id"], 6056661)
 
     def test_rejects_implicit_or_ambiguous_mapping(self):
         for mapping in (
             {},
             {"projects": []},
-            {"projects": [{"project_id": "p", "repositories": []}]},
-            {"projects": [{"project_id": "p", "repositories": ["not-a-repository"]}]},
-            {"projects": [{"project_id": "p", "repositories": ["owner/api", "owner/api"]}]},
-            {"projects": [{"project_id": "p", "repositories": ["owner/api"]},
-                          {"project_id": "p", "repositories": ["owner/web"]}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repositories": []}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repositories": ["not-a-repository"]}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repositories": ["owner/api", "owner/api"]}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repository_ids": ["0"]}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repositories": ["owner/api"], "repository_ids": ["123"]}]},
+            {"owner": self.OWNER, "projects": [{"project_id": "p", "repositories": ["owner/api"]},
+                                                {"project_id": "p", "repositories": ["owner/web"]}]},
+            {"owner": {"github_user_id": 0, "login": "owner"}, "projects": [{"project_id": "p", "repositories": ["owner/api"]}]},
         ):
             with self.subTest(mapping=mapping):
                 with self.assertRaises(ValueError):
                     validate_mapping(mapping)
+
+
+
+class ImmutableRepositoryClient:
+    def __init__(self):
+        self.metadata_url = None
+        self.endpoint_urls = []
+
+    def get_json(self, url):
+        self.metadata_url = url
+        return ({
+            "id": 123, "name": "renamed-repo", "full_name": "mojtaba-arvin/renamed-repo",
+            "visibility": "public", "private": False, "default_branch": "main",
+            "owner": {"id": 6056661, "login": "mojtaba-arvin"},
+        }, {})
+
+    def get_paginated(self, url, *, items_key=None, max_pages=10):
+        self.endpoint_urls.append(url)
+        return ([], "complete_for_declared_scope", None, "page=1")
+
+
+class ImmutableRepositoryMappingTests(unittest.TestCase):
+    def test_collection_resolves_immutable_id_after_repository_rename(self):
+        mapping = validate_mapping({
+            "schema_version": "1.0",
+            "owner": {"github_user_id": 6056661, "login": "mojtaba-arvin"},
+            "projects": [{"project_id": "project-alpha", "repository_ids": ["123"]}],
+        })
+        client = ImmutableRepositoryClient()
+        bundle = collect_project(client, mapping[0], require_public=True)
+        self.assertTrue(client.metadata_url.endswith("/repositories/123"))
+        self.assertTrue(any("/repos/mojtaba-arvin/renamed-repo/issues?" in url for url in client.endpoint_urls))
+        self.assertEqual(bundle["evidence"][0]["source"]["resource_id"], "123")
+
+    def test_collection_rejects_repository_owned_by_another_actor(self):
+        mapping = validate_mapping({
+            "schema_version": "1.0",
+            "owner": {"github_user_id": 6056661, "login": "mojtaba-arvin"},
+            "projects": [{"project_id": "project-alpha", "repository_ids": ["123"]}],
+        })
+        client = ImmutableRepositoryClient()
+        original = client.get_json
+        def wrong_owner(url):
+            metadata, headers = original(url)
+            metadata["owner"] = {"id": 999, "login": "someone-else"}
+            return metadata, headers
+        client.get_json = wrong_owner
+        with self.assertRaisesRegex(ValueError, "owner does not match"):
+            collect_project(client, mapping[0], require_public=True)
 
 
 class NormalizationTests(unittest.TestCase):

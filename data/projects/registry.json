@@ -5,7 +5,34 @@
     "github_user_id": 6056661,
     "login": "mojtaba-arvin"
   },
-  "projects": [],
+  "projects": [
+    {
+      "project_id": "project-openstrategist-demo",
+      "name": "OpenStrategist pilot",
+      "status": "provisional",
+      "objectives": [],
+      "context_snapshots": [
+        {
+          "snapshot_id": "context-openstrategist-strategic-brief-2026-12-07",
+          "captured_at": "2026-12-07T05:06:12Z",
+          "purpose": "OpenStrategist is an evidence infrastructure, strategic reasoning, and learning/evaluation framework for software projects.",
+          "problem_statement": "It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.",
+          "constraints": [
+            "Activity is not progress; repository events are signals, not proof of value.",
+            "Missing evidence is an evidence gap, not evidence of failure or success.",
+            "Consequential claims must reference evidence, explicit assumptions, or labeled inference.",
+            "Recommendation, commitment, authorization, execution, and outcome remain separate states.",
+            "No universal numeric health score is used."
+          ],
+          "lifecycle_stage": null,
+          "provenance": {
+            "kind": "source_declared",
+            "reference": "docs/strategy/strategic-brief.md#Purpose"
+          }
+        }
+      ]
+    }
+  ],
   "source_resources": [
     {
       "source_resource_id": "github:repository:340950715",
@@ -548,5 +575,22 @@
       }
     }
   ],
-  "associations": []
+  "associations": [
+    {
+      "association_id": "association-openstrategist-main-repository",
+      "version": 1,
+      "project_id": "project-openstrategist-demo",
+      "source_resource_id": "github:repository:1484734686",
+      "attribution_scope": "project_specific",
+      "state": "active",
+      "effective_from": "2026-12-10T08:59:07Z",
+      "effective_to": null,
+      "rationale": "The successful Gateway-dispatched collector run #48509869645 used the explicit project map entry mapping project-openstrategist-demo to mojtaba-arvin/openstrategist.",
+      "provenance": {
+        "kind": "explicit_config",
+        "reference": "Gateway issue https://github.com/mojtaba-arvin/github-agent-gateway/issues/1203; examples/collector/project-map.example.json",
+        "recorded_at": "2026-12-10T08:59:07Z"
+      }
+    }
+  ]
 }

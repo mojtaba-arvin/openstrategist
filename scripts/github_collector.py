@@ -17,11 +17,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 
 API_ROOT = "https://api.github.com"
 API_VERSION = "2022-11-28"
 NORMALIZER_VERSION = "1"
 DEFAULT_MAX_PAGES = 10
+ROOT = Path(__file__).resolve().parents[1]
+MAPPING_SCHEMA = ROOT / "schemas" / "collector-map-v1.schema.json"
 REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
@@ -142,8 +146,19 @@ class GitHubClient:
 
 
 def validate_mapping(mapping: Any) -> list[dict[str, Any]]:
+    schema = json.loads(MAPPING_SCHEMA.read_text(encoding="utf-8"))
+    errors = list(Draft202012Validator(schema).iter_errors(mapping))
+    if errors:
+        raise ValueError(f"mapping schema validation failed: {errors[0].message}")
     if not isinstance(mapping, dict) or not isinstance(mapping.get("projects"), list):
         raise ValueError("mapping must be a JSON object with a 'projects' array")
+    if mapping.get("schema_version", "1.0") != "1.0":
+        raise ValueError("unsupported project mapping schema_version")
+    owner = mapping.get("owner")
+    if not isinstance(owner, dict) or not isinstance(owner.get("github_user_id"), int) or owner["github_user_id"] <= 0:
+        raise ValueError("mapping requires a verified owner.github_user_id")
+    if not isinstance(owner.get("login"), str) or not owner["login"].strip():
+        raise ValueError("mapping requires a verified owner.login")
     projects = mapping["projects"]
     if not projects:
         raise ValueError("mapping must contain at least one project")
@@ -154,21 +169,39 @@ def validate_mapping(mapping: Any) -> list[dict[str, Any]]:
             raise ValueError("each project mapping must be an object")
         project_id = project.get("project_id")
         repositories = project.get("repositories")
+        repository_ids = project.get("repository_ids")
         if not isinstance(project_id, str) or not project_id.strip():
             raise ValueError("each project requires a non-empty project_id")
         if project_id in seen_projects:
             raise ValueError(f"duplicate project_id: {project_id}")
         seen_projects.add(project_id)
-        if not isinstance(repositories, list) or not repositories:
-            raise ValueError(f"project {project_id!r} requires a non-empty repositories array")
+        if bool(repositories) == bool(repository_ids):
+            raise ValueError(f"project {project_id!r} must declare exactly one of repositories or repository_ids")
         repo_names: list[str] = []
-        for repo in repositories:
-            if not isinstance(repo, str) or not REPOSITORY_RE.fullmatch(repo):
-                raise ValueError(f"invalid repository full name in project {project_id!r}: {repo!r}")
-            if repo in repo_names:
-                raise ValueError(f"duplicate repository {repo!r} in project {project_id!r}")
-            repo_names.append(repo)
-        normalized.append({"project_id": project_id, "repositories": repo_names})
+        repo_ids: list[str] = []
+        if repositories is not None:
+            if not isinstance(repositories, list) or not repositories:
+                raise ValueError(f"project {project_id!r} requires a non-empty repositories array")
+            for repo in repositories:
+                if not isinstance(repo, str) or not REPOSITORY_RE.fullmatch(repo):
+                    raise ValueError(f"invalid repository full name in project {project_id!r}: {repo!r}")
+                if repo in repo_names:
+                    raise ValueError(f"duplicate repository {repo!r} in project {project_id!r}")
+                repo_names.append(repo)
+        if repository_ids is not None:
+            if not isinstance(repository_ids, list) or not repository_ids:
+                raise ValueError(f"project {project_id!r} requires a non-empty repository_ids array")
+            for repository_id in repository_ids:
+                value = str(repository_id)
+                if not re.fullmatch(r"[1-9][0-9]{0,19}", value):
+                    raise ValueError(f"invalid immutable repository ID in project {project_id!r}: {repository_id!r}")
+                if value in repo_ids:
+                    raise ValueError(f"duplicate immutable repository ID {value!r} in project {project_id!r}")
+                repo_ids.append(value)
+        normalized.append({
+            "project_id": project_id, "repositories": repo_names,
+            "repository_ids": repo_ids, "owner": dict(owner),
+        })
     return normalized
 
 
@@ -318,21 +351,43 @@ def collect_project(
         ("actions/runs", "workflow_run", "workflow_runs"),
     ]
 
-    for repository in project["repositories"]:
-        base = f"{API_ROOT}/repos/{repository}"
+    targets = [
+        {"locator": name, "repository_id": None}
+        for name in project.get("repositories", [])
+    ] + [
+        {"locator": f"repository_id:{repository_id}", "repository_id": repository_id}
+        for repository_id in project.get("repository_ids", [])
+    ]
+    for target in targets:
+        repository = target["locator"]
+        mapped_repository_id = target["repository_id"]
+        metadata_url = (
+            f"{API_ROOT}/repositories/{mapped_repository_id}"
+            if mapped_repository_id else f"{API_ROOT}/repos/{repository}"
+        )
         try:
-            repo, _ = client.get_json(base)
+            repo, _ = client.get_json(metadata_url)
             if not isinstance(repo, dict) or not repo.get("id"):
                 raise RuntimeError("repository metadata response omitted immutable repository ID")
+            if mapped_repository_id is not None and str(repo["id"]) != mapped_repository_id:
+                raise ValueError("immutable repository ID lookup returned a different repository")
             if expected_repository_id is not None and str(repo["id"]) != str(expected_repository_id):
                 raise ValueError("repository identity changed after installation discovery")
+            expected_owner = project.get("owner")
+            actual_owner = repo.get("owner") if isinstance(repo.get("owner"), dict) else {}
+            if expected_owner and actual_owner.get("id") != expected_owner["github_user_id"]:
+                raise ValueError("repository owner does not match the explicitly configured project owner")
             if require_public and (repo.get("private") is not False or repo.get("visibility") != "public"):
                 raise ValueError("repository is no longer public; collection is denied")
+            repository = repo.get("full_name")
+            if not isinstance(repository, str) or not REPOSITORY_RE.fullmatch(repository):
+                raise RuntimeError("repository metadata response omitted canonical owner/name locator")
+            base = f"{API_ROOT}/repos/{repository}"
         except (GitHubAPIError, RuntimeError) as exc:
             reason = str(exc)
             for scope in ("repository", "issues", "pull_requests", "releases", "commits", "workflow_runs"):
                 coverage.append({
-                    "source_ref": source_ref(repository),
+                    "source_ref": source_ref(repository, mapped_repository_id),
                     "scope": scope,
                     "status": "unavailable",
                     "reason": reason,
@@ -523,7 +578,8 @@ def main() -> int:
     else:
         bundles = [
             collect_project(
-                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method
+                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method,
+                require_public=True,
             )
             for project in mapping_projects or []
         ]
