@@ -237,6 +237,21 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         unqualified = {**context, "gateway_instance_qualified": False}
         self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=unqualified)["reason"], "workflow_not_allowlisted_or_gateway_not_verified")
 
+
+    def test_production_policy_pre_authorizes_merge_only_with_normal_governance(self):
+        context = {
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-62-governed-merge",
+            "input_evidence_ids": ["ev-1"],
+            "base_branch": "main", "head_branch": "feat/issue-62-add-policy-check",
+            "head_repo_id": 101, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "required_checks_state": "success", "protection_verified": True,
+            "review_threads_resolved": True, "mergeable": True, "admin_override": False,
+        }
+        self.assertTrue(self.evaluate("pull_request.merge", context, policy=PRODUCTION_POLICY)["allowed"])
+        failed = {**context, "required_checks_state": "failure"}
+        self.assertEqual(self.evaluate("pull_request.merge", failed, policy=PRODUCTION_POLICY)["reason"], "required_checks_not_successful")
+
     def test_audit_record_preserves_policy_actor_repository_evidence_and_result(self):
         record = build_audit_record(
             POLICY,
