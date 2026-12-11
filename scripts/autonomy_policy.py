@@ -265,7 +265,7 @@ def evaluate_action(
                 match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", branch)
                 if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
                     return deny("branch_creation_requires_matching_issue_number")
-            if context.get("changes_this_cycle", 0) >= limits["max_changes_per_cycle"):
+            if context.get("changes_this_cycle", 0) >= limits["max_changes_per_cycle"]:
                 return deny("cycle_change_limit_reached")
         elif action == "pull_request.create":
             head = context.get("head_branch")
