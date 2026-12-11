@@ -1,0 +1,330 @@
+"""Generate bounded, falsifiable bottleneck hypotheses without inferring causes from activity."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+try:
+    from scripts.evidence_ledger import build_ledger, digest
+    from scripts.project_registry import validate_registry
+except ModuleNotFoundError:
+    from evidence_ledger import build_ledger, digest
+    from project_registry import validate_registry
+
+ROOT = Path(__file__).resolve().parents[1]
+SBD_SCHEMA = ROOT / "schemas" / "sbd-run-v1.schema.json"
+PRA_SCHEMA = ROOT / "schemas" / "pra-run-v1.schema.json"
+ALLOWED_CLASSES = {"source_observed", "external_observed", "human_reported"}
+LEVELS = {"low": 1, "moderate": 2, "high": 3}
+REVERSIBILITY = {"hard_to_reverse": 1, "costly_to_reverse": 2, "easy_to_reverse": 3}
+
+
+class SBDError(ValueError):
+    """Raised when SBD inputs or evidence links are invalid."""
+
+
+def _load(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SBDError(f"{path}: invalid JSON ({type(exc).__name__})") from None
+    if not isinstance(value, dict):
+        raise SBDError(f"{path}: expected a JSON object")
+    return value
+
+
+def _validate(value: dict[str, Any], schema_path: Path, label: str) -> None:
+    schema = _load(schema_path)
+    Draft202012Validator.check_schema(schema)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(value))
+    if errors:
+        raise SBDError(f"{label} schema validation failed: {errors[0].message}")
+
+
+def _source_id(record: dict[str, Any]) -> str:
+    source = record["source"]
+    return f"{source['provider']}:{source['resource_type']}:{source['resource_id']}"
+
+
+def _evidence_reference(record: dict[str, Any], claim: str, field: str) -> dict[str, Any]:
+    return {
+        "evidence_id": record["evidence_id"],
+        field: claim,
+        "evidence_class": record["evidence_class"],
+        "source_resource_id": _source_id(record),
+        "coverage_state": record["coverage"]["status"],
+        "attribution_state": record["attribution"]["state"],
+        "freshness_state": record["attribution"]["freshness_state"],
+    }
+
+
+def _qualitative(value: Any, allowed: set[str], field: str) -> dict[str, str]:
+    if not isinstance(value, dict) or value.get("level") not in allowed or not isinstance(value.get("rationale"), str) or not value["rationale"].strip():
+        raise SBDError(f"signal requires a qualitative {field}.level and non-empty rationale")
+    return {"level": value["level"], "rationale": value["rationale"]}
+
+
+def _candidate(
+    record: dict[str, Any],
+    payload: dict[str, Any],
+    project_id: str,
+    objective_ids: set[str],
+    records: dict[str, dict[str, Any]],
+    assessment_window: dict[str, Any],
+) -> dict[str, Any]:
+    required = [
+        "objective_id", "dimension", "symptom", "proposed_constraint", "causal_mechanism",
+        "alternative_explanations", "predicted_implication", "falsification_test",
+        "severity", "leverage", "reversibility", "uncertainty", "decision_implication",
+    ]
+    missing = [field for field in required if field not in payload]
+    if missing:
+        raise SBDError("missing required signal fields: " + ", ".join(missing))
+    objective_id = payload["objective_id"]
+    if objective_id not in objective_ids:
+        raise SBDError(f"signal references undeclared objective: {objective_id}")
+    dimension = payload["dimension"]
+    if dimension not in {"value", "product", "engineering", "operational", "sustainability"}:
+        raise SBDError("signal dimension is not one of the five strategic dimensions")
+    for field in ("symptom", "proposed_constraint", "causal_mechanism", "predicted_implication", "decision_implication"):
+        if not isinstance(payload[field], str) or not payload[field].strip():
+            raise SBDError(f"signal field {field} must be a non-empty string")
+    alternatives = payload["alternative_explanations"]
+    if not isinstance(alternatives, list) or not alternatives:
+        raise SBDError("at least one alternative explanation is required")
+    normalized_alternatives = []
+    for item in alternatives:
+        if isinstance(item, str):
+            explanation, distinguishing = item, "Collect evidence that distinguishes this explanation from the proposed mechanism."
+        elif isinstance(item, dict):
+            explanation = item.get("explanation")
+            distinguishing = item.get("distinguishing_evidence")
+        else:
+            raise SBDError("alternative explanations must be strings or objects")
+        if not isinstance(explanation, str) or not explanation.strip() or not isinstance(distinguishing, str) or not distinguishing.strip():
+            raise SBDError("each alternative requires an explanation and distinguishing evidence")
+        normalized_alternatives.append({"explanation": explanation, "distinguishing_evidence": distinguishing})
+
+    test = payload["falsification_test"]
+    test_fields = ["measure", "cohort", "baseline", "evaluation_horizon", "weakens_if", "strengthens_if"]
+    if not isinstance(test, dict) or any(not isinstance(test.get(field), str) or not test[field].strip() for field in test_fields):
+        raise SBDError("falsification_test requires measure, cohort, baseline, evaluation_horizon, weakens_if, and strengthens_if")
+    falsification_test = {
+        **{field: test[field] for field in test_fields},
+        "owner": test.get("owner"),
+        "authorization_required": True,
+    }
+    if falsification_test["owner"] is not None and not isinstance(falsification_test["owner"], str):
+        raise SBDError("falsification_test.owner must be a string or null")
+
+    support_ids = sorted(set(payload.get("supporting_evidence_ids", [])) | {record["evidence_id"]})
+    contradict_ids = sorted(set(payload.get("contradicting_evidence_ids", [])))
+    if set(support_ids) & set(contradict_ids):
+        raise SBDError("evidence cannot support and contradict the same hypothesis")
+    for evidence_id in support_ids + contradict_ids:
+        linked = records.get(evidence_id)
+        if linked is None:
+            raise SBDError(f"signal references unknown evidence: {evidence_id}")
+        if linked["evidence_class"] not in ALLOWED_CLASSES or linked["attribution"]["state"] != "project_specific" or linked["attribution"]["project_ids"] != [project_id]:
+            raise SBDError(f"signal evidence is not project-specific source evidence: {evidence_id}")
+
+    support_claims = payload.get("supporting_evidence_claims", {})
+    contradict_claims = payload.get("contradicting_evidence_claims", {})
+    if not isinstance(support_claims, dict) or not isinstance(contradict_claims, dict):
+        raise SBDError("supporting_evidence_claims and contradicting_evidence_claims must be objects")
+    supporting = [
+        _evidence_reference(records[item], support_claims.get(item, payload["symptom"] if item == record["evidence_id"] else records[item]["observation_type"]), "claim_supported")
+        for item in support_ids
+    ]
+    contradicting = [
+        _evidence_reference(records[item], contradict_claims.get(item, records[item]["observation_type"]), "claim_challenged")
+        for item in contradict_ids
+    ]
+    target_window = payload.get("target_window", assessment_window)
+    if not isinstance(target_window, dict) or "start" not in target_window or "end" not in target_window:
+        raise SBDError("target_window must declare start and end, which may be null")
+    hypothesis_input = {
+        "project_id": project_id, "objective_id": objective_id,
+        "signal_evidence_id": record["evidence_id"], "protocol_version": "1.0",
+    }
+    hypothesis_id = "sbd-hypothesis:sha256:" + digest(hypothesis_input)
+    cross_links = sorted(set(payload.get("cross_dimension_links", [])))
+    return {
+        "hypothesis_id": hypothesis_id, "status": "proposed", "project_id": project_id,
+        "objective_id": objective_id, "dimension": dimension, "cross_dimension_links": cross_links,
+        "observed_symptom": payload["symptom"], "proposed_bottleneck": payload["proposed_constraint"],
+        "causal_mechanism": payload["causal_mechanism"],
+        "causal_map": [
+            {"from": "source observation", "to": "observed symptom", "edge_type": "observed", "evidence_ids": support_ids},
+            {"from": "proposed bottleneck", "to": "causal mechanism", "edge_type": "hypothesized", "evidence_ids": []},
+            {"from": "causal mechanism", "to": "observed symptom", "edge_type": "hypothesized", "evidence_ids": []},
+            {"from": "observed symptom", "to": "declared objective gap", "edge_type": "hypothesized", "evidence_ids": []},
+        ],
+        "supporting_evidence": supporting, "contradicting_evidence": contradicting,
+        "assumptions_unknowns": sorted(set(payload.get("assumptions_unknowns", []))),
+        "alternatives": normalized_alternatives, "predicted_implication": payload["predicted_implication"],
+        "falsification_test": falsification_test,
+        "severity": _qualitative(payload["severity"], LEVELS, "severity"),
+        "leverage": _qualitative(payload["leverage"], LEVELS, "leverage"),
+        "reversibility": _qualitative(payload["reversibility"], set(REVERSIBILITY), "reversibility"),
+        "uncertainty": _qualitative(payload["uncertainty"], LEVELS, "uncertainty"),
+        "decision_implication": payload["decision_implication"],
+        "target_window": target_window,
+    }
+
+
+def _dominates(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    values = []
+    for field in ("severity", "leverage"):
+        a, b = left[field]["level"], right[field]["level"]
+        if a not in LEVELS or b not in LEVELS:
+            return False
+        values.append((LEVELS[a], LEVELS[b]))
+    a, b = left["reversibility"]["level"], right["reversibility"]["level"]
+    if a not in REVERSIBILITY or b not in REVERSIBILITY:
+        return False
+    values.append((REVERSIBILITY[a], REVERSIBILITY[b]))
+    a, b = left["uncertainty"]["level"], right["uncertainty"]["level"]
+    if a not in LEVELS or b not in LEVELS:
+        return False
+    values.append((LEVELS[b], LEVELS[a]))
+    return all(x >= y for x, y in values) and any(x > y for x, y in values)
+
+
+def _compare(candidates: list[dict[str, Any]]) -> dict[str, Any]:
+    if not candidates:
+        return {"result": "no_defensible_hypothesis", "dominance_edges": [], "rationale": "No eligible project-specific, objective-linked bottleneck signal passed the evidence screen."}
+    if len(candidates) == 1:
+        return {"result": "single_candidate_not_ranked", "dominance_edges": [], "rationale": "A single hypothesis is not a ranking; it remains proposed until its falsification test is performed."}
+    comparable = all(
+        item["objective_id"] == candidates[0]["objective_id"]
+        and item["dimension"] == candidates[0]["dimension"]
+        and item["target_window"] == candidates[0]["target_window"]
+        for item in candidates
+    )
+    if not comparable:
+        return {"result": "insufficient_evidence_to_rank", "dominance_edges": [], "rationale": "Candidates do not share the same objective and target window."}
+    edges = []
+    for left in candidates:
+        for right in candidates:
+            if left["hypothesis_id"] != right["hypothesis_id"] and _dominates(left, right):
+                edges.append({
+                    "preferred_hypothesis_id": left["hypothesis_id"],
+                    "compared_hypothesis_id": right["hypothesis_id"],
+                    "rationale": "The first hypothesis is no worse on severity, leverage, reversibility, and uncertainty, and is strictly better on at least one; no aggregate score is used.",
+                })
+    if edges:
+        return {"result": "partial_order", "dominance_edges": edges, "rationale": "Only explicit qualitative dominance relations are shown; incomparable tradeoffs remain unranked."}
+    return {"result": "insufficient_evidence_to_rank", "dominance_edges": [], "rationale": "Available qualitative dimensions do not establish a dominance relation; no weighted or aggregate score is calculated."}
+
+
+def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], project_id: str) -> dict[str, Any]:
+    validate_registry(registry)
+    _validate(pra_run, PRA_SCHEMA, "PRA run")
+    validated_ledger = build_ledger([], project_registry=registry, existing_ledger=ledger)
+    if pra_run["inputs"]["registry_digest"] != digest(registry) or pra_run["inputs"]["ledger_digest"] != validated_ledger["ledger_digest"]:
+        raise SBDError("PRA run does not match the supplied project registry and evidence ledger")
+    projects = {item["project_id"]: item for item in registry["projects"]}
+    if project_id not in projects:
+        raise SBDError(f"unknown Strategic Project: {project_id}")
+    if not any(item["subject"]["type"] == "strategic_project" and item["subject"]["project_id"] == project_id for item in pra_run["assessments"]):
+        raise SBDError("PRA run does not contain the requested project assessment")
+
+    project = projects[project_id]
+    objective_ids = {item["objective_id"] for item in project["objectives"]}
+    records = {item["evidence_id"]: item for item in validated_ledger["records"]}
+    candidates, rejected, model_hints = [], [], []
+    for record in validated_ledger["records"]:
+        if record["observation_type"] != "bottleneck.signal":
+            continue
+        if record["evidence_class"] == "model_inferred":
+            model_hints.append({"evidence_id": record["evidence_id"], "reason": "Model-inferred material may guide retrieval but is never supporting evidence."})
+            continue
+        if record["evidence_class"] not in ALLOWED_CLASSES:
+            rejected.append({"evidence_id": record["evidence_id"], "reason": "Signal evidence class is not eligible for hypothesis support."})
+            continue
+        if record["attribution"]["state"] != "project_specific" or record["attribution"]["project_ids"] != [project_id]:
+            rejected.append({"evidence_id": record["evidence_id"], "reason": "Signal is not explicitly attributed to this project."})
+            continue
+        if not objective_ids:
+            rejected.append({"evidence_id": record["evidence_id"], "reason": "Project has no declared objective; SBD will not manufacture an objective."})
+            continue
+        try:
+            candidates.append(_candidate(record, record["payload"], project_id, objective_ids, records, pra_run["inputs"]["assessment_window"]))
+        except SBDError as exc:
+            rejected.append({"evidence_id": record["evidence_id"], "reason": str(exc)})
+
+    next_requests = []
+    if not objective_ids:
+        next_requests.append({
+            "request_id": "declare-project-objective",
+            "reason": "The project has no declared objective or measurable target; no bottleneck can be decision-relevant without one.",
+            "minimal_observation": "A human-declared objective with target, measurement method, population/cohort, and evaluation horizon.",
+            "priority": "high",
+        })
+    if not candidates and objective_ids:
+        next_requests.append({
+            "request_id": "capture-objective-linked-bottleneck-signal",
+            "reason": "No eligible objective-linked signal passed attribution and falsifiability checks.",
+            "minimal_observation": "A project-specific symptom observation linked to a declared objective, with at least one alternative explanation and a falsification test.",
+            "priority": "medium",
+        })
+    if rejected:
+        next_requests.append({
+            "request_id": "repair-rejected-bottleneck-signals",
+            "reason": "Some candidate signals were rejected because they lacked required structure or project-specific evidence attribution.",
+            "minimal_observation": "Corrected signal records with immutable evidence IDs, objective references, and supporting/contradicting source evidence.",
+            "priority": "medium",
+        })
+
+    inputs = {
+        "project_id": project_id, "pra_run_id": pra_run["run_id"],
+        "registry_digest": digest(registry), "ledger_digest": validated_ledger["ledger_digest"],
+        "assessment_window": pra_run["inputs"]["assessment_window"],
+    }
+    run_id = "sbd:sha256:" + digest({"protocol": "strategic-bottleneck-detection", "protocol_version": "1.0", **inputs})
+    limitations = []
+    if not objective_ids:
+        limitations.append("No declared project objective; no bottleneck ranking or intervention hypothesis is defensible.")
+    if not validated_ledger["records"]:
+        limitations.append("The evidence ledger is empty; absence of evidence is not evidence of a bottleneck.")
+    if not candidates:
+        limitations.append("No bottleneck hypothesis was generated; repository activity and missing data are not treated as causes.")
+    report = {
+        "schema_version": "1.0", "run_id": run_id, "protocol": "strategic-bottleneck-detection",
+        "protocol_version": "1.0", "generated_at": pra_run["generated_at"], "inputs": inputs,
+        "candidates": candidates, "rejected_signals": rejected, "model_inference_hints": model_hints,
+        "comparison": _compare(candidates), "next_evidence_requests": next_requests,
+        "human_boundary": "Hypotheses are not decisions or execution permission. Falsification tests and any intervention require a separate accountable human decision and authorization.",
+        "limitations": limitations,
+    }
+    _validate(report, SBD_SCHEMA, "SBD run")
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", type=Path, default=ROOT / "data" / "projects" / "registry.json")
+    parser.add_argument("--ledger", type=Path, default=ROOT / "data" / "evidence-ledger" / "ledger.json")
+    parser.add_argument("--pra-run", type=Path, required=True)
+    parser.add_argument("--project-id", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        report = run_sbd(_load(args.registry), _load(args.ledger), _load(args.pra_run), args.project_id)
+        _validate(report, SBD_SCHEMA, "SBD run")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except (OSError, SBDError, ValueError) as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}, sort_keys=True))
+        return 2
+    print(json.dumps({"run_id": report["run_id"], "candidate_count": len(report["candidates"]), "comparison": report["comparison"]["result"]}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
