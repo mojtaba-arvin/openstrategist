@@ -102,18 +102,33 @@ def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attributio
         and item["observation_type"].startswith(rule["prefixes"])
     ]
     relevant.sort(key=lambda item: item["evidence_id"])
-    ids = [item["evidence_id"] for item in relevant]
+    inferred = sorted(
+        item["evidence_id"] for item in eligible
+        if item["evidence_class"] == "model_inferred"
+        and item["observation_type"].startswith(rule["prefixes"])
+    )
+    eligible_ids = {item["evidence_id"] for item in relevant}
+    contradictions = sorted({
+        identifier
+        for item in relevant
+        for identifier in item["payload"].get("contradicts_evidence_ids", [])
+        if identifier in eligible_ids
+    })
+    supporting = sorted(eligible_ids - set(contradictions))
+    ids = sorted(eligible_ids | set(contradictions))
     coverage = sorted({item["coverage"]["status"] for item in relevant})
     if not relevant:
         coverage = ["not_collected"]
     claim = None
     support = "unknown"
-    rationale = "No eligible, attributable evidence for this dimension was present in the frozen input ledger."
+    rationale = "No eligible, attributable non-inferred evidence for this dimension was present in the frozen input ledger."
     limitations = [rule["limitation"]]
     if relevant:
-        support = "partially_evidenced"
+        support = "contradicted" if contradictions else "partially_evidenced"
         claim = f"{len(relevant)} eligible source observation(s) relate to this dimension within the recorded scope."
         rationale = "The claim is limited to the existence of these observations; the evidence does not establish target attainment or a broader outcome."
+        if contradictions:
+            limitations.append("The input ledger contains explicit contradiction references; both sides are retained.")
         if any(state != "complete_for_declared_scope" for state in coverage):
             limitations.append("One or more evidence records have partial, unavailable, or otherwise non-complete coverage.")
     return {
@@ -122,11 +137,12 @@ def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attributio
         "claim": claim,
         "support_label": support,
         "evidence_ids": ids,
-        "supporting_evidence_ids": ids,
-        "contradicting_evidence_ids": [],
+        "supporting_evidence_ids": supporting,
+        "contradicting_evidence_ids": contradictions,
+        "model_inferred_evidence_ids": inferred,
         "time_window": _window(relevant),
         "coverage_states": coverage,
-        "attribution_state": attribution_state if relevant else attribution_state,
+        "attribution_state": attribution_state,
         "freshness_state": "not_assessed",
         "limitations": limitations,
         "confidence_rationale": rationale,
