@@ -141,7 +141,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "base_branch": "main", "head_repo_id": 101, "issue_number": 62,
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-pr-create", "input_evidence_ids": ["ev-1"],
-            "source_sha": "b" * 40, "base_sha": "a" * 40,
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
             "changed_paths": ["docs/plan.md"], "diff_lines": 20,
         }
         self.assertTrue(self.evaluate("pull_request.create", good)["allowed"])
