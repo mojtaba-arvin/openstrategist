@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
 EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
 EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
+DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
 
 
 class ExecutionPlanError(ValueError):
@@ -36,6 +37,26 @@ def _load(path: Path) -> dict[str, Any]:
 
 def _sha(value: Any) -> str | None:
     return value if isinstance(value, str) and len(value) == 40 and all(c in "0123456789abcdef" for c in value) else None
+
+
+
+def load_execution_ledger(path: str | Path = DEFAULT_EXECUTION_LEDGER) -> dict[str, Any]:
+    """Load and fully validate the append-only execution ledger."""
+    ledger = _load(Path(path))
+    schema = _load(EXECUTION_LEDGER_SCHEMA)
+    errors = list(Draft202012Validator(schema).iter_errors(ledger))
+    if errors:
+        raise ExecutionPlanError(f"execution ledger schema validation failed: {errors[0].message}")
+    body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+    actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+    if ledger.get("ledger_digest") != actual:
+        raise ExecutionPlanError("execution ledger digest mismatch")
+    record_schema = _load(EXECUTION_RECORD_SCHEMA)
+    for record in ledger["records"]:
+        record_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
+        if record_errors:
+            raise ExecutionPlanError(f"execution ledger contains invalid record: {record_errors[0].message}")
+    return ledger
 
 
 def build_execution_plan(
@@ -205,14 +226,17 @@ def main() -> int:
     parser.add_argument("--repository", type=Path, required=True)
     parser.add_argument("--actor", type=Path, required=True)
     parser.add_argument("--context", type=Path, required=True)
+    parser.add_argument("--execution-ledger", type=Path, default=DEFAULT_EXECUTION_LEDGER)
     parser.add_argument("--action", required=True)
     parser.add_argument("--timestamp", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
+        execution_ledger = load_execution_ledger(args.execution_ledger)
         plan = build_execution_plan(
             _load(args.policy), _load(args.repository), args.action,
             actor=_load(args.actor), context=_load(args.context), timestamp=args.timestamp,
+            existing_execution_records=execution_ledger["records"],
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
