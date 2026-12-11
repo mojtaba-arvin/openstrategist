@@ -15,6 +15,7 @@ from scripts.autonomy_policy import (
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.example.json").read_text(encoding="utf-8"))
+PRODUCTION_POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.json").read_text(encoding="utf-8"))
 SCHEMA = json.loads((ROOT / "schemas/autonomy-policy-v1.schema.json").read_text(encoding="utf-8"))
 REPOSITORY = {
     "id": 101,
@@ -184,6 +185,57 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             with self.subTest(patch=patch):
                 self.assertEqual(self.evaluate("pull_request.merge", {**base, **patch},
                                                policy=merge_policy)["reason"], reason)
+
+
+    def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
+        Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
+        self.assertTrue(PRODUCTION_POLICY["merge"]["enabled"])
+        self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
+        self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
+        self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
+
+    def test_changed_paths_diff_limits_and_required_evidence_fail_closed(self):
+        context = {
+            "branch": "feat/issue-62-add-policy-check", "force_push": False,
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-62-branch-update", "input_evidence_ids": ["ev-1"],
+            "source_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": ["scripts/example.py"], "diff_lines": 12,
+        }
+        self.assertTrue(self.evaluate("branch.update", context)["allowed"])
+        denied_path = {**context, "changed_paths": [".github/workflows/unsafe.yml"]}
+        self.assertEqual(self.evaluate("branch.update", denied_path)["reason"], "path_explicitly_denied")
+        unknown_path = {**context, "changed_paths": ["src/private.py"]}
+        self.assertEqual(self.evaluate("branch.update", unknown_path)["reason"], "path_not_allowlisted")
+        too_large = {**context, "diff_lines": 501}
+        self.assertEqual(self.evaluate("branch.update", too_large)["reason"], "diff_limit_exceeded")
+        no_evidence = {**context, "input_evidence_ids": []}
+        self.assertEqual(self.evaluate("branch.update", no_evidence)["reason"], "required_evidence_missing")
+        no_key = {**context, "idempotency_key": ""}
+        self.assertEqual(self.evaluate("branch.update", no_key)["reason"], "idempotency_key_missing_or_invalid")
+
+    def test_workflow_dispatch_requires_gateway_qualification_and_allowlisted_workflow(self):
+        repository = {
+            "id": 1484734686, "full_name": "mojtaba-arvin/openstrategist",
+            "owner": {"id": 6056661, "login": "mojtaba-arvin"}, "visibility": "public",
+            "archived": False, "disabled": False, "default_branch": "main",
+            "default_branch_sha": "a" * 40,
+        }
+        context = {
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "openstrategist-collector-dispatch",
+            "workflow": ".github/workflows/collect-github-evidence.yml", "ref": "main",
+            "gateway_registered": True, "gateway_instance_qualified": True,
+            "gateway_operation": "workflow.dispatch", "gateway_request_id": "openstrategist-collector-001",
+            "workflow_inputs": {"mapping_path": "data/projects/collector-map.json"},
+        }
+        self.assertTrue(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=context)["allowed"])
+        wrong_workflow = {**context, "workflow": ".github/workflows/deploy.yml"}
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=wrong_workflow)["reason"], "workflow_not_allowlisted_or_gateway_not_verified")
+        secret_input = {**context, "workflow_inputs": {"token": "not-allowed"}}
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=secret_input)["reason"], "workflow_secret_inputs_are_forbidden")
+        unqualified = {**context, "gateway_instance_qualified": False}
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=unqualified)["reason"], "workflow_not_allowlisted_or_gateway_not_verified")
 
     def test_audit_record_preserves_policy_actor_repository_evidence_and_result(self):
         record = build_audit_record(
