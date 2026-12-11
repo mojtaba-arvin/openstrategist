@@ -185,6 +185,10 @@ def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> d
     errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
     if errors:
         raise ExecutionPlanError(f"execution record schema validation failed: {errors[0].message}")
+    for existing_record in ledger["records"]:
+        existing_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(existing_record))
+        if existing_errors:
+            raise ExecutionPlanError(f"existing execution record is invalid: {existing_errors[0].message}")
     existing = next((item for item in ledger["records"] if item["idempotency_key"] == record["idempotency_key"]), None)
     if existing is not None:
         if existing == record:
