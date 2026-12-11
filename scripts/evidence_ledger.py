@@ -10,8 +10,12 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.audit_evidence_bundle import audit_bundle
-from scripts.evidence_contract import validate_bundle
+try:
+    from scripts.audit_evidence_bundle import audit_bundle
+    from scripts.evidence_contract import validate_bundle
+except ModuleNotFoundError:
+    from audit_evidence_bundle import audit_bundle
+    from evidence_contract import validate_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_SCHEMA = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
@@ -57,7 +61,10 @@ def _attribution(source: dict[str, Any], bundle_project_id: str, registry: dict[
     source_id = f"{source['provider']}:{source['resource_type']}:{source['resource_id']}"
     if not any(item["source_resource_id"] == source_id for item in registry.get("source_resources", [])):
         return {"state": "unknown", "project_ids": [], "freshness_state": "not_assessed"}
-    from scripts.project_registry import resolve_source_attribution
+    try:
+        from scripts.project_registry import resolve_source_attribution
+    except ModuleNotFoundError:
+        from project_registry import resolve_source_attribution
     resolved = resolve_source_attribution(registry, source_id)
     state = resolved["state"]
     project_ids = resolved["project_ids"]
