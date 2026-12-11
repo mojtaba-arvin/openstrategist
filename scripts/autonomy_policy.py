@@ -238,7 +238,16 @@ def evaluate_action(
                 return deny("topic_branch_must_reference_a_valid_issue")
             if branch == default_branch or context.get("force_push") is not False:
                 return deny("default_branch_or_force_push_is_forbidden")
-            if context.get("changes_this_cycle", 0) >= limits["max_changes_per_cycle"]:
+            if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
+                return deny("branch_change_requires_exact_source_and_base_shas")
+            if repository.get("default_branch_sha") and context["base_sha"] != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
+            if action == "branch.create":
+                issue_number = context.get("issue_number")
+                match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", branch)
+                if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
+                    return deny("branch_creation_requires_matching_issue_number")
+            if context.get("changes_this_cycle", 0) >= limits["max_changes_per_cycle"):
                 return deny("cycle_change_limit_reached")
         elif action == "pull_request.create":
             head = context.get("head_branch")
