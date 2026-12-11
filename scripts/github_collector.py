@@ -17,11 +17,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 
 API_ROOT = "https://api.github.com"
 API_VERSION = "2022-11-28"
 NORMALIZER_VERSION = "1"
 DEFAULT_MAX_PAGES = 10
+ROOT = Path(__file__).resolve().parents[1]
+MAPPING_SCHEMA = ROOT / "schemas" / "collector-map-v1.schema.json"
 REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
@@ -142,6 +146,10 @@ class GitHubClient:
 
 
 def validate_mapping(mapping: Any) -> list[dict[str, Any]]:
+    schema = json.loads(MAPPING_SCHEMA.read_text(encoding="utf-8"))
+    errors = list(Draft202012Validator(schema).iter_errors(mapping))
+    if errors:
+        raise ValueError(f"mapping schema validation failed: {errors[0].message}")
     if not isinstance(mapping, dict) or not isinstance(mapping.get("projects"), list):
         raise ValueError("mapping must be a JSON object with a 'projects' array")
     if mapping.get("schema_version", "1.0") != "1.0":
