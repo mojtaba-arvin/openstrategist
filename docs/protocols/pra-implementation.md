@@ -23,4 +23,4 @@ The runner emits five independent dimension records for every active/provisional
 
 ## Current pilot boundary
 
-The current registry contains 27 verified public source resources and no declared Strategic Projects or associations. The current evidence ledger is empty. Therefore the initial PRA run is expected to emit 27 source-candidate assessments with all five dimensions marked unknown. This is a valid evidence-gap result, not a negative project-health verdict.
+The current registry contains 27 verified public source resources, one provisional OpenStrategist pilot project, and one explicit project-specific association to the OpenStrategist repository. The project has no declared objectives or targets. The current evidence ledger is empty. Therefore the initial PRA run is expected to emit one project assessment and 26 source-candidate assessments, with all five dimensions marked unknown. This is a valid evidence-gap result, not a negative project-health verdict.
