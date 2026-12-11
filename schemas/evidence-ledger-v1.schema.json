@@ -98,6 +98,26 @@
                     "string",
                     "null"
                   ]
+                },
+                "observed_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "observed_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "cursor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
