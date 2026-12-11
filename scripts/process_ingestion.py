@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
+from scripts.evidence_ledger import build_ledger
 try:
     from scripts.audit_evidence_bundle import audit_bundle
 except ModuleNotFoundError:
