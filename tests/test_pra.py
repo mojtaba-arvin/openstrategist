@@ -44,7 +44,7 @@ def with_project(registry, project_ids, links):
 class PRATests(unittest.TestCase):
     def test_empty_ledger_assesses_all_unassigned_sources_without_inventing_projects(self):
         report = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
-        Draft202012Validator(PRA_SCHEMA, format_checker=FormatChecker()).validate(report)
+        Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
         self.assertEqual(len(report["assessments"]), 27)
         self.assertTrue(all(item["subject"]["type"] == "source_candidate" for item in report["assessments"]))
         for assessment in report["assessments"]:
