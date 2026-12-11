@@ -45,6 +45,10 @@ def _validate_ledger(ledger: dict[str, Any]) -> None:
     body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
     if digest(body) != ledger["ledger_digest"]:
         raise EvidenceLedgerError("existing ledger digest mismatch")
+    bundle_ids = [item["bundle_id"] for item in ledger["bundles"]]
+    evidence_ids = [item["evidence_id"] for item in ledger["records"]]
+    if len(bundle_ids) != len(set(bundle_ids)) or len(evidence_ids) != len(set(evidence_ids)):
+        raise EvidenceLedgerError("existing ledger contains duplicate immutable identities")
 
 
 def _attribution(source: dict[str, Any], bundle_project_id: str, registry: dict[str, Any] | None) -> dict[str, Any]:
@@ -105,7 +109,9 @@ def build_ledger(
             "bundle_digest": bundle_digest,
             "evidence_ids": sorted(item["evidence_id"] for item in bundle["evidence"]),
             "coverage": sorted(
-                [{"source_ref": item["source_ref"], "scope": item["scope"], "status": item["status"], "reason": item.get("reason")}
+                [{"source_ref": item["source_ref"], "scope": item["scope"], "status": item["status"],
+                  "reason": item.get("reason"), "observed_from": item.get("observed_from"),
+                  "observed_to": item.get("observed_to"), "cursor": item.get("cursor")}
                  for item in bundle["coverage"]],
                 key=lambda item: (item["source_ref"], item["scope"], item["status"], item["reason"] or ""),
             ),
@@ -158,8 +164,12 @@ def build_ledger(
             coverage_bundle_ids[coverage["status"]].add(bundle["bundle_id"])
     evidence_classes = Counter(item["evidence_class"] for item in ordered_records)
     attribution_counts = Counter(item["attribution"]["state"] for item in ordered_records)
-    observed = sorted(item["observed_at"] for item in ordered_records)
-    window = {"start": observed[0] if observed else None, "end": observed[-1] if observed else None}
+    from datetime import datetime, timezone
+    observed = sorted(
+        ordered_records,
+        key=lambda item: datetime.fromisoformat(item["observed_at"].replace("Z", "+00:00")).astimezone(timezone.utc),
+    )
+    window = {"start": observed[0]["observed_at"] if observed else None, "end": observed[-1]["observed_at"] if observed else None}
     all_evidence_ids = [item["evidence_id"] for item in ordered_records]
     all_bundle_ids = [item["bundle_id"] for item in ordered_bundles]
     metrics = []
@@ -182,6 +192,21 @@ def build_ledger(
                 "missing_data_semantics": "Counts observed records in this class; an absent class is not interpreted as zero.",
                 "limitations": ["Evidence class describes capture semantics, not evidential strength."],
             })
+    daily: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in ordered_records:
+        day = record["observed_at"][:10]
+        daily[day].append(record)
+    for day, day_records in sorted(daily.items()):
+        metrics.append({
+            "metric_id": f"evidence-observed-day-{day}-v1", "name": "observed_evidence_count_by_day",
+            "formula_version": "1", "cohort": {"observed_day_utc": day},
+            "window": {"start": min(item["observed_at"] for item in day_records), "end": max(item["observed_at"] for item in day_records)},
+            "value": len(day_records), "unit": "records",
+            "source_evidence_ids": sorted(item["evidence_id"] for item in day_records),
+            "source_bundle_ids": sorted({bundle_id for item in day_records for bundle_id in item["bundle_ids"]}),
+            "missing_data_semantics": "Counts observed records on this UTC date; no record does not imply zero underlying activity.",
+            "limitations": ["UTC calendar-day grouping is a reporting cohort, not a causal or completeness claim."],
+        })
     for status, count in sorted(coverage_counts.items()):
         selected_bundles = coverage_bundle_ids[status]
         selected_records = [item for item in ordered_records if set(item["bundle_ids"]) & selected_bundles]
