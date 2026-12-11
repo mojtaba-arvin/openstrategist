@@ -65,6 +65,7 @@ class PRATests(unittest.TestCase):
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = "project-alpha"
         bundle["evidence"][0]["source"]["resource_id"] = source["immutable_id"]
+        bundle["evidence"][0]["observation_type"] = "github.pull_request.snapshot"
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "bundle.json"
             path.write_text(json.dumps(bundle), encoding="utf-8")
