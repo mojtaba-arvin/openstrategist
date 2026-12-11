@@ -194,7 +194,7 @@ def evaluate_action(
             return deny("api_rate_limit_reached")
         if context.get("model_cost_usd_this_cycle", 0) > limits["max_model_cost_usd_per_cycle"]:
             return deny("model_budget_exceeded")
-        if context.get("concurrent_repositories", 0) > limits["max_concurrent_repositories"]:
+        if context.get("concurrent_repositories", 0) >= limits["max_concurrent_repositories"]:
             return deny("concurrency_limit_reached")
 
         if action in policy["operations"]["require_evidence"]:
@@ -214,7 +214,10 @@ def evaluate_action(
             paths = context.get("changed_paths")
             if not isinstance(paths, list) or not paths:
                 return deny("changed_paths_missing")
-            if len(paths) > limits["max_diff_files"] or context.get("diff_lines", 0) > limits["max_diff_lines"]:
+            diff_lines = context.get("diff_lines")
+            if not isinstance(diff_lines, int) or isinstance(diff_lines, bool) or diff_lines < 0:
+                return deny("diff_statistics_missing")
+            if len(paths) > limits["max_diff_files"] or diff_lines > limits["max_diff_lines"]:
                 return deny("diff_limit_exceeded")
             for changed_path in paths:
                 if not isinstance(changed_path, str) or any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]):
@@ -223,13 +226,20 @@ def evaluate_action(
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
             workflow = context.get("workflow")
-            if workflow not in scope["allowed_workflows"] or context.get("gateway_registered") is not True:
+            if (
+                workflow not in scope["allowed_workflows"]
+                or context.get("gateway_registered") is not True
+                or context.get("gateway_instance_qualified") is not True
+                or context.get("gateway_operation") != "workflow.dispatch"
+            ):
                 return deny("workflow_not_allowlisted_or_gateway_not_verified")
             if not isinstance(context.get("gateway_request_id"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", context["gateway_request_id"]):
                 return deny("gateway_request_id_missing_or_invalid")
             inputs = context.get("workflow_inputs", {})
             if not isinstance(inputs, dict) or any(not isinstance(key, str) or not isinstance(value, str) for key, value in inputs.items()):
                 return deny("workflow_inputs_must_be_string_values")
+            if any(re.search(r"secret|token|password|private[_-]?key", key, re.IGNORECASE) for key in inputs):
+                return deny("workflow_secret_inputs_are_forbidden")
 
         default_branch = repository.get("default_branch")
         if action in {"branch.create", "branch.update"}:
@@ -255,6 +265,12 @@ def evaluate_action(
                 return deny("pull_request_head_must_be_a_valid_topic_branch")
             if context.get("base_branch") != default_branch or context.get("head_repo_id") != repo_id:
                 return deny("pull_request_must_target_default_branch_from_same_repository")
+            if repository.get("default_branch_sha") and context.get("base_sha") != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
+            issue_number = context.get("issue_number")
+            match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", head)
+            if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
+                return deny("pull_request_issue_number_mismatch")
             if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
                 return deny("pull_request_requires_exact_source_and_base_shas")
             if context.get("pull_requests_this_cycle", 0) >= limits["max_pull_requests_per_cycle"]:
@@ -268,6 +284,8 @@ def evaluate_action(
                 return deny("merge_not_enabled")
             if context.get("base_branch") != default_branch or context.get("head_repo_id") != repo_id:
                 return deny("merge_scope_not_verified")
+            if repository.get("default_branch_sha") and context.get("base_sha") != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
             if context.get("head_branch") == default_branch or not isinstance(context.get("head_branch"), str):
                 return deny("default_branch_cannot_be_a_pull_request_head")
             if context.get("required_checks_state") != "success":
