@@ -56,7 +56,7 @@ class EvidenceLedgerTests(unittest.TestCase):
             first_bundle = copy.deepcopy(EXAMPLE)
             second_bundle = copy.deepcopy(EXAMPLE)
             second_bundle["bundle_id"] = "github-bundle:conflict"
-            second_bundle["evidence"][0]["payload"]["title"] = "conflicting title"
+            second_bundle["evidence"][0]["payload"]["state"] = "closed"
             one = write_bundle(root, "one.json", first_bundle)
             two = write_bundle(root, "two.json", second_bundle)
             with self.assertRaisesRegex(EvidenceLedgerError, "evidence_id reused"):
