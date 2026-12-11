@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/execution-ledger-v1.schema.json",
+  "title": "OpenStrategist Append-Only Execution Ledger v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ledger_id",
+    "records",
+    "ledger_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "ledger_id": {
+      "const": "openstrategist-execution-ledger"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "execution-record-v1.schema.json"
+      }
+    },
+    "ledger_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
