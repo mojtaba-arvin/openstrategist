@@ -130,6 +130,8 @@ def _candidate(
 
     support_claims = payload.get("supporting_evidence_claims", {})
     contradict_claims = payload.get("contradicting_evidence_claims", {})
+    if not isinstance(support_claims, dict) or not isinstance(contradict_claims, dict):
+        raise SBDError("supporting_evidence_claims and contradicting_evidence_claims must be objects")
     supporting = [
         _evidence_reference(records[item], support_claims.get(item, payload["symptom"] if item == record["evidence_id"] else records[item]["observation_type"]), "claim_supported")
         for item in support_ids
@@ -196,6 +198,7 @@ def _compare(candidates: list[dict[str, Any]]) -> dict[str, Any]:
         return {"result": "single_candidate_not_ranked", "dominance_edges": [], "rationale": "A single hypothesis is not a ranking; it remains proposed until its falsification test is performed."}
     comparable = all(
         item["objective_id"] == candidates[0]["objective_id"]
+        and item["dimension"] == candidates[0]["dimension"]
         and item["target_window"] == candidates[0]["target_window"]
         for item in candidates
     )
