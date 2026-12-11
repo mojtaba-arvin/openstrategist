@@ -64,6 +64,33 @@ def validate_registry(registry: dict[str, Any]) -> None:
         resources[key] = item
         immutable_ids.add(item["immutable_id"])
 
+    for project in registry["projects"]:
+        objective_ids = set()
+        for objective in project["objectives"]:
+            if objective["objective_id"] in objective_ids:
+                raise ProjectRegistryError(f"duplicate objective_id in project {project['project_id']}")
+            objective_ids.add(objective["objective_id"])
+            contract_ids = set()
+            for contract in objective.get("measurement_contracts", []):
+                if contract["indicator_id"] in contract_ids:
+                    raise ProjectRegistryError(f"duplicate measurement indicator in project {project['project_id']}")
+                contract_ids.add(contract["indicator_id"])
+                source_id = contract["source_resource_id"]
+                if source_id not in resources:
+                    raise ProjectRegistryError(f"measurement contract references unknown source: {source_id}")
+                matching = [
+                    item for item in registry["associations"]
+                    if item["project_id"] == project["project_id"]
+                    and item["source_resource_id"] == source_id
+                    and item["state"] == "active"
+                    and item["attribution_scope"] == "project_specific"
+                ]
+                if not matching:
+                    raise ProjectRegistryError(
+                        f"measurement contract source is not explicitly project-specific: {source_id}"
+                    )
+                if not contract["baseline"]["evidence_ids"]:
+                    raise ProjectRegistryError("measurement contract requires baseline evidence IDs")
     versions = set()
     active_by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
     active_pairs = set()
