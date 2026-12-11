@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,10 @@ def _eligible(record: dict[str, Any], project_id: str, source_resource_id: str) 
     )
 
 
+def _time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
 def _target_met(value: float, operator: str, target: float) -> bool:
     if operator == "gte":
         return value >= target
@@ -76,7 +81,7 @@ def _indicator_result(contract: dict[str, Any], records: dict[str, dict[str, Any
         if item["observation_type"] == "outcome.measurement"
         and item["payload"].get("indicator_id") == contract["indicator_id"]
         and item["payload"].get("measurement_phase") == "post"
-        and item["recorded_at"] > execution["timestamp"]
+        and _time(item["recorded_at"]) > _time(execution["timestamp"])
     ]
     post = post_candidates[0] if len(post_candidates) == 1 else None
     confounders: list[str] = []
@@ -93,29 +98,43 @@ def _indicator_result(contract: dict[str, Any], records: dict[str, dict[str, Any
         classification, reason = "not_attributable", "Baseline evidence was recorded after the execution."
     elif base["payload"].get("indicator_id") != contract["indicator_id"] or base["payload"].get("value") != contract["baseline"]["value"]:
         classification, reason = "not_attributable", "Baseline evidence does not match the predeclared measurement contract."
+    elif base["payload"].get("unit") != contract["unit"] or base["payload"].get("cohort") != contract["cohort"]:
+        classification, reason = "not_attributable", "Baseline unit or cohort differs from the predeclared contract."
+    elif base["payload"].get("sample_size", 0) < contract["minimum_sample_size"]:
+        classification, reason = "inconclusive", "Baseline sample is below the predeclared minimum."
     elif post is None:
         classification, reason = "inconclusive", "No unique post-action measurement was observed; CI success is not a project outcome."
     elif not _eligible(post, project_id, contract["source_resource_id"]):
         classification, reason = "not_attributable", "Post-action evidence is not project-specific source evidence."
     elif post["payload"].get("unit") != contract["unit"] or post["payload"].get("cohort") != contract["cohort"]:
         classification, reason = "not_attributable", "Post-action unit or cohort differs from the predeclared contract."
+    elif not isinstance(post["payload"].get("window"), dict) or not {"start", "end"} <= set(post["payload"]["window"]):
+        classification, reason = "not_attributable", "Post-action measurement window is missing or malformed."
+    elif not isinstance(post_value, (int, float)) or isinstance(post_value, bool):
+        classification, reason = "inconclusive", "Post-action measurement value is not numeric."
+    elif not isinstance(sample_size, int) or isinstance(sample_size, bool):
+        classification, reason = "inconclusive", "Post-action sample size is missing or invalid."
     elif post["payload"].get("measurement_phase") != "post":
         classification, reason = "not_attributable", "Post-action evidence has an invalid measurement phase."
     else:
-        confounders = list(post["payload"].get("confounders", []))
+        declared_confounders = post["payload"].get("confounders", [])
+        confounders = list(declared_confounders) if isinstance(declared_confounders, list) else ["Malformed confounder list."]
         confounders.extend(
             f"concurrent execution {item['execution_id']}"
             for item in concurrent_records
             if item["repository_id"] == execution["repository_id"]
             and item["execution_id"] != execution["execution_id"]
-            and execution["timestamp"] < item["timestamp"] <= post["recorded_at"]
+            and _time(execution["timestamp"]) < _time(item["timestamp"]) <= _time(post["recorded_at"])
             and item["disposition"] == "executed"
         )
-        if confounders:
+        target_refs = contract["target"].get("evidence_ids", [])
+        if any(ref not in records or not _eligible(records[ref], project_id, contract["source_resource_id"]) for ref in target_refs):
+            classification, reason = "not_attributable", "Target threshold evidence is missing or not project-specific."
+        elif confounders:
             classification, reason = "not_attributable", "Concurrent changes or declared confounders prevent attribution."
         elif sample_size < contract["minimum_sample_size"]:
             classification, reason = "inconclusive", "Post-action sample is below the predeclared minimum."
-        elif post["payload"].get("window", {}).get("start") < contract["evaluation_window"]["start"] or post["payload"].get("window", {}).get("end") > contract["evaluation_window"]["end"]:
+        elif _time(post["payload"]["window"]["start"]) < _time(contract["evaluation_window"]["start"]) or _time(post["payload"]["window"]["end"]) > _time(contract["evaluation_window"]["end"]):
             classification, reason = "not_attributable", "Post-action measurement window is outside the declared evaluation window."
         else:
             target = contract["target"]["value"]
