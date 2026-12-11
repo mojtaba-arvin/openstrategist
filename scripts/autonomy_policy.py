@@ -259,6 +259,8 @@ def evaluate_action(
             if repository.get("default_branch_sha") and context["base_sha"] != repository["default_branch_sha"]:
                 return deny("base_sha_changed")
             if action == "branch.create":
+                if context["source_sha"] != context["base_sha"]:
+                    return deny("new_branch_source_must_equal_verified_base_sha")
                 issue_number = context.get("issue_number")
                 match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", branch)
                 if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
@@ -279,6 +281,8 @@ def evaluate_action(
                 return deny("pull_request_issue_number_mismatch")
             if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
                 return deny("pull_request_requires_exact_source_and_base_shas")
+            if context.get("head_sha") != context.get("source_sha"):
+                return deny("pull_request_source_sha_mismatch")
             if context.get("pull_requests_this_cycle", 0) >= limits["max_pull_requests_per_cycle"]:
                 return deny("cycle_pull_request_limit_reached")
             if context.get("pull_requests_for_repository", 0) >= limits["max_pull_requests_per_repository"]:
