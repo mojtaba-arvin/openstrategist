@@ -16,6 +16,8 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
+EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
+EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
 
 
 class ExecutionPlanError(ValueError):
@@ -128,6 +130,69 @@ def build_execution_plan(
     if errors:
         raise ExecutionPlanError(f"execution plan schema validation failed: {errors[0].message}")
     return plan
+
+
+
+def build_execution_record(
+    plan: dict[str, Any],
+    *,
+    timestamp: str,
+    disposition: str,
+    result: dict[str, Any],
+    stop_or_rollback_status: str,
+    head_sha: str | None = None,
+    merge_sha: str | None = None,
+    checks: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Append-ready immutable record of an observed execution result."""
+    if disposition not in {"executed", "failed", "stopped", "rolled_back", "not_executed"}:
+        raise ExecutionPlanError("unsupported execution disposition")
+    if plan.get("disposition") == "denied" and disposition != "not_executed":
+        raise ExecutionPlanError("a denied plan cannot be recorded as executed")
+    record = {
+        "schema_version": "1.0", "execution_id": plan["execution_id"],
+        "proposal_id": plan["proposal_id"], "policy_id": plan["policy_id"],
+        "policy_version": plan["policy_version"], "actor": plan["actor"],
+        "repository_id": plan["repository"]["id"], "action": plan["action"],
+        "request_id": plan["audit"].get("request_id"),
+        "gateway_request_id": plan["audit"].get("gateway_request_id"),
+        "idempotency_key": plan["idempotency_key"],
+        "input_evidence_ids": plan["input_evidence_ids"],
+        "source_sha": plan["source_sha"], "base_sha": plan["base_sha"],
+        "head_sha": head_sha or plan["head_sha"], "merge_sha": merge_sha or plan["merge_sha"],
+        "changed_paths": plan["changed_paths"], "checks": checks if checks is not None else plan["checks"],
+        "timestamp": timestamp, "result": result, "disposition": disposition,
+        "stop_or_rollback_status": stop_or_rollback_status,
+    }
+    schema = _load(EXECUTION_RECORD_SCHEMA)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(record))
+    if errors:
+        raise ExecutionPlanError(f"execution record schema validation failed: {errors[0].message}")
+    return record
+
+
+def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
+    """Append an immutable execution result; identical retries are idempotent."""
+    schema = _load(EXECUTION_LEDGER_SCHEMA)
+    body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+    actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+    if ledger.get("ledger_digest") != actual:
+        raise ExecutionPlanError("execution ledger digest mismatch")
+    errors = list(Draft202012Validator(schema).iter_errors(ledger))
+    if errors:
+        raise ExecutionPlanError(f"execution ledger schema validation failed: {errors[0].message}")
+    record_schema = _load(EXECUTION_RECORD_SCHEMA)
+    errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
+    if errors:
+        raise ExecutionPlanError(f"execution record schema validation failed: {errors[0].message}")
+    existing = next((item for item in ledger["records"] if item["idempotency_key"] == record["idempotency_key"]), None)
+    if existing is not None:
+        if existing == record:
+            return ledger
+        raise ExecutionPlanError("idempotency key already belongs to a different execution record")
+    updated = {**body, "records": sorted(body["records"] + [record], key=lambda item: (item["timestamp"], item["execution_id"]))}
+    updated["ledger_digest"] = hashlib.sha256(json.dumps(updated, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+    return updated
 
 
 def main() -> int:
