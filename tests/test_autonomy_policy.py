@@ -24,6 +24,7 @@ REPOSITORY = {
     "archived": False,
     "disabled": False,
     "default_branch": "main",
+    "default_branch_sha": "a" * 40,
 }
 
 
@@ -112,12 +113,22 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
                          "model_budget_exceeded")
 
     def test_branch_changes_require_issue_linked_topic_branch_and_no_force_push(self):
-        good = {"branch": "feat/issue-62-add-policy-check", "force_push": False}
+        good = {
+            "branch": "feat/issue-62-add-policy-check", "force_push": False,
+            "issue_number": 62, "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-62-branch-create", "input_evidence_ids": ["ev-1"],
+            "source_sha": "a" * 40, "base_sha": "a" * 40,
+        }
         self.assertTrue(self.evaluate("branch.create", good)["allowed"])
-        self.assertEqual(self.evaluate("branch.update", {"branch": "main", "force_push": False})["reason"],
-                         "topic_branch_must_reference_a_valid_issue")
+        update_context = {
+            **good, "changed_paths": ["scripts/example.py"], "diff_lines": 12,
+            "idempotency_key": "issue-62-branch-update",
+        }
         self.assertEqual(self.evaluate("branch.update", {
-            "branch": "feat/issue-62-add-policy-check", "force_push": True,
+            **update_context, "branch": "main",
+        })["reason"], "topic_branch_must_reference_a_valid_issue")
+        self.assertEqual(self.evaluate("branch.update", {
+            **update_context, "force_push": True,
         })["reason"], "default_branch_or_force_push_is_forbidden")
         self.assertEqual(self.evaluate("branch.create", {
             **good, "changes_this_cycle": 3,
@@ -126,8 +137,11 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
     def test_pull_request_must_be_same_repository_and_target_default_branch(self):
         good = {
             "head_branch": "feat/issue-62-add-policy-check",
-            "base_branch": "main",
-            "head_repo_id": 101,
+            "base_branch": "main", "head_repo_id": 101, "issue_number": 62,
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-62-pr-create", "input_evidence_ids": ["ev-1"],
+            "source_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": ["docs/plan.md"], "diff_lines": 20,
         }
         self.assertTrue(self.evaluate("pull_request.create", good)["allowed"])
         wrong_base = {**good, "base_branch": "release"}
@@ -151,7 +165,9 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         base = {
             "base_branch": "main",
             "head_branch": "feat/issue-62-add-policy-check",
-            "head_repo_id": 101,
+            "head_repo_id": 101, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-62-pr-merge", "input_evidence_ids": ["ev-1"],
             "required_checks_state": "success",
             "protection_verified": True,
             "review_threads_resolved": True,
@@ -180,7 +196,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             result={"status": "completed"},
             stop_or_rollback_status="none",
         )
-        self.assertEqual(record["policy_version"], "1.0")
+        self.assertEqual(record["policy_version"], "1.1")
         self.assertEqual(record["input_evidence_ids"], ["ev-2", "ev-1"])
         self.assertEqual(record["repository_id"], 101)
         with self.assertRaises(PolicyError):
