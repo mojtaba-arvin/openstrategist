@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/pra-run-v1.schema.json",
+  "title": "OpenStrategist Project Reality Assessment Run v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "protocol",
+    "protocol_version",
+    "generated_at",
+    "inputs",
+    "assessments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^pra:sha256:[a-f0-9]{64}$"
+    },
+    "protocol": {
+      "const": "project-reality-assessment"
+    },
+    "protocol_version": {
+      "const": "1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_digest",
+        "ledger_digest",
+        "portfolio_manifest_digest",
+        "assessment_window"
+      ],
+      "properties": {
+        "registry_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ledger_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "portfolio_manifest_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "assessment_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "assessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject",
+          "context",
+          "source_scope",
+          "dimensions",
+          "overall_limitations"
+        ],
+        "properties": {
+          "subject": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "subject_id",
+              "project_id",
+              "source_resource_id"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "strategic_project",
+                  "source_candidate"
+                ]
+              },
+              "subject_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "project_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_resource_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project_status",
+              "objectives",
+              "context_snapshot_ids",
+              "objective_gap"
+            ],
+            "properties": {
+              "project_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "objectives": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "objective_id",
+                    "statement",
+                    "target"
+                  ],
+                  "properties": {
+                    "objective_id": {
+                      "type": "string"
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "context_snapshot_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "objective_gap": {
+                "type": "boolean"
+              }
+            }
+          },
+          "source_scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project_specific_source_ids",
+              "shared_source_ids",
+              "disputed_source_ids",
+              "unattributed_source_ids"
+            ],
+            "properties": {
+              "project_specific_source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "shared_source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "disputed_source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "unattributed_source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "dimensions": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dimension",
+                "question",
+                "claim",
+                "support_label",
+                "evidence_ids",
+                "supporting_evidence_ids",
+                "contradicting_evidence_ids",
+                "time_window",
+                "coverage_states",
+                "attribution_state",
+                "freshness_state",
+                "limitations",
+                "confidence_rationale",
+                "model_inferred_evidence_ids"
+              ],
+              "properties": {
+                "dimension": {
+                  "enum": [
+                    "value",
+                    "product",
+                    "engineering",
+                    "operational",
+                    "sustainability"
+                  ]
+                },
+                "question": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "support_label": {
+                  "enum": [
+                    "evidence_backed",
+                    "partially_evidenced",
+                    "external_assumption",
+                    "unknown",
+                    "contradicted"
+                  ]
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "supporting_evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "contradicting_evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "time_window": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "properties": {
+                    "start": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "end": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  }
+                },
+                "coverage_states": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "complete_for_declared_scope",
+                      "partial",
+                      "not_collected",
+                      "unavailable",
+                      "not_applicable",
+                      "unknown"
+                    ]
+                  }
+                },
+                "attribution_state": {
+                  "enum": [
+                    "project_specific",
+                    "shared",
+                    "unattributed",
+                    "disputed",
+                    "unknown"
+                  ]
+                },
+                "freshness_state": {
+                  "enum": [
+                    "current",
+                    "stale",
+                    "unknown",
+                    "not_assessed"
+                  ]
+                },
+                "limitations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "confidence_rationale": {
+                  "type": "string"
+                },
+                "model_inferred_evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "overall_limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
