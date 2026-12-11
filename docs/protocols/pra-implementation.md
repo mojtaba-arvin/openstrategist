@@ -1,0 +1,26 @@
+# Executable Project Reality Assessment
+
+The deterministic PRA runner is `scripts/pra.py`; its output contract is `schemas/pra-run-v1.schema.json`.
+
+## Execution
+
+```sh
+python3 -m scripts.pra --registry data/projects/registry.json --ledger data/evidence-ledger/ledger.json --portfolio-manifest data/portfolio/manifest.json --generated-at 2026-12-11T15:00:00Z --output /tmp/pra-run.json
+python3 -m unittest tests.test_pra -v
+```
+
+The runner emits five independent dimension records for every active/provisional/paused declared Strategic Project. It also emits source-candidate assessments for eligible resources that do not have a project-specific association. A source-candidate assessment is explicitly not a Strategic Project.
+
+## Evidence eligibility
+
+- Project assessments consume only evidence with a current project-specific association to that project.
+- Shared, disputed, unattributed, and unknown evidence is not promoted into project-specific findings.
+- Source-candidate assessments may describe source-level observations but cannot claim project value or project outcomes.
+- Value findings require external-observed or human-reported evidence with an explicitly relevant observation type; GitHub activity alone is insufficient.
+- Every dimension records evidence IDs, coverage, attribution, freshness, time window, limitations, and a confidence rationale.
+- Freshness remains `not_assessed` until a dimension-specific threshold policy is declared.
+- Missing objectives and targets remain missing. The runner never creates an aggregate health score.
+
+## Current pilot boundary
+
+The current registry contains 27 verified public source resources and no declared Strategic Projects or associations. The current evidence ledger is empty. Therefore the initial PRA run is expected to emit 27 source-candidate assessments with all five dimensions marked unknown. This is a valid evidence-gap result, not a negative project-health verdict.
