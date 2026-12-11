@@ -1,0 +1,552 @@
+{
+  "schema_version": "1.0",
+  "registry_id": "openstrategist-project-registry",
+  "owner": {
+    "github_user_id": 6056661,
+    "login": "mojtaba-arvin"
+  },
+  "projects": [],
+  "source_resources": [
+    {
+      "source_resource_id": "github:repository:340950715",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "340950715",
+      "locator": "mojtaba-arvin/video-service",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "develop",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:347276413",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "347276413",
+      "locator": "mojtaba-arvin/rabbitmq",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:347305683",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "347305683",
+      "locator": "mojtaba-arvin/minio",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:347334669",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "347334669",
+      "locator": "mojtaba-arvin/redis",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:401090791",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "401090791",
+      "locator": "mojtaba-arvin/m3u8",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "master",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:936558439",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "936558439",
+      "locator": "mojtaba-arvin/django-api-versioning",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:977586249",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "977586249",
+      "locator": "mojtaba-arvin/nestjs-cqrs-crud-api",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:989410278",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "989410278",
+      "locator": "mojtaba-arvin/django-react-iou-bnpl",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1453802933",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1453802933",
+      "locator": "mojtaba-arvin/django-rest-framework",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1459775151",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1459775151",
+      "locator": "mojtaba-arvin/agent-native",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "research/reboot-core",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1461659929",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1461659929",
+      "locator": "mojtaba-arvin/android-sim-call-recorder",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1462722944",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1462722944",
+      "locator": "mojtaba-arvin/ios-sim-call-recorder",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1463542177",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1463542177",
+      "locator": "mojtaba-arvin/voxpipe",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1463819374",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1463819374",
+      "locator": "mojtaba-arvin/ai-service-marketplace",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1465399843",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1465399843",
+      "locator": "mojtaba-arvin/gh-fleet",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1466261132",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1466261132",
+      "locator": "mojtaba-arvin/open-ielts-strategy",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1467434739",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1467434739",
+      "locator": "mojtaba-arvin/demand-forecast-kit",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1467436189",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1467436189",
+      "locator": "mojtaba-arvin/data-to-decision-copilot",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1467436971",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1467436971",
+      "locator": "mojtaba-arvin/resilient-delivery",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1468247139",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1468247139",
+      "locator": "mojtaba-arvin/health-monitoring-helmet",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1477360575",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1477360575",
+      "locator": "mojtaba-arvin/prefetchguard",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1478773767",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1478773767",
+      "locator": "mojtaba-arvin/ghif",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1482064690",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1482064690",
+      "locator": "mojtaba-arvin/fastfeed",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1482236899",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1482236899",
+      "locator": "mojtaba-arvin/remote-vault-contract",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1484734686",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1484734686",
+      "locator": "mojtaba-arvin/openstrategist",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1485549376",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1485549376",
+      "locator": "mojtaba-arvin/github-agent-gateway",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1486049318",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1486049318",
+      "locator": "mojtaba-arvin/github-repository-bootstrap",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-10T12:08:19.352456Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-48542414414-1",
+        "observed_at": "2026-12-10T12:08:19.352456Z"
+      }
+    }
+  ],
+  "associations": []
+}
