@@ -8,8 +8,12 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.evidence_ledger import build_ledger, digest
-from scripts.project_registry import validate_registry
+try:
+    from scripts.evidence_ledger import build_ledger, digest
+    from scripts.project_registry import validate_registry
+except ModuleNotFoundError:
+    from evidence_ledger import build_ledger, digest
+    from project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 SBD_SCHEMA = ROOT / "schemas" / "sbd-run-v1.schema.json"
@@ -290,7 +294,7 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         limitations.append("The evidence ledger is empty; absence of evidence is not evidence of a bottleneck.")
     if not candidates:
         limitations.append("No bottleneck hypothesis was generated; repository activity and missing data are not treated as causes.")
-    return {
+    report = {
         "schema_version": "1.0", "run_id": run_id, "protocol": "strategic-bottleneck-detection",
         "protocol_version": "1.0", "generated_at": pra_run["generated_at"], "inputs": inputs,
         "candidates": candidates, "rejected_signals": rejected, "model_inference_hints": model_hints,
@@ -298,6 +302,8 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "human_boundary": "Hypotheses are not decisions or execution permission. Falsification tests and any intervention require a separate accountable human decision and authorization.",
         "limitations": limitations,
     }
+    _validate(report, SBD_SCHEMA, "SBD run")
+    return report
 
 
 def main() -> int:
