@@ -46,11 +46,15 @@ class PRATests(unittest.TestCase):
         report = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
         Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
         self.assertEqual(len(report["assessments"]), 27)
-        self.assertTrue(all(item["subject"]["type"] == "source_candidate" for item in report["assessments"]))
+        project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]
+        candidate_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "source_candidate"]
+        self.assertEqual(len(project_assessments), 1)
+        self.assertEqual(len(candidate_assessments), 26)
         for assessment in report["assessments"]:
             self.assertEqual(len(assessment["dimensions"]), 5)
             self.assertEqual({item["support_label"] for item in assessment["dimensions"]}, {"unknown"})
             self.assertTrue(all(item["evidence_ids"] == [] for item in assessment["dimensions"]))
+        self.assertTrue(project_assessments[0]["context"]["objective_gap"])
         self.assertFalse(any("health_score" in item for item in report["assessments"]))
 
     def test_declared_project_uses_only_project_specific_evidence_and_keeps_objective_gap(self):
