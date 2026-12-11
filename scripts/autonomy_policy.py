@@ -86,6 +86,8 @@ def validate_policy(policy: Any) -> None:
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
         raise PolicyError("operations.require_evidence must be an array")
+    if set(operations["allowed"]) & set(operations["denied"]):
+        raise PolicyError("an operation cannot be both allowed and denied")
     if set(operations["allowed"]) & HARD_DENY:
         raise PolicyError("policy attempts to enable an unconditionally denied operation")
     if not isinstance(limits, dict):
@@ -101,6 +103,8 @@ def validate_policy(policy: Any) -> None:
             raise PolicyError(f"limits.{key} must be a non-negative number")
     if limits["max_actions_per_cycle"] < 1 or limits["max_concurrent_repositories"] < 1 or limits["max_api_requests_per_hour"] < 1:
         raise PolicyError("action, concurrency, and API limits must be positive")
+    if limits["max_diff_files"] < 1 or limits["max_diff_lines"] < 1:
+        raise PolicyError("diff file and line limits must be positive")
     if not isinstance(merge, dict):
         raise PolicyError("merge policy must be an object")
     if merge.get("allow_admin_merge") is not False:
