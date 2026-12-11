@@ -89,6 +89,18 @@ class NBATests(unittest.TestCase):
         self.assertIsNone(proposal["baseline"]["value"])
         self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
 
+    def test_multiple_objectives_require_decision_specific_selection(self):
+        registry = registry_with_objective()
+        registry["projects"][0]["objectives"].append({
+            "objective_id": "objective-security", "statement": "Maintain security posture.",
+            "target": None, "measurement_method": None, "status": "active",
+        })
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        self.assertEqual(proposal["comparison_result"], "objective_clarification_required")
+        self.assertIsNone(proposal["context"]["objective_id"])
+        self.assertEqual(proposal["recommended_option_id"], "clarify-project-objective")
+
     def test_declared_objective_without_bottleneck_recommends_evidence_gathering(self):
         registry = registry_with_objective()
         pra, sbd = proposal_inputs(registry, LEDGER)
