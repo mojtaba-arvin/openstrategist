@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/project-registry-v1.schema.json",
+  "title": "OpenStrategist Project and Source Registry v1",
+  "description": "Explicit project context, immutable source resources, and versioned project-source attribution. Missing objectives and ambiguous attribution remain explicit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "registry_id",
+    "owner",
+    "projects",
+    "source_resources",
+    "associations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "registry_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "github_user_id",
+        "login"
+      ],
+      "properties": {
+        "github_user_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "login": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "name",
+          "status",
+          "objectives",
+          "context_snapshots"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._:-]{2,127}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "provisional",
+              "active",
+              "paused",
+              "completed",
+              "archived"
+            ]
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "objective_id",
+                "statement",
+                "status"
+              ],
+              "properties": {
+                "objective_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "statement": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "measurement_method": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "proposed",
+                    "active",
+                    "achieved",
+                    "superseded",
+                    "withdrawn"
+                  ]
+                },
+                "effective_from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "effective_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "context_snapshots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "snapshot_id",
+                "captured_at",
+                "purpose",
+                "problem_statement",
+                "constraints",
+                "lifecycle_stage",
+                "provenance"
+              ],
+              "properties": {
+                "snapshot_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "captured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "purpose": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "problem_statement": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "lifecycle_stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "reference"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "human_declared",
+                        "source_declared",
+                        "approved_configuration"
+                      ]
+                    },
+                    "reference": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "source_resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_resource_id",
+          "provider",
+          "resource_type",
+          "immutable_id",
+          "locator",
+          "owner",
+          "visibility",
+          "default_branch",
+          "lifecycle_state",
+          "discovered_at",
+          "provenance"
+        ],
+        "properties": {
+          "source_resource_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*:[1-9][0-9]*$"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resource_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "immutable_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider_id",
+              "login"
+            ],
+            "properties": {
+              "provider_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "login": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "visibility": {
+            "enum": [
+              "public",
+              "private",
+              "internal",
+              "unknown"
+            ]
+          },
+          "default_branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lifecycle_state": {
+            "enum": [
+              "active",
+              "archived",
+              "disabled",
+              "transferred",
+              "not_observed",
+              "provisional",
+              "unknown"
+            ]
+          },
+          "discovered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "method",
+              "observation_id",
+              "observed_at"
+            ],
+            "properties": {
+              "method": {
+                "enum": [
+                  "gateway_app_installation",
+                  "explicit_import",
+                  "human_declared"
+                ]
+              },
+              "observation_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    "associations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "association_id",
+          "version",
+          "project_id",
+          "source_resource_id",
+          "attribution_scope",
+          "state",
+          "effective_from",
+          "effective_to",
+          "rationale",
+          "provenance"
+        ],
+        "properties": {
+          "association_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_resource_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attribution_scope": {
+            "enum": [
+              "project_specific",
+              "shared",
+              "disputed"
+            ]
+          },
+          "state": {
+            "enum": [
+              "active",
+              "superseded",
+              "revoked"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "reference",
+              "recorded_at"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "explicit_config",
+                  "human_declared",
+                  "verified_mapping"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recorded_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
