@@ -273,6 +273,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "decision_owner": None,
         "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
         "decision_record": None, "execution_authorization": None,
+        "measurement_contracts": objective.get("measurement_contracts", []) if objective else [],
     }
     _validate(report, PROPOSAL_SCHEMA, "Decision Proposal")
     return report
