@@ -21,6 +21,7 @@ def fixture_registry():
         {"project_id": "project-beta", "name": "Beta", "status": "provisional", "objectives": [], "context_snapshots": []},
         {"project_id": "project-empty", "name": "No sources yet", "status": "provisional", "objectives": [], "context_snapshots": []},
     ]
+    value["associations"] = []
     value["source_resources"] = value["source_resources"][:3]
     for i, resource in enumerate(value["source_resources"]):
         resource["source_resource_id"] = f"github:repository:{100+i}"
