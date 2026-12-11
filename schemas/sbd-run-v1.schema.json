@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/sbd-run-v1.schema.json",
+  "title": "OpenStrategist Strategic Bottleneck Detection Run v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "protocol",
+    "protocol_version",
+    "generated_at",
+    "inputs",
+    "candidates",
+    "rejected_signals",
+    "model_inference_hints",
+    "comparison",
+    "next_evidence_requests",
+    "human_boundary",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^sbd:sha256:[a-f0-9]{64}$"
+    },
+    "protocol": {
+      "const": "strategic-bottleneck-detection"
+    },
+    "protocol_version": {
+      "const": "1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "pra_run_id",
+        "registry_digest",
+        "ledger_digest",
+        "assessment_window"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "pra_run_id": {
+          "type": "string"
+        },
+        "registry_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ledger_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "assessment_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "end": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hypothesis_id",
+          "status",
+          "project_id",
+          "objective_id",
+          "dimension",
+          "cross_dimension_links",
+          "observed_symptom",
+          "proposed_bottleneck",
+          "causal_mechanism",
+          "causal_map",
+          "supporting_evidence",
+          "contradicting_evidence",
+          "assumptions_unknowns",
+          "alternatives",
+          "predicted_implication",
+          "falsification_test",
+          "severity",
+          "leverage",
+          "reversibility",
+          "uncertainty",
+          "decision_implication",
+          "target_window"
+        ],
+        "properties": {
+          "hypothesis_id": {
+            "type": "string",
+            "pattern": "^sbd-hypothesis:sha256:[a-f0-9]{64}$"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "evidence_screened",
+              "test_planned",
+              "under_test",
+              "supported_provisional",
+              "weakened",
+              "rejected",
+              "inconclusive",
+              "superseded"
+            ]
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "objective_id": {
+            "type": "string"
+          },
+          "dimension": {
+            "enum": [
+              "value",
+              "product",
+              "engineering",
+              "operational",
+              "sustainability"
+            ]
+          },
+          "cross_dimension_links": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "value",
+                "product",
+                "engineering",
+                "operational",
+                "sustainability"
+              ]
+            }
+          },
+          "observed_symptom": {
+            "type": "string",
+            "minLength": 1
+          },
+          "proposed_bottleneck": {
+            "type": "string",
+            "minLength": 1
+          },
+          "causal_mechanism": {
+            "type": "string",
+            "minLength": 1
+          },
+          "causal_map": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to",
+                "edge_type",
+                "evidence_ids"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "edge_type": {
+                  "enum": [
+                    "observed",
+                    "externally_supported",
+                    "hypothesized"
+                  ]
+                },
+                "evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "supporting_evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evidence_id",
+                "claim_supported",
+                "evidence_class",
+                "source_resource_id",
+                "coverage_state",
+                "attribution_state",
+                "freshness_state"
+              ],
+              "properties": {
+                "evidence_id": {
+                  "type": "string"
+                },
+                "claim_supported": {
+                  "type": "string"
+                },
+                "evidence_class": {
+                  "type": "string"
+                },
+                "source_resource_id": {
+                  "type": "string"
+                },
+                "coverage_state": {
+                  "type": "string"
+                },
+                "attribution_state": {
+                  "const": "project_specific"
+                },
+                "freshness_state": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "contradicting_evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "evidence_id",
+                "claim_challenged",
+                "evidence_class",
+                "source_resource_id",
+                "coverage_state",
+                "attribution_state",
+                "freshness_state"
+              ],
+              "properties": {
+                "evidence_id": {
+                  "type": "string"
+                },
+                "claim_challenged": {
+                  "type": "string"
+                },
+                "evidence_class": {
+                  "type": "string"
+                },
+                "source_resource_id": {
+                  "type": "string"
+                },
+                "coverage_state": {
+                  "type": "string"
+                },
+                "attribution_state": {
+                  "const": "project_specific"
+                },
+                "freshness_state": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "assumptions_unknowns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "explanation",
+                "distinguishing_evidence"
+              ],
+              "properties": {
+                "explanation": {
+                  "type": "string"
+                },
+                "distinguishing_evidence": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "predicted_implication": {
+            "type": "string"
+          },
+          "falsification_test": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "measure",
+              "cohort",
+              "baseline",
+              "evaluation_horizon",
+              "weakens_if",
+              "strengthens_if",
+              "owner",
+              "authorization_required"
+            ],
+            "properties": {
+              "measure": {
+                "type": "string"
+              },
+              "cohort": {
+                "type": "string"
+              },
+              "baseline": {
+                "type": "string"
+              },
+              "evaluation_horizon": {
+                "type": "string"
+              },
+              "weakens_if": {
+                "type": "string"
+              },
+              "strengthens_if": {
+                "type": "string"
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "authorization_required": {
+                "type": "boolean"
+              }
+            }
+          },
+          "severity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "rationale"
+            ],
+            "properties": {
+              "level": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              }
+            }
+          },
+          "leverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "rationale"
+            ],
+            "properties": {
+              "level": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              }
+            }
+          },
+          "reversibility": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "rationale"
+            ],
+            "properties": {
+              "level": {
+                "enum": [
+                  "easy_to_reverse",
+                  "costly_to_reverse",
+                  "hard_to_reverse",
+                  "unknown"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              }
+            }
+          },
+          "uncertainty": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "rationale"
+            ],
+            "properties": {
+              "level": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              }
+            }
+          },
+          "decision_implication": {
+            "type": "string"
+          },
+          "target_window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "end": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rejected_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "reason"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "model_inference_hints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "reason"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "dominance_edges",
+        "rationale"
+      ],
+      "properties": {
+        "result": {
+          "enum": [
+            "no_defensible_hypothesis",
+            "single_candidate_not_ranked",
+            "partial_order",
+            "insufficient_evidence_to_rank"
+          ]
+        },
+        "dominance_edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "preferred_hypothesis_id",
+              "compared_hypothesis_id",
+              "rationale"
+            ],
+            "properties": {
+              "preferred_hypothesis_id": {
+                "type": "string"
+              },
+              "compared_hypothesis_id": {
+                "type": "string"
+              },
+              "rationale": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "next_evidence_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request_id",
+          "reason",
+          "minimal_observation",
+          "priority"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "minimal_observation": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          }
+        }
+      }
+    },
+    "human_boundary": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
