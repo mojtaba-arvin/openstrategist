@@ -94,9 +94,20 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         for hypothesis in hypotheses
         for reference in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
     })
-    objective = objectives[0] if len(objectives) == 1 else None
+    hypothesis_objectives = {item["objective_id"] for item in hypotheses}
+    if len(objectives) == 1:
+        objective = objectives[0]
+    elif len(hypothesis_objectives) == 1:
+        objective = next((item for item in objectives if item["objective_id"] in hypothesis_objectives), None)
+    else:
+        objective = None
     objective_id = objective["objective_id"] if objective else None
     objective_statement = objective["statement"] if objective else None
+    project_constraints = sorted({
+        constraint
+        for snapshot in project["context_snapshots"]
+        for constraint in snapshot["constraints"]
+    })
     assessment_window = pra_run["inputs"]["assessment_window"]
 
     options = []
@@ -110,11 +121,11 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "horizon": "Unknown; must be declared before any experiment.",
     }
 
-    if not objectives:
+    if not objectives or objective is None:
         option = _option(
             "clarify-project-objective", "clarify_objective", "Clarify project objective and measurement",
-            "The project has no declared objective or target, so intervention selection would be speculative.",
-            expected_mechanism="A human-declared objective, target, cohort, and measurement method establish a decision-relevant success criterion.",
+            "The project has no single objective selected for this decision; intervention selection would be speculative.",
+            expected_mechanism="The accountable owner selects or declares the objective, target, cohort, and measurement method relevant to this decision.",
             expected_outcome="A versioned project objective record with target, measurement method, population, and review horizon.",
             leading_indicators=["Objective and measurement method are explicitly recorded and approved by the accountable owner."],
             lagging_indicators=["Not defined until the owner declares an objective and target."],
@@ -128,7 +139,10 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         lagging = option["lagging_indicators"]
         expected_mechanism = option["expected_mechanism"]
         comparison_result = "objective_clarification_required"
-        problem_statement = "No project objective or measurable target is declared; no bottleneck or intervention recommendation is justified."
+        problem_statement = (
+            "No project objective or measurable target is declared; no bottleneck or intervention recommendation is justified."
+            if not objectives else "Multiple project objectives exist but none is selected for this decision; no intervention recommendation is justified."
+        )
     elif not hypotheses:
         requests = sbd_run["next_evidence_requests"]
         request_text = " ".join(item["minimal_observation"] for item in requests) or "Collect project-specific evidence linked to the declared objective."
@@ -230,7 +244,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "proposal_status": "proposed",
         "context": {
             "objective_id": objective_id, "objective_statement": objective_statement,
-            "assessment_window": assessment_window, "constraints": [],
+            "assessment_window": assessment_window, "constraints": project_constraints,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
         "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids},
