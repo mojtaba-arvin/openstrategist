@@ -239,7 +239,8 @@
                 "attribution_state",
                 "freshness_state",
                 "limitations",
-                "confidence_rationale"
+                "confidence_rationale",
+                "model_inferred_evidence_ids"
               ],
               "properties": {
                 "dimension": {
@@ -353,6 +354,13 @@
                 },
                 "confidence_rationale": {
                   "type": "string"
+                },
+                "model_inferred_evidence_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
