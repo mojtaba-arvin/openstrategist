@@ -100,7 +100,9 @@ def _indicator_result(contract: dict[str, Any], records: dict[str, dict[str, Any
         classification, reason = "not_attributable", "Baseline evidence does not match the predeclared measurement contract."
     elif base["payload"].get("unit") != contract["unit"] or base["payload"].get("cohort") != contract["cohort"]:
         classification, reason = "not_attributable", "Baseline unit or cohort differs from the predeclared contract."
-    elif base["payload"].get("sample_size", 0) < contract["minimum_sample_size"]:
+    elif not isinstance(base["payload"].get("sample_size"), int) or isinstance(base["payload"].get("sample_size"), bool):
+        classification, reason = "inconclusive", "Baseline sample size is missing or invalid."
+    elif base["payload"]["sample_size"] < contract["minimum_sample_size"]:
         classification, reason = "inconclusive", "Baseline sample is below the predeclared minimum."
     elif post is None:
         classification, reason = "inconclusive", "No unique post-action measurement was observed; CI success is not a project outcome."
