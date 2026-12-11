@@ -135,7 +135,9 @@ def build_execution_plan(
     })
     plan = {
         "schema_version": "1.0", "execution_id": execution_id,
-        "proposal_id": context.get("proposal_id", ""), "policy_id": policy.get("policy_id", ""),
+        "proposal_id": context.get("proposal_id", ""), "project_id": context.get("project_id", ""),
+        "measurement_contracts": context.get("measurement_contracts", []),
+        "policy_id": policy.get("policy_id", ""),
         "policy_version": policy.get("schema_version", ""),
         "actor": {"id": actor.get("id"), "login": actor.get("login", "")},
         "repository": repo_record, "action": action, "idempotency_key": idempotency_key,
@@ -172,7 +174,8 @@ def build_execution_record(
         raise ExecutionPlanError("a denied plan cannot be recorded as executed")
     record = {
         "schema_version": "1.0", "execution_id": plan["execution_id"],
-        "proposal_id": plan["proposal_id"], "policy_id": plan["policy_id"],
+        "proposal_id": plan["proposal_id"], "project_id": plan["project_id"],
+        "measurement_contracts": plan["measurement_contracts"], "policy_id": plan["policy_id"],
         "policy_version": plan["policy_version"], "actor": plan["actor"],
         "repository_id": plan["repository"]["id"], "action": plan["action"],
         "request_id": plan["audit"].get("request_id"),
