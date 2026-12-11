@@ -16,7 +16,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 - A source with no active association is unattributed.
 - Association changes append a new version; prior records are retained as superseded or revoked.
 - Project objectives and context are only populated from explicit human declarations, source-declared records, or approved configuration. Missing values remain missing.
-- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection.
+- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection.
 
 ## Deterministic projection
 
