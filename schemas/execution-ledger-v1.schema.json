@@ -20,7 +20,7 @@
     "records": {
       "type": "array",
       "items": {
-        "$ref": "execution-record-v1.schema.json"
+        "type": "object"
       }
     },
     "ledger_digest": {
