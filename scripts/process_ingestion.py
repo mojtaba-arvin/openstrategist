@@ -2,6 +2,7 @@
 """Validate accepted ingestion inputs and build a deterministic inventory projection."""
 from __future__ import annotations
 import argparse, hashlib, json, sys
+from datetime import datetime
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,10 @@ try:
     from scripts.evidence_ledger import build_ledger
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger
+try:
+    from scripts.pra import run_pra
+except ModuleNotFoundError:
+    from pra import run_pra
 try:
     from scripts.audit_evidence_bundle import audit_bundle
 except ModuleNotFoundError:
@@ -102,6 +107,29 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
     existing_ledger_path = ROOT / "data" / "evidence-ledger" / "ledger.json"
     existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
+    portfolio_manifest = load_json(ROOT / "data" / "portfolio" / "manifest.json")
+    assessment_timestamps = [
+        item["created_at"] for item in evidence_ledger["bundles"]
+    ] + [
+        item["recorded_at"] for item in evidence_ledger["records"]
+    ]
+    observation_dir = ROOT / "data" / "portfolio" / "observations"
+    for observation_path in collect_json(observation_dir):
+        observation = load_json(observation_path)
+        if isinstance(observation.get("observed_at"), str):
+            assessment_timestamps.append(observation["observed_at"])
+    if not assessment_timestamps:
+        assessment_timestamps = [
+            item["last_changed_at"] for item in portfolio_manifest.get("repositories", [])
+            if isinstance(item.get("last_changed_at"), str)
+        ]
+    if not assessment_timestamps:
+        raise ValueError("PRA requires a timestamped evidence, inventory, or portfolio observation")
+    generated_at = max(
+        assessment_timestamps,
+        key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")),
+    )
+    pra_run = run_pra(project_registry, evidence_ledger, portfolio_manifest, generated_at=generated_at)
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -119,8 +147,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
             "candidate_by_lifecycle_state": dict(sorted(lifecycle_counts.items())),
             "ledger_bundle_count": evidence_ledger["summary"]["bundle_count"],
             "ledger_record_count": evidence_ledger["summary"]["record_count"],
+            "pra_assessment_count": len(pra_run["assessments"]),
+            "pra_run_id": pra_run["run_id"],
         },
         "evidence_ledger": evidence_ledger,
+        "pra_run": pra_run,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
