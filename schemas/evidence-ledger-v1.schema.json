@@ -37,7 +37,8 @@
           "project_id",
           "created_at",
           "bundle_digest",
-          "evidence_ids"
+          "evidence_ids",
+          "coverage"
         ],
         "properties": {
           "bundle_id": {
@@ -62,6 +63,43 @@
             "items": {
               "type": "string",
               "minLength": 1
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source_ref",
+                "scope",
+                "status",
+                "reason"
+              ],
+              "properties": {
+                "source_ref": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "complete_for_declared_scope",
+                    "partial",
+                    "not_collected",
+                    "unavailable",
+                    "not_applicable",
+                    "unknown"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
             }
           }
         }
