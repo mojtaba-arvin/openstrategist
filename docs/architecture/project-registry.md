@@ -6,7 +6,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 
 ## Registry contract
 
-`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `data/projects/registry.json` is the current self-owned public pilot registry. It records discovered resources from the verified portfolio manifest without inventing project names, objectives, or repository-to-project relationships.
+`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `data/projects/registry.json` is the current self-owned public pilot registry. It contains the provisional `project-openstrategist-demo` record and its explicit project-specific association to the OpenStrategist repository. The project identity is supported by the prior accepted pilot decision record, the Gateway-dispatched collection request, and the declared project purpose in `docs/strategy/strategic-brief.md`. The project has no declared objectives or targets, so those remain empty. The other 26 public source resources remain unattributed.
 
 ## Attribution rules
 
@@ -16,7 +16,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 - A source with no active association is unattributed.
 - Association changes append a new version; prior records are retained as superseded or revoked.
 - Project objectives and context are only populated from explicit human declarations, source-declared records, or approved configuration. Missing values remain missing.
-- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically.
+- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection.
 
 ## Deterministic projection
 
