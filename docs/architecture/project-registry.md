@@ -6,7 +6,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 
 ## Registry contract
 
-`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `data/projects/registry.json` is the current self-owned public pilot registry. It contains the provisional `project-openstrategist-demo` record and its explicit project-specific association to the OpenStrategist repository. The project identity is supported by the prior accepted pilot decision record, the Gateway-dispatched collection request, and the declared project purpose in `docs/strategy/strategic-brief.md`. The project has no declared objectives or targets, so those remain empty. The other 26 public source resources remain unattributed.
+`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `schemas/collector-map-v1.schema.json` defines the bounded collector input, including owner identity and either repository locators or immutable repository IDs. `data/projects/registry.json` is the current self-owned public pilot registry. It contains the provisional `project-openstrategist-demo` record and its explicit project-specific association to the OpenStrategist repository. The project identity is supported by the prior accepted pilot decision record, the Gateway-dispatched collection request, and the declared project purpose in `docs/strategy/strategic-brief.md`. The project has no declared objectives or targets, so those remain empty. The other 26 public source resources remain unattributed.
 
 ## Attribution rules
 
