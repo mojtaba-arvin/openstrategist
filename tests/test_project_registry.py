@@ -44,7 +44,11 @@ class ProjectRegistryTests(unittest.TestCase):
 
     def test_measurement_contract_requires_project_specific_source_and_baseline_evidence(self):
         registry = fixture_registry()
-        source_id = registry["associations"][0]["source_resource_id"]
+        source_id = registry["source_resources"][0]["source_resource_id"]
+        registry["associations"] = [association("a1", "project-alpha", source_id)]
+        registry["projects"][0]["objectives"] = [{
+            "objective_id": "objective-alpha", "statement": "Improve setup completion.", "status": "active",
+        }]
         registry["projects"][0]["objectives"][0]["measurement_contracts"] = [{
             "indicator_id": "setup-completion", "indicator_type": "leading",
             "metric": "successful setup completion rate", "unit": "percent",
