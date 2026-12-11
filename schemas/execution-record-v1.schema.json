@@ -28,7 +28,8 @@
     "disposition",
     "stop_or_rollback_status",
     "project_id",
-    "measurement_contracts"
+    "measurement_contracts",
+    "hypothesis_ids"
   ],
   "properties": {
     "schema_version": {
@@ -161,6 +162,13 @@
       "type": "array",
       "items": {
         "type": "object"
+      }
+    },
+    "hypothesis_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
       }
     }
   }
