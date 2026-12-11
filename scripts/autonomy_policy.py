@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 import re
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-POLICY_VERSION = "1.0"
+POLICY_VERSION = "1.1"
 BRANCH_RE = re.compile(
     r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/"
     r"issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -76,8 +77,15 @@ def validate_policy(policy: Any) -> None:
         raise PolicyError("unsupported repository selection mode")
     if not isinstance(scope.get("allowlist"), list) or not isinstance(scope.get("denylist"), list):
         raise PolicyError("scope allowlist and denylist must be arrays")
+    for field in ("allowed_paths", "denied_paths", "allowed_workflows"):
+        if not isinstance(scope.get(field), list):
+            raise PolicyError(f"scope.{field} must be an array")
+    if not scope["allowed_paths"] or not scope["denied_paths"]:
+        raise PolicyError("path allowlist and denylist must be non-empty")
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
+    if not isinstance(operations.get("require_evidence"), list):
+        raise PolicyError("operations.require_evidence must be an array")
     if set(operations["allowed"]) & HARD_DENY:
         raise PolicyError("policy attempts to enable an unconditionally denied operation")
     if not isinstance(limits, dict):
@@ -86,7 +94,8 @@ def validate_policy(policy: Any) -> None:
         "max_actions_per_cycle", "max_changes_per_cycle",
         "max_pull_requests_per_cycle", "max_pull_requests_per_repository",
         "max_concurrent_repositories", "max_api_requests_per_hour",
-        "max_model_cost_usd_per_cycle",
+        "max_model_cost_usd_per_cycle", "max_diff_files", "max_diff_lines",
+        "max_retry_attempts",
     ):
         if key not in limits or not isinstance(limits[key], (int, float)) or isinstance(limits[key], bool) or limits[key] < 0:
             raise PolicyError(f"limits.{key} must be a non-negative number")
@@ -188,6 +197,40 @@ def evaluate_action(
         if context.get("concurrent_repositories", 0) > limits["max_concurrent_repositories"]:
             return deny("concurrency_limit_reached")
 
+        if action in policy["operations"]["require_evidence"]:
+            evidence_ids = context.get("input_evidence_ids", [])
+            upstream_ids = context.get("upstream_run_ids", [])
+            if not isinstance(evidence_ids, list) or not isinstance(upstream_ids, list) or not (evidence_ids or upstream_ids):
+                return deny("required_evidence_missing")
+        mutating_actions = {"branch.create", "branch.update", "pull_request.create", "pull_request.merge", "workflow.dispatch"}
+        if action in mutating_actions:
+            if not isinstance(context.get("proposal_id"), str) or not context["proposal_id"]:
+                return deny("decision_proposal_missing")
+            if not isinstance(context.get("idempotency_key"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", context["idempotency_key"]):
+                return deny("idempotency_key_missing_or_invalid")
+            if context.get("retry_attempt", 0) > limits["max_retry_attempts"]:
+                return deny("retry_budget_exceeded")
+        if action in {"branch.update", "pull_request.create"}:
+            paths = context.get("changed_paths")
+            if not isinstance(paths, list) or not paths:
+                return deny("changed_paths_missing")
+            if len(paths) > limits["max_diff_files"] or context.get("diff_lines", 0) > limits["max_diff_lines"]:
+                return deny("diff_limit_exceeded")
+            for changed_path in paths:
+                if not isinstance(changed_path, str) or any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]):
+                    return deny("path_explicitly_denied")
+                if not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
+                    return deny("path_not_allowlisted")
+        if action == "workflow.dispatch":
+            workflow = context.get("workflow")
+            if workflow not in scope["allowed_workflows"] or context.get("gateway_registered") is not True:
+                return deny("workflow_not_allowlisted_or_gateway_not_verified")
+            if not isinstance(context.get("gateway_request_id"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", context["gateway_request_id"]):
+                return deny("gateway_request_id_missing_or_invalid")
+            inputs = context.get("workflow_inputs", {})
+            if not isinstance(inputs, dict) or any(not isinstance(key, str) or not isinstance(value, str) for key, value in inputs.items()):
+                return deny("workflow_inputs_must_be_string_values")
+
         default_branch = repository.get("default_branch")
         if action in {"branch.create", "branch.update"}:
             branch = context.get("branch")
@@ -203,11 +246,15 @@ def evaluate_action(
                 return deny("pull_request_head_must_be_a_valid_topic_branch")
             if context.get("base_branch") != default_branch or context.get("head_repo_id") != repo_id:
                 return deny("pull_request_must_target_default_branch_from_same_repository")
+            if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
+                return deny("pull_request_requires_exact_source_and_base_shas")
             if context.get("pull_requests_this_cycle", 0) >= limits["max_pull_requests_per_cycle"]:
                 return deny("cycle_pull_request_limit_reached")
             if context.get("pull_requests_for_repository", 0) >= limits["max_pull_requests_per_repository"]:
                 return deny("repository_pull_request_limit_reached")
         elif action == "pull_request.merge":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("head_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
+                return deny("merge_requires_exact_head_and_base_shas")
             if policy["merge"].get("enabled") is not True:
                 return deny("merge_not_enabled")
             if context.get("base_branch") != default_branch or context.get("head_repo_id") != repo_id:
