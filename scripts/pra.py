@@ -10,8 +10,12 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.evidence_ledger import build_ledger, canonical_json, digest
-from scripts.project_registry import validate_registry, resolve_source_attribution
+try:
+    from scripts.evidence_ledger import build_ledger, digest
+    from scripts.project_registry import validate_registry, resolve_source_attribution
+except ModuleNotFoundError:
+    from evidence_ledger import build_ledger, digest
+    from project_registry import validate_registry, resolve_source_attribution
 
 ROOT = Path(__file__).resolve().parents[1]
 PRA_SCHEMA = ROOT / "schemas" / "pra-run-v1.schema.json"
