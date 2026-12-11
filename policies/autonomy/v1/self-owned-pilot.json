@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.1",
+  "policy_id": "openstrategist-self-owned-public-pilot",
+  "status": "enabled",
+  "owner": {
+    "github_user_id": 6056661,
+    "login": "mojtaba-arvin"
+  },
+  "scope": {
+    "repository_selection": "owner_owned",
+    "allowlist": [],
+    "denylist": [],
+    "include_private": false,
+    "include_archived": false,
+    "require_verified_owner": true,
+    "allowed_paths": [
+      "docs/**",
+      "scripts/**",
+      "tests/**",
+      "schemas/**",
+      "examples/**",
+      "data/**",
+      "README.md",
+      "ROADMAP.md",
+      "AGENTS.md",
+      ".agents/skills/**"
+    ],
+    "denied_paths": [
+      ".github/workflows/**",
+      ".github/agent-*",
+      "policies/**",
+      "**/.env*",
+      "**/*.pem",
+      "**/*.key",
+      "**/secrets/**"
+    ],
+    "allowed_workflows": [
+      ".github/workflows/collect-github-evidence.yml",
+      ".github/workflows/openstrategist-evidence-processing.yml"
+    ]
+  },
+  "operations": {
+    "allowed": [
+      "repository.read",
+      "evidence.collect",
+      "assessment.run",
+      "decision.artifact.create",
+      "branch.create",
+      "branch.update",
+      "pull_request.create",
+      "pull_request.merge",
+      "workflow.dispatch"
+    ],
+    "denied": [
+      "repository.default_branch.write",
+      "repository.delete",
+      "branch.delete",
+      "git.force_push",
+      "governance.bypass",
+      "ci.weaken",
+      "secret.read",
+      "secret.write",
+      "release.publish",
+      "deployment.create",
+      "billing.*",
+      "external.write"
+    ],
+    "require_evidence": [
+      "branch.create",
+      "branch.update",
+      "pull_request.create",
+      "pull_request.merge"
+    ]
+  },
+  "limits": {
+    "max_actions_per_cycle": 30,
+    "max_changes_per_cycle": 3,
+    "max_pull_requests_per_cycle": 2,
+    "max_pull_requests_per_repository": 1,
+    "max_concurrent_repositories": 2,
+    "max_api_requests_per_hour": 120,
+    "max_model_cost_usd_per_cycle": 0,
+    "max_diff_files": 20,
+    "max_diff_lines": 500,
+    "max_retry_attempts": 2
+  },
+  "merge": {
+    "enabled": true,
+    "require_verified_protection": true,
+    "require_all_checks_success": true,
+    "require_resolved_review_threads": true,
+    "allow_admin_merge": false
+  },
+  "stop_conditions": [
+    "policy_invalid",
+    "ownership_unverified",
+    "scope_changed",
+    "evidence_stale",
+    "evidence_incomplete",
+    "budget_exceeded",
+    "rate_limit_exceeded",
+    "required_checks_failed",
+    "protection_unverified",
+    "repeated_failure",
+    "rollback_failed",
+    "unexpected_api_error",
+    "idempotency_conflict",
+    "diff_limit_exceeded",
+    "path_not_allowlisted",
+    "gateway_unavailable",
+    "duplicate_request",
+    "base_sha_changed"
+  ],
+  "audit": {
+    "required": true,
+    "record_policy_version": true,
+    "record_actor": true,
+    "record_repository_id": true,
+    "record_input_evidence_ids": true,
+    "record_action": true,
+    "record_timestamp": true,
+    "record_result": true,
+    "record_stop_or_rollback_status": true
+  }
+}
