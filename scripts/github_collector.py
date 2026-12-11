@@ -573,7 +573,8 @@ def main() -> int:
     else:
         bundles = [
             collect_project(
-                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method
+                client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method,
+                require_public=True,
             )
             for project in mapping_projects or []
         ]
