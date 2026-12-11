@@ -40,6 +40,9 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["candidate_count"], 1)
             self.assertEqual(first["summary"]["ledger_bundle_count"], 1)
             self.assertEqual(first["summary"]["ledger_record_count"], 1)
+            self.assertEqual(first["summary"]["pra_assessment_count"], 27)
+            self.assertEqual(len(first["pra_run"]["assessments"]), 27)
+            self.assertTrue(first["summary"]["pra_run_id"].startswith("pra:sha256:"))
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir)["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
@@ -64,6 +67,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["bundle_count"], 0)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["ledger_record_count"], 0)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["pra_assessment_count"], 27)
 
 if __name__ == "__main__":
     unittest.main()
