@@ -375,10 +375,7 @@ def collect_project(
                 raise ValueError("repository identity changed after installation discovery")
             expected_owner = project.get("owner")
             actual_owner = repo.get("owner") if isinstance(repo.get("owner"), dict) else {}
-            if expected_owner and (
-                actual_owner.get("id") != expected_owner["github_user_id"]
-                or actual_owner.get("login", "").casefold() != expected_owner["login"].casefold()
-            ):
+            if expected_owner and actual_owner.get("id") != expected_owner["github_user_id"]:
                 raise ValueError("repository owner does not match the explicitly configured project owner")
             if require_public and (repo.get("private") is not False or repo.get("visibility") != "public"):
                 raise ValueError("repository is no longer public; collection is denied")
