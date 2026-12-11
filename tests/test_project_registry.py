@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+from scripts.project_registry import ProjectRegistryError, build_projection, resolve_source_attribution, validate_registry
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA = json.loads((ROOT / "schemas/project-registry-v1.schema.json").read_text(encoding="utf-8"))
+REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+
+
+def fixture_registry():
+    value = copy.deepcopy(REGISTRY)
+    value["projects"] = [
+        {"project_id": "project-alpha", "name": "Alpha", "status": "active", "objectives": [], "context_snapshots": []},
+        {"project_id": "project-beta", "name": "Beta", "status": "provisional", "objectives": [], "context_snapshots": []},
+        {"project_id": "project-empty", "name": "No sources yet", "status": "provisional", "objectives": [], "context_snapshots": []},
+    ]
+    value["source_resources"] = value["source_resources"][:3]
+    for i, resource in enumerate(value["source_resources"]):
+        resource["source_resource_id"] = f"github:repository:{100+i}"
+        resource["immutable_id"] = str(100+i)
+        resource["locator"] = f"mojtaba-arvin/repo-{i}"
+    return value
+
+
+def association(association_id, project_id, source_id, scope="project_specific", version=1, state="active"):
+    return {
+        "association_id": association_id, "version": version, "project_id": project_id,
+        "source_resource_id": source_id, "attribution_scope": scope, "state": state,
+        "effective_from": "2026-12-11T00:00:00Z", "effective_to": None,
+        "rationale": "Explicitly declared mapping",
+        "provenance": {"kind": "explicit_config", "reference": "tests/fixture", "recorded_at": "2026-12-11T00:00:00Z"},
+    }
+
+
+class ProjectRegistryTests(unittest.TestCase):
+    def test_current_registry_is_schema_valid_and_does_not_invent_projects(self):
+        Draft202012Validator.check_schema(SCHEMA)
+        validate_registry(REGISTRY)
+        self.assertEqual(REGISTRY["projects"], [])
+        self.assertEqual(REGISTRY["associations"], [])
+        projection = build_projection(REGISTRY)
+        self.assertEqual(projection["summary"]["source_resource_count"], 27)
+        self.assertEqual(projection["summary"]["unattributed_source_count"], 27)
+
+    def test_one_project_can_have_multiple_repositories(self):
+        value = fixture_registry()
+        value["associations"] = [
+            association("a1", "project-alpha", "github:repository:100"),
+            association("a2", "project-alpha", "github:repository:101"),
+        ]
+        result = build_projection(value)
+        alpha = next(item for item in result["projects"] if item["project_id"] == "project-alpha")
+        self.assertEqual(alpha["project_specific_sources"], ["github:repository:100", "github:repository:101"])
+
+    def test_one_repository_can_be_shared_by_multiple_projects_without_project_specific_leakage(self):
+        value = fixture_registry()
+        value["associations"] = [
+            association("a1", "project-alpha", "github:repository:100", "shared"),
+            association("a2", "project-beta", "github:repository:100", "shared"),
+        ]
+        result = build_projection(value)
+        attribution = next(item for item in result["source_attribution"] if item["source_resource_id"] == "github:repository:100")
+        self.assertEqual(attribution["state"], "shared")
+        self.assertEqual(attribution["project_ids"], ["project-alpha", "project-beta"])
+        self.assertEqual(resolve_source_attribution(value, "github:repository:100")["state"], "shared")
+        for project in result["projects"]:
+            self.assertNotIn("github:repository:100", project["project_specific_sources"])
+
+    def test_ambiguous_and_disputed_sources_are_not_assigned_as_project_specific(self):
+        value = fixture_registry()
+        value["associations"] = [association("a1", "project-alpha", "github:repository:100", "disputed")]
+        result = build_projection(value)
+        self.assertEqual(result["source_attribution"][0]["state"], "disputed")
+        self.assertEqual(result["projects"][0]["disputed_sources"], ["github:repository:100"])
+
+    def test_unassociated_source_remains_unattributed_and_project_without_source_is_preserved(self):
+        value = fixture_registry()
+        result = build_projection(value)
+        self.assertEqual(result["summary"]["unattributed_source_count"], 3)
+        empty = next(item for item in result["projects"] if item["project_id"] == "project-empty")
+        self.assertEqual(empty["project_specific_sources"], [])
+
+    def test_multiple_project_links_require_explicit_shared_scope(self):
+        value = fixture_registry()
+        value["associations"] = [
+            association("a1", "project-alpha", "github:repository:100"),
+            association("a2", "project-beta", "github:repository:100"),
+        ]
+        with self.assertRaisesRegex(ProjectRegistryError, "multiple project associations"):
+            build_projection(value)
+
+    def test_duplicate_provider_ids_and_unknown_references_fail_closed(self):
+        value = fixture_registry()
+        value["source_resources"][1]["immutable_id"] = value["source_resources"][0]["immutable_id"]
+        with self.assertRaisesRegex(ProjectRegistryError, "duplicate provider immutable_id"):
+            validate_registry(value)
+        value = fixture_registry()
+        value["associations"] = [association("a1", "project-alpha", "github:repository:999")]
+        with self.assertRaisesRegex(ProjectRegistryError, "unknown source"):
+            validate_registry(value)
+
+    def test_association_history_is_versioned_and_active_version_is_unique(self):
+        value = fixture_registry()
+        value["associations"] = [
+            association("a1", "project-alpha", "github:repository:100", version=1, state="superseded"),
+            association("a1", "project-alpha", "github:repository:100", version=2, state="active"),
+        ]
+        self.assertEqual(build_projection(value)["summary"]["association_count"], 1)
+
+    def test_projection_is_byte_stable_for_identical_input(self):
+        value = fixture_registry()
+        value["associations"] = [association("a1", "project-alpha", "github:repository:100")]
+        self.assertEqual(build_projection(value), build_projection(copy.deepcopy(value)))
+
+
+if __name__ == "__main__":
+    unittest.main()
