@@ -12,7 +12,7 @@ on:
       mapping_path:
         description: Repository-relative JSON project mapping
         required: true
-        default: examples/collector/project-map.example.json
+        default: data/projects/collector-map.json
         type: string
       max_pages_per_endpoint:
         description: Maximum pages to read per resource endpoint (1-100)
