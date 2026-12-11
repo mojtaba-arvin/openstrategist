@@ -139,10 +139,10 @@ def _project_assessment(project: dict[str, Any], registry: dict[str, Any], ledge
     project_sources = sorted({item["source_resource_id"] for item in associations if item["attribution_scope"] == "project_specific"})
     shared_sources = sorted({item["source_resource_id"] for item in associations if item["attribution_scope"] == "shared"})
     disputed_sources = sorted({item["source_resource_id"] for item in associations if item["attribution_scope"] == "disputed"})
-    all_associated = set(project_sources + shared_sources + disputed_sources)
+    globally_associated = {item["source_resource_id"] for item in _active_associations(registry)}
     unattributed_sources = sorted(
         item["source_resource_id"] for item in registry["source_resources"]
-        if item["source_resource_id"] not in all_associated
+        if item["source_resource_id"] not in globally_associated
     )
     eligible = [
         item for item in ledger["records"]
