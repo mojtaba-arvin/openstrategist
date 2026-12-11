@@ -1,0 +1,288 @@
+"""Create read-only, evidence-bounded Decision Proposals from PRA and SBD runs."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+try:
+    from scripts.evidence_ledger import build_ledger, digest
+    from scripts.project_registry import validate_registry
+except ModuleNotFoundError:
+    from evidence_ledger import build_ledger, digest
+    from project_registry import validate_registry
+
+ROOT = Path(__file__).resolve().parents[1]
+PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
+PRA_SCHEMA = ROOT / "schemas" / "pra-run-v1.schema.json"
+SBD_SCHEMA = ROOT / "schemas" / "sbd-run-v1.schema.json"
+
+
+class NBAError(ValueError):
+    """Raised when proposal inputs or provenance are inconsistent."""
+
+
+def _load(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise NBAError(f"{path}: invalid JSON ({type(exc).__name__})") from None
+    if not isinstance(value, dict):
+        raise NBAError(f"{path}: expected a JSON object")
+    return value
+
+
+def _validate(value: dict[str, Any], schema_path: Path, label: str) -> None:
+    schema = _load(schema_path)
+    Draft202012Validator.check_schema(schema)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(value))
+    if errors:
+        raise NBAError(f"{label} schema validation failed: {errors[0].message}")
+
+
+def _option(
+    option_id: str, option_type: str, label: str, rationale: str, *,
+    target_hypothesis_ids: list[str] | None = None,
+    expected_mechanism: str,
+    evidence_basis: list[str] | None = None,
+    expected_outcome: str,
+    leading_indicators: list[str] | None = None,
+    lagging_indicators: list[str] | None = None,
+    reversibility: str = "Unknown; no intervention is authorized.",
+    dependencies: list[str] | None = None,
+    time_to_signal: str = "Unknown; define an experiment-specific horizon before action.",
+    uncertainty: str = "High or unknown; no numeric confidence is assigned.",
+    stop_change_conditions: list[str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "option_id": option_id, "option_type": option_type, "label": label, "rationale": rationale,
+        "target_hypothesis_ids": target_hypothesis_ids or [], "expected_mechanism": expected_mechanism,
+        "evidence_basis": evidence_basis or [], "expected_outcome": expected_outcome,
+        "leading_indicators": leading_indicators or [], "lagging_indicators": lagging_indicators or [],
+        "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+        "risks": ["The option may produce incomplete or inconclusive evidence.", "No intervention or repository/product write is authorized by this proposal."],
+        "reversibility": reversibility,
+        "dependencies": dependencies or ["An accountable human must own the decision.", "Any consequential test requires separate explicit authorization."],
+        "time_to_signal": time_to_signal, "uncertainty": uncertainty,
+        "stop_change_conditions": stop_change_conditions or ["Stop or revise if the predeclared measure is unavailable, the cohort changes, or the test cannot distinguish the competing explanations."],
+    }
+
+
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str) -> dict[str, Any]:
+    validate_registry(registry)
+    _validate(pra_run, PRA_SCHEMA, "PRA run")
+    _validate(sbd_run, SBD_SCHEMA, "SBD run")
+    validated_ledger = build_ledger([], project_registry=registry, existing_ledger=ledger)
+    if pra_run["inputs"]["registry_digest"] != digest(registry) or sbd_run["inputs"]["registry_digest"] != digest(registry):
+        raise NBAError("upstream assessment runs do not match the supplied project registry")
+    if pra_run["inputs"]["ledger_digest"] != validated_ledger["ledger_digest"] or sbd_run["inputs"]["ledger_digest"] != validated_ledger["ledger_digest"]:
+        raise NBAError("upstream assessment runs do not match the supplied evidence ledger")
+    if sbd_run["inputs"]["pra_run_id"] != pra_run["run_id"]:
+        raise NBAError("SBD run references a different PRA run")
+    projects = {item["project_id"]: item for item in registry["projects"]}
+    if project_id not in projects:
+        raise NBAError(f"unknown Strategic Project: {project_id}")
+    project = projects[project_id]
+    objectives = project["objectives"]
+    hypotheses = sbd_run["candidates"]
+    hypothesis_ids = [item["hypothesis_id"] for item in hypotheses]
+    evidence_ids = sorted({
+        reference["evidence_id"]
+        for hypothesis in hypotheses
+        for reference in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
+    })
+    objective = objectives[0] if len(objectives) == 1 else None
+    objective_id = objective["objective_id"] if objective else None
+    objective_statement = objective["statement"] if objective else None
+    assessment_window = pra_run["inputs"]["assessment_window"]
+
+    options = []
+    recommended_option_id = None
+    leading, lagging = [], []
+    expected_mechanism = "No intervention mechanism is proposed; first resolve the evidence or objective gap."
+    target_outcome = {
+        "statement": objective_statement or "A human-declared project objective and measurable target are required.",
+        "target": objective.get("target") if objective else None,
+        "population": "Unknown; must be declared by the project owner.",
+        "horizon": "Unknown; must be declared before any experiment.",
+    }
+
+    if not objectives:
+        option = _option(
+            "clarify-project-objective", "clarify_objective", "Clarify project objective and measurement",
+            "The project has no declared objective or target, so intervention selection would be speculative.",
+            expected_mechanism="A human-declared objective, target, cohort, and measurement method establish a decision-relevant success criterion.",
+            expected_outcome="A versioned project objective record with target, measurement method, population, and review horizon.",
+            leading_indicators=["Objective and measurement method are explicitly recorded and approved by the accountable owner."],
+            lagging_indicators=["Not defined until the owner declares an objective and target."],
+            time_to_signal="After the accountable owner records and approves the objective.",
+            uncertainty="High; project intent and success criteria are not yet declared.",
+            stop_change_conditions=["Do not propose an intervention until the objective, target, and measurement method are explicit."],
+        )
+        options.append(option)
+        recommended_option_id = option["option_id"]
+        leading = option["leading_indicators"]
+        lagging = option["lagging_indicators"]
+        expected_mechanism = option["expected_mechanism"]
+        comparison_result = "objective_clarification_required"
+        problem_statement = "No project objective or measurable target is declared; no bottleneck or intervention recommendation is justified."
+    elif not hypotheses:
+        requests = sbd_run["next_evidence_requests"]
+        request_text = " ".join(item["minimal_observation"] for item in requests) or "Collect project-specific evidence linked to the declared objective."
+        option = _option(
+            "gather-objective-linked-evidence", "gather_evidence", "Gather objective-linked evidence",
+            "SBD produced no defensible bottleneck hypothesis; evidence gathering is safer than inventing an intervention.",
+            expected_mechanism="A bounded observation linked to the declared objective can distinguish whether a material gap or constraint exists.",
+            evidence_basis=evidence_ids,
+            expected_outcome=request_text,
+            leading_indicators=["Evidence bundle records the source, scope, coverage, provenance, and objective attribution."],
+            lagging_indicators=["No outcome indicator is available until the objective owner declares one."],
+            time_to_signal="After a source and cohort are explicitly selected for collection.",
+            uncertainty="High; the absence of a bottleneck hypothesis is not evidence that no constraint exists.",
+        )
+        options.append(option)
+        recommended_option_id = option["option_id"]
+        leading = option["leading_indicators"]
+        lagging = option["lagging_indicators"]
+        expected_mechanism = option["expected_mechanism"]
+        comparison_result = "recommended_evidence_gathering"
+        problem_statement = "The objective exists, but SBD found no eligible objective-linked bottleneck signal; the next step is evidence gathering, not intervention."
+    else:
+        for hypothesis in hypotheses:
+            test = hypothesis["falsification_test"]
+            option = _option(
+                "test-" + hypothesis["hypothesis_id"].split(":")[-1][:16],
+                "falsification_test",
+                "Run falsification test for " + hypothesis["dimension"] + " hypothesis",
+                "The hypothesis remains proposed; test the mechanism before considering an intervention.",
+                target_hypothesis_ids=[hypothesis["hypothesis_id"]],
+                expected_mechanism="Measure whether the proposed mechanism predicts the observed symptom under the declared cohort and horizon.",
+                evidence_basis=[item["evidence_id"] for item in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]],
+                expected_outcome="Determine whether the hypothesis is strengthened, weakened, rejected, or remains inconclusive.",
+                leading_indicators=[test["measure"]],
+                lagging_indicators=[objective.get("target") or "Target outcome is not declared."] if objective else [],
+                reversibility=hypothesis["reversibility"]["rationale"],
+                time_to_signal=test["evaluation_horizon"],
+                uncertainty=hypothesis["uncertainty"]["rationale"],
+                stop_change_conditions=[test["weakens_if"], "Do not proceed to an intervention based only on a proposed hypothesis."],
+            )
+            options.append(option)
+        no_incoming = {
+            edge["preferred_hypothesis_id"] for edge in sbd_run["comparison"]["dominance_edges"]
+        }
+        incoming = {
+            edge["compared_hypothesis_id"] for edge in sbd_run["comparison"]["dominance_edges"]
+        }
+        top = [item for item in hypotheses if item["hypothesis_id"] in no_incoming and item["hypothesis_id"] not in incoming]
+        if len(hypotheses) == 1:
+            recommended_option_id = options[0]["option_id"]
+            comparison_result = "recommended_falsification_test"
+        elif sbd_run["comparison"]["result"] == "partial_order" and len(top) == 1:
+            selected = top[0]
+            recommended_option_id = next(item["option_id"] for item in options if selected["hypothesis_id"] in item["target_hypothesis_ids"])
+            comparison_result = "recommended_falsification_test"
+        else:
+            comparison_result = "insufficient_evidence_to_recommend"
+        if recommended_option_id:
+            chosen = next(item for item in options if item["option_id"] == recommended_option_id)
+            leading, lagging = chosen["leading_indicators"], chosen["lagging_indicators"]
+            expected_mechanism = chosen["expected_mechanism"]
+        problem_statement = "SBD produced proposed bottleneck hypotheses; only falsification tests are considered until a hypothesis is strengthened by independent evidence."
+
+    options.extend([
+        _option(
+            "defer-until-trigger", "defer", "Defer until a declared trigger",
+            "Wait for the declared evidence, owner, or review condition before committing to a course of action.",
+            expected_mechanism="Avoids premature commitment while preserving a defined reconsideration trigger.",
+            expected_outcome="Reconsider only after the stated trigger or new evidence is recorded.",
+            time_to_signal="At the next explicitly recorded review trigger.",
+        ),
+        _option(
+            "no-action", "no_action", "Take no action",
+            "Preserve the status quo and avoid introducing unsupported changes.",
+            expected_mechanism="No intervention is made; existing state and uncertainty are preserved.",
+            expected_outcome="No project change is attributed to this proposal.",
+            time_to_signal="Not applicable unless a future review trigger is declared.",
+        ),
+    ])
+    if recommended_option_id is None:
+        options.insert(0, _option(
+            "gather-distinguishing-evidence", "gather_evidence", "Gather distinguishing evidence",
+            "The available candidates cannot be compared defensibly; collect the smallest observation that resolves the key uncertainty.",
+            expected_mechanism="A targeted observation can distinguish competing explanations without committing to an intervention.",
+            expected_outcome="An evidence record with explicit source, cohort, attribution, coverage, and result.",
+        ))
+    if recommended_option_id is None and comparison_result == "insufficient_evidence_to_recommend":
+        recommended_option_id = None
+
+    proposal_inputs = {
+        "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
+        "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids,
+        "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
+    }
+    proposal_id = "decision-proposal:sha256:" + digest(proposal_inputs)
+    report = {
+        "schema_version": "1.0", "proposal_id": proposal_id, "version": 1,
+        "project_id": project_id, "created_at": sbd_run["generated_at"], "author": "openstrategist",
+        "proposal_status": "proposed",
+        "context": {
+            "objective_id": objective_id, "objective_statement": objective_statement,
+            "assessment_window": assessment_window, "constraints": [],
+            "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
+        },
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids},
+        "problem_statement": problem_statement, "options": options,
+        "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
+        "expected_mechanism": expected_mechanism, "target_outcome": target_outcome,
+        "indicators": {"leading": leading, "lagging": lagging},
+        "baseline": {"value": None, "window": None, "cohort": None, "quality": "Unknown; no baseline has been declared or measured."},
+        "counterfactual": {"strategy": "Not declared; no causal comparison is available.", "limitations": ["A before/after comparison alone will not establish causality.", "Concurrent changes, cohort selection, and missing observations must be recorded."]},
+        "evaluation_plan": {
+            "horizon": next((item["time_to_signal"] for item in options if item["option_id"] == recommended_option_id), "Not defined; no recommended option."),
+            "review_trigger": "After the accountable owner accepts a bounded evidence plan and records its review trigger.",
+            "evidence_owner": None,
+            "analysis_method": "Compare predeclared observations against the stated falsification conditions; preserve inconclusive and not-attributable outcomes.",
+            "stop_change_conditions": ["No execution or intervention until separate human authorization exists.", "Revise if evidence coverage, attribution, or cohort validity is inadequate."],
+        },
+        "costs_and_risks": {
+            "effort": "Unknown; no estimate is available.", "financial_cost": "Unknown; no estimate is available.",
+            "operating_cost": "Unknown; no estimate is available.", "opportunity_cost": "Unknown; no estimate is available.",
+            "adverse_effects": ["Evidence collection may be incomplete or inconclusive.", "Any test may create privacy, security, or operational risk and requires separate review."],
+            "uncertainty": "High or unknown; no numeric estimate is assigned.",
+        },
+        "reversibility": "No product/repository intervention is proposed; reversibility of future tests must be declared separately.",
+        "dependencies": ["Accountable project owner must be identified.", "Any consequential action requires a separate scoped authorization."],
+        "assumptions": ["No objective, baseline, target, owner, or cost is inferred when absent from the registry or evidence."],
+        "decision_owner": None,
+        "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
+        "decision_record": None, "execution_authorization": None,
+    }
+    _validate(report, PROPOSAL_SCHEMA, "Decision Proposal")
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", type=Path, default=ROOT / "data" / "projects" / "registry.json")
+    parser.add_argument("--ledger", type=Path, default=ROOT / "data" / "evidence-ledger" / "ledger.json")
+    parser.add_argument("--pra-run", type=Path, required=True)
+    parser.add_argument("--sbd-run", type=Path, required=True)
+    parser.add_argument("--project-id", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except (OSError, NBAError, ValueError) as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}, sort_keys=True))
+        return 2
+    print(json.dumps({"proposal_id": report["proposal_id"], "recommended_option_id": report["recommended_option_id"], "status": report["proposal_status"]}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
