@@ -16,6 +16,10 @@ try:
 except ModuleNotFoundError:
     from pra import run_pra
 try:
+    from scripts.sbd import run_sbd
+except ModuleNotFoundError:
+    from sbd import run_sbd
+try:
     from scripts.audit_evidence_bundle import audit_bundle
 except ModuleNotFoundError:
     from audit_evidence_bundle import audit_bundle
@@ -130,6 +134,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")),
     )
     pra_run = run_pra(project_registry, evidence_ledger, portfolio_manifest, generated_at=generated_at)
+    sbd_runs = [
+        run_sbd(project_registry, evidence_ledger, pra_run, project["project_id"])
+        for project in project_registry["projects"]
+        if project["status"] in {"active", "provisional", "paused"}
+    ]
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -149,9 +158,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
             "ledger_record_count": evidence_ledger["summary"]["record_count"],
             "pra_assessment_count": len(pra_run["assessments"]),
             "pra_run_id": pra_run["run_id"],
+            "sbd_run_count": len(sbd_runs),
+            "sbd_candidate_count": sum(len(item["candidates"]) for item in sbd_runs),
         },
         "evidence_ledger": evidence_ledger,
         "pra_run": pra_run,
+        "sbd_runs": sbd_runs,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
