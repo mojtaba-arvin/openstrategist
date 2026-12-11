@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "ledger_id": "openstrategist-evidence-ledger",
+  "normalizer_version": "1",
+  "bundles": [],
+  "records": [],
+  "metrics": [],
+  "summary": {
+    "bundle_count": 0,
+    "record_count": 0,
+    "coverage_by_status": {},
+    "evidence_by_class": {},
+    "attribution_by_state": {}
+  },
+  "ledger_digest": "1eb3bdd23179c8cd6207a6869cc0da69e7a7565233758d397368e4512a3192e7"
+}
