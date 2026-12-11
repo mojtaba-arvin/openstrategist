@@ -226,6 +226,8 @@ def evaluate_action(
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
             workflow = context.get("workflow")
+            if context.get("ref") != repository.get("default_branch"):
+                return deny("workflow_dispatch_must_target_default_branch")
             if (
                 workflow not in scope["allowed_workflows"]
                 or context.get("gateway_registered") is not True
