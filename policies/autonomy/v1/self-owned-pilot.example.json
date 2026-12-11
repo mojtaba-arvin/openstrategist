@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "policy_id": "self-owned-public-repository-pilot",
   "status": "enabled",
   "owner": {
@@ -12,7 +12,29 @@
     "denylist": [],
     "include_private": false,
     "include_archived": false,
-    "require_verified_owner": true
+    "require_verified_owner": true,
+    "allowed_paths": [
+      "docs/**",
+      "scripts/**",
+      "tests/**",
+      "schemas/**",
+      "examples/**",
+      "data/**",
+      "README.md",
+      "ROADMAP.md",
+      "AGENTS.md",
+      ".agents/skills/**"
+    ],
+    "denied_paths": [
+      ".github/workflows/**",
+      ".github/agent-*",
+      "policies/**",
+      "**/.env*",
+      "**/*.pem",
+      "**/*.key",
+      "**/secrets/**"
+    ],
+    "allowed_workflows": []
   },
   "operations": {
     "allowed": [
@@ -38,6 +60,11 @@
       "deployment.create",
       "billing.*",
       "external.write"
+    ],
+    "require_evidence": [
+      "branch.create",
+      "branch.update",
+      "pull_request.create"
     ]
   },
   "limits": {
@@ -47,7 +74,10 @@
     "max_pull_requests_per_repository": 1,
     "max_concurrent_repositories": 2,
     "max_api_requests_per_hour": 120,
-    "max_model_cost_usd_per_cycle": 0
+    "max_model_cost_usd_per_cycle": 0,
+    "max_diff_files": 20,
+    "max_diff_lines": 500,
+    "max_retry_attempts": 2
   },
   "merge": {
     "enabled": false,
@@ -68,7 +98,13 @@
     "protection_unverified",
     "repeated_failure",
     "rollback_failed",
-    "unexpected_api_error"
+    "unexpected_api_error",
+    "idempotency_conflict",
+    "diff_limit_exceeded",
+    "path_not_allowlisted",
+    "gateway_unavailable",
+    "duplicate_request",
+    "base_sha_changed"
   ],
   "audit": {
     "required": true,
