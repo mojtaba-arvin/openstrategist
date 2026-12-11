@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+from scripts.evidence_ledger import build_ledger
+from scripts.nba import PROPOSAL_SCHEMA, run_nba
+from scripts.pra import run_pra
+from scripts.sbd import run_sbd
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+LEDGER = json.loads((ROOT / "data/evidence-ledger/ledger.json").read_text(encoding="utf-8"))
+PORTFOLIO = json.loads((ROOT / "data/portfolio/manifest.json").read_text(encoding="utf-8"))
+EXAMPLE = json.loads((ROOT / "examples/evidence-bundles/github-pull-request.json").read_text(encoding="utf-8"))
+PROJECT_ID = "project-openstrategist-demo"
+AS_OF = "2026-12-11T15:00:00Z"
+
+
+def registry_with_objective():
+    value = copy.deepcopy(REGISTRY)
+    value["projects"][0]["objectives"] = [{
+        "objective_id": "objective-adoption", "statement": "Improve successful completion of the pilot workflow.",
+        "target": "Target to be declared by the owner.", "measurement_method": "Cohort-based task completion.",
+        "status": "active",
+    }]
+    return value
+
+
+def proposal_inputs(registry, ledger):
+    pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+    sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+    return pra, sbd
+
+
+def signal_bundle(registry):
+    bundle = copy.deepcopy(EXAMPLE)
+    bundle["bundle_id"] = "github-bundle:nba-test"
+    bundle["project_id"] = PROJECT_ID
+    resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == registry["associations"][0]["source_resource_id"])
+    record = copy.deepcopy(bundle["evidence"][0])
+    record["evidence_id"] = "evidence-nba-signal"
+    record["source"]["resource_id"] = resource["immutable_id"]
+    record["evidence_class"] = "human_reported"
+    record["observation_type"] = "bottleneck.signal"
+    record["provenance"]["capture_method"] = "human_input"
+    record["payload"] = {
+        "author": "project-owner", "capture_method": "human_input",
+        "objective_id": "objective-adoption", "dimension": "product",
+        "symptom": "Pilot users cannot complete setup.",
+        "proposed_constraint": "Setup prerequisites are undocumented.",
+        "causal_mechanism": "Undocumented prerequisites block users before the core task.",
+        "alternative_explanations": [{"explanation": "The workflow is not relevant to the target cohort.", "distinguishing_evidence": "Interview target users independently of the current UI."}],
+        "predicted_implication": "A guided setup should improve completion if the hypothesis is material.",
+        "falsification_test": {
+            "measure": "Successful setup completion", "cohort": "Declared pilot cohort",
+            "baseline": "Not yet measured", "evaluation_horizon": "One predeclared cohort",
+            "weakens_if": "Completion does not improve after prerequisites are documented.",
+            "strengthens_if": "Completion improves with stable cohort and task.", "owner": None,
+        },
+        "severity": {"level": "moderate", "rationale": "The symptom blocks the pilot task."},
+        "leverage": {"level": "moderate", "rationale": "Documenting prerequisites may remove the observed friction."},
+        "reversibility": {"level": "easy_to_reverse", "rationale": "A limited guided setup test can be rolled back."},
+        "uncertainty": {"level": "moderate", "rationale": "Alternative explanations remain."},
+        "decision_implication": "Test the mechanism before broad implementation.",
+        "target_window": {"start": "2026-12-11T00:00:00Z", "end": "2026-12-18T00:00:00Z"},
+    }
+    bundle["evidence"] = [record]
+    return bundle
+
+
+class NBATests(unittest.TestCase):
+    def test_missing_objective_recommends_clarification_and_keeps_no_action(self):
+        registry = copy.deepcopy(REGISTRY)
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        Draft202012Validator(json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(proposal)
+        self.assertEqual(proposal["comparison_result"], "objective_clarification_required")
+        self.assertEqual(proposal["recommended_option_id"], "clarify-project-objective")
+        self.assertIn("no-action", [item["option_id"] for item in proposal["options"]])
+        self.assertIsNone(proposal["decision_owner"])
+        self.assertIsNone(proposal["decision_record"])
+        self.assertIsNone(proposal["execution_authorization"])
+        self.assertIsNone(proposal["baseline"]["value"])
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+
+    def test_declared_objective_without_bottleneck_recommends_evidence_gathering(self):
+        registry = registry_with_objective()
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+        self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
+        self.assertTrue(any(item["option_type"] == "no_action" for item in proposal["options"]))
+
+    def test_proposed_hypothesis_only_yields_falsification_test_not_intervention(self):
+        registry = registry_with_objective()
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(signal_bundle(registry)), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        proposal = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+        self.assertEqual(proposal["comparison_result"], "recommended_falsification_test")
+        recommended = next(item for item in proposal["options"] if item["option_id"] == proposal["recommended_option_id"])
+        self.assertEqual(recommended["option_type"], "falsification_test")
+        self.assertEqual(recommended["target_hypothesis_ids"], [sbd["candidates"][0]["hypothesis_id"]])
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertIsNone(proposal["execution_authorization"])
+
+    def test_proposal_id_is_stable_for_identical_inputs(self):
+        registry = copy.deepcopy(REGISTRY)
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        first = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        second = run_nba(copy.deepcopy(registry), copy.deepcopy(LEDGER), copy.deepcopy(pra), copy.deepcopy(sbd), PROJECT_ID)
+        self.assertEqual(first["proposal_id"], second["proposal_id"])
+        self.assertEqual(first["options"], second["options"])
+
+    def test_mismatched_upstream_run_is_rejected(self):
+        registry = copy.deepcopy(REGISTRY)
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        sbd["inputs"]["pra_run_id"] = "pra:sha256:" + "0" * 64
+        with self.assertRaisesRegex(ValueError, "different PRA run"):
+            run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+
+
+if __name__ == "__main__":
+    unittest.main()
