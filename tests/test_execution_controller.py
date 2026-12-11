@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.execution_controller import PLAN_SCHEMA, build_execution_plan
+from scripts.execution_controller import PLAN_SCHEMA, append_execution_record, build_execution_plan, build_execution_record
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.json").read_text(encoding="utf-8"))
@@ -75,6 +75,41 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "path_explicitly_denied")
         self.assertEqual(plan["route"], "none")
+
+
+    def test_execution_record_is_append_only_and_idempotent(self):
+        context = {
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "openstrategist-branch-create",
+            "input_evidence_ids": ["evidence-1"],
+            "branch": "feat/issue-69-policy-driven-execution",
+            "issue_number": 69, "force_push": False,
+            "source_sha": "a" * 40, "base_sha": "a" * 40,
+        }
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "branch.create", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP,
+        )
+        record = build_execution_record(
+            plan, timestamp=TIMESTAMP, disposition="executed",
+            result={"status": "success", "pull_request_number": 99},
+            stop_or_rollback_status="none", head_sha="b" * 40,
+            checks=[{"name": "tests", "conclusion": "success"}],
+        )
+        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        updated = append_execution_record(ledger, record)
+        self.assertEqual(len(updated["records"]), 1)
+        self.assertNotEqual(updated["ledger_digest"], ledger["ledger_digest"])
+        self.assertEqual(append_execution_record(updated, record), updated)
+        conflicting = {**record, "result": {"status": "different"}}
+        with self.assertRaisesRegex(ValueError, "idempotency key already belongs"):
+            append_execution_record(updated, conflicting)
+
+    def test_tampered_execution_ledger_is_rejected(self):
+        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        ledger["records"].append({"unexpected": "record"})
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            append_execution_record(ledger, {"unexpected": "record"})
 
     def test_authorized_branch_creation_uses_connector_route_and_exact_shas(self):
         context = {
