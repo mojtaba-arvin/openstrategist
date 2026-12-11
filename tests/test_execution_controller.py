@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.execution_controller import PLAN_SCHEMA, append_execution_record, build_execution_plan, build_execution_record
+from scripts.execution_controller import PLAN_SCHEMA, append_execution_record, build_execution_plan, build_execution_record, load_execution_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.json").read_text(encoding="utf-8"))
@@ -104,6 +104,12 @@ class ExecutionControllerTests(unittest.TestCase):
         conflicting = {**record, "result": {"status": "different"}}
         with self.assertRaisesRegex(ValueError, "idempotency key already belongs"):
             append_execution_record(updated, conflicting)
+
+
+    def test_persistent_execution_ledger_is_loaded_and_digest_checked(self):
+        ledger = load_execution_ledger()
+        self.assertEqual(ledger["records"], [])
+        self.assertEqual(ledger["ledger_id"], "openstrategist-execution-ledger")
 
     def test_tampered_execution_ledger_is_rejected(self):
         ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
