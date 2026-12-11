@@ -96,6 +96,40 @@ class PRATests(unittest.TestCase):
         source_assessment = next(item for item in report["assessments"] if item["subject"]["type"] == "source_candidate" and item["subject"]["source_resource_id"] == source["source_resource_id"])
         self.assertEqual(source_assessment["source_scope"]["shared_source_ids"], [source["source_resource_id"]])
 
+
+    def test_model_inference_is_separate_and_contradictions_are_retained(self):
+        source = REGISTRY["source_resources"][0]
+        registry = with_project(REGISTRY, ["project-alpha"], [
+            association("project-alpha", source["source_resource_id"])
+        ])
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = "project-alpha"
+        bundle["evidence"][0]["source"]["resource_id"] = source["immutable_id"]
+        contradictory = copy.deepcopy(bundle["evidence"][0])
+        contradictory["evidence_id"] = "evidence-example-002"
+        contradictory["payload"] = {"state": "open", "contradicts_evidence_ids": ["evidence-example-001"]}
+        inferred = copy.deepcopy(bundle["evidence"][0])
+        inferred["evidence_id"] = "evidence-model-inferred-001"
+        inferred["evidence_class"] = "model_inferred"
+        inferred["provenance"]["capture_method"] = "model_generation"
+        inferred["payload"] = {
+            "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
+            "prompt_version": "1", "input_evidence_ids": ["evidence-example-001"],
+            "uncertainty": "high", "falsification_test": "compare with source record",
+        }
+        bundle["evidence"].extend([contradictory, inferred])
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        report = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        assessment = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project")
+        engineering = next(item for item in assessment["dimensions"] if item["dimension"] == "engineering")
+        self.assertEqual(engineering["support_label"], "contradicted")
+        self.assertEqual(engineering["contradicting_evidence_ids"], ["evidence-example-001"])
+        self.assertEqual(engineering["model_inferred_evidence_ids"], ["evidence-model-inferred-001"])
+        self.assertNotIn("evidence-model-inferred-001", engineering["evidence_ids"])
+
     def test_identical_inputs_and_generated_time_produce_stable_run_id(self):
         first = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
         second = run_pra(copy.deepcopy(REGISTRY), copy.deepcopy(LEDGER), copy.deepcopy(PORTFOLIO), generated_at=AS_OF)
