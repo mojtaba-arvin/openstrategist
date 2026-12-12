@@ -171,5 +171,31 @@
         "type": "string"
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "enum": [
+              "executed",
+              "failed",
+              "stopped",
+              "rolled_back"
+            ]
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "measurement_contracts": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }

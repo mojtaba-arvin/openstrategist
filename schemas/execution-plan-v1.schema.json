@@ -329,5 +329,26 @@
         "type": "string"
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "authorized_pending_execution"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "measurement_contracts": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }

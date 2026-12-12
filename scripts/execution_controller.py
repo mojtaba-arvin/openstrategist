@@ -11,14 +11,17 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.autonomy_policy import build_audit_record, evaluate_action, load_policy
+    from scripts.project_registry import ProjectRegistryError, validate_registry
 except ModuleNotFoundError:
     from autonomy_policy import build_audit_record, evaluate_action, load_policy
+    from project_registry import ProjectRegistryError, validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
 EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
 EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
 DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
+DEFAULT_PROJECT_REGISTRY = ROOT / "data" / "projects" / "registry.json"
 
 
 class ExecutionPlanError(ValueError):
@@ -68,6 +71,7 @@ def build_execution_plan(
     context: dict[str, Any],
     timestamp: str,
     existing_execution_records: list[dict[str, Any]] | None = None,
+    project_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate one proposed action and emit an auditable plan, never execute it."""
     existing_execution_records = existing_execution_records or []
@@ -79,6 +83,42 @@ def build_execution_plan(
             "policy_version": policy.get("schema_version"), "policy_id": policy.get("policy_id"),
             "repository_id": repository.get("id"), "action": action,
         }
+
+    input_ids = sorted(set(context.get("input_evidence_ids", [])))
+    measurement_contracts = context.get("measurement_contracts", [])
+    if not isinstance(measurement_contracts, list) or any(not isinstance(item, dict) for item in measurement_contracts):
+        raise ExecutionPlanError("measurement_contracts must be an array of contract objects")
+    measurement_contracts = sorted(measurement_contracts, key=lambda item: str(item.get("indicator_id", "")))
+    if decision["allowed"]:
+        if not measurement_contracts:
+            decision = {**decision, "allowed": False, "reason": "measurement_contract_missing"}
+        else:
+            if project_registry is None:
+                project_registry = _load(DEFAULT_PROJECT_REGISTRY)
+            try:
+                validate_registry(project_registry)
+            except ProjectRegistryError as exc:
+                raise ExecutionPlanError(f"project registry validation failed: {exc}") from None
+            project = next((item for item in project_registry["projects"] if item["project_id"] == context.get("project_id")), None)
+            registered_contracts = [
+                contract
+                for objective in (project or {}).get("objectives", [])
+                if objective.get("status") == "active"
+                for contract in objective.get("measurement_contracts", [])
+            ]
+            if not project or any(contract not in registered_contracts for contract in measurement_contracts):
+                decision = {**decision, "allowed": False, "reason": "measurement_contract_not_registered"}
+            else:
+                required_evidence_ids = {
+                    evidence_id
+                    for contract in measurement_contracts
+                    for evidence_id in (
+                        contract["baseline"]["evidence_ids"] + contract["target"]["evidence_ids"]
+                    )
+                }
+                if not required_evidence_ids.issubset(set(input_ids)):
+                    decision = {**decision, "allowed": False, "reason": "measurement_contract_evidence_missing"}
+
     allowed = decision["allowed"]
     disposition = "authorized_pending_execution" if allowed else "denied"
     route = "none" if not allowed else ("gateway" if action == "workflow.dispatch" else "github_connector")
@@ -97,7 +137,6 @@ def build_execution_plan(
             },
         }
 
-    input_ids = sorted(set(context.get("input_evidence_ids", [])))
     changed_paths = sorted(set(context.get("changed_paths", [])))
     checks = context.get("checks", [])
     repo_owner = repository.get("owner") or {}
@@ -136,7 +175,7 @@ def build_execution_plan(
     plan = {
         "schema_version": "1.0", "execution_id": execution_id,
         "proposal_id": context.get("proposal_id", ""), "project_id": context.get("project_id", ""),
-        "measurement_contracts": context.get("measurement_contracts", []),
+        "measurement_contracts": measurement_contracts,
         "hypothesis_ids": sorted(set(context.get("hypothesis_ids", []))),
         "policy_id": policy.get("policy_id", ""),
         "policy_version": policy.get("schema_version", ""),
@@ -232,6 +271,7 @@ def main() -> int:
     parser.add_argument("--actor", type=Path, required=True)
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--execution-ledger", type=Path, default=DEFAULT_EXECUTION_LEDGER)
+    parser.add_argument("--project-registry", type=Path, default=DEFAULT_PROJECT_REGISTRY)
     parser.add_argument("--action", required=True)
     parser.add_argument("--timestamp", required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -242,6 +282,7 @@ def main() -> int:
             _load(args.policy), _load(args.repository), args.action,
             actor=_load(args.actor), context=_load(args.context), timestamp=args.timestamp,
             existing_execution_records=execution_ledger["records"],
+            project_registry=_load(args.project_registry),
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")

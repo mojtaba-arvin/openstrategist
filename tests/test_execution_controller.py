@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -19,6 +20,51 @@ REPOSITORY = {
 }
 ACTOR = {"id": 6056661, "login": "mojtaba-arvin"}
 TIMESTAMP = "2026-12-11T15:00:00Z"
+BASE_REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+CONTRACT = {
+    "indicator_id": "policy-gate-success-rate",
+    "indicator_type": "leading",
+    "metric": "Required policy-gate success rate",
+    "unit": "ratio",
+    "source_resource_id": "github:repository:1484734686",
+    "cohort": "OpenStrategist policy-gate runs on main",
+    "baseline": {
+        "value": 1.0, "window": "latest verified main run",
+        "evidence_ids": ["evidence-baseline-policy-gate"], "sample_size": 1,
+    },
+    "target": {
+        "operator": "gte", "value": 1.0,
+        "threshold_source": "pilot policy: required policy-gate must remain green",
+        "evidence_ids": ["evidence-policy-gate-threshold"],
+    },
+    "evaluation_window": {"start": "2026-12-12T00:00:00Z", "end": "2026-12-19T00:00:00Z"},
+    "minimum_sample_size": 1,
+    "expected_direction": "maintain",
+    "confounders_to_track": ["workflow definition changes", "runner image changes", "dependency updates"],
+    "stop_conditions": ["Any required policy-gate failure", "Any unexpected privilege expansion"],
+}
+
+
+def project_registry_fixture():
+    registry = copy.deepcopy(BASE_REGISTRY)
+    registry["projects"][0]["objectives"] = [{
+        "objective_id": "objective-openstrategist-pilot",
+        "statement": "Maintain an auditable, policy-compliant repository improvement cycle.",
+        "status": "active",
+        "measurement_contracts": [copy.deepcopy(CONTRACT)],
+    }]
+    return registry
+
+
+PROJECT_REGISTRY = project_registry_fixture()
+
+
+def with_measurement_contracts(context):
+    context["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
+    context["input_evidence_ids"] = sorted(set(context.get("input_evidence_ids", []) + [
+        "evidence-baseline-policy-gate", "evidence-policy-gate-threshold",
+    ]))
+    return context
 
 
 def workflow_context():
@@ -31,6 +77,8 @@ def workflow_context():
         "gateway_operation": "workflow.dispatch", "gateway_request_id": "openstrategist-collector-001",
         "workflow_inputs": {"mapping_path": "data/projects/collector-map.json"},
         "upstream_run_ids": ["pra:sha256:" + "2" * 64],
+        "measurement_contracts": [copy.deepcopy(CONTRACT)],
+        "input_evidence_ids": ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"],
     }
 
 
@@ -38,7 +86,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_gateway_plan_is_authorized_but_not_executed_and_contains_request(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=workflow_context(), timestamp=TIMESTAMP,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
         )
         Draft202012Validator(SCHEMA, format_checker=FormatChecker()).validate(plan)
         self.assertEqual(plan["disposition"], "authorized_pending_execution")
@@ -47,6 +95,57 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["gateway_request"]["target"]["repository"], REPOSITORY["full_name"])
         self.assertEqual(plan["audit"]["gateway_request_id"], "openstrategist-collector-001")
         self.assertEqual(plan["audit"]["stop_or_rollback_status"], "not_started")
+
+    def test_missing_measurement_contract_denies_authorized_action(self):
+        context = workflow_context()
+        context.pop("measurement_contracts")
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_missing")
+        self.assertIsNone(plan["gateway_request"])
+
+    def test_unregistered_measurement_contract_denies_authorized_action(self):
+        context = workflow_context()
+        context["measurement_contracts"][0]["indicator_id"] = "unregistered-indicator"
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_not_registered")
+        self.assertIsNone(plan["gateway_request"])
+
+    def test_measurement_contract_evidence_must_be_in_plan_inputs(self):
+        context = workflow_context()
+        context["input_evidence_ids"].remove("evidence-baseline-policy-gate")
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_evidence_missing")
+        self.assertIsNone(plan["gateway_request"])
+
+    def test_shared_source_registry_cannot_authorize_measurement_contract(self):
+        registry = project_registry_fixture()
+        registry["associations"][0]["attribution_scope"] = "shared"
+        with self.assertRaisesRegex(ValueError, "project registry validation failed"):
+            build_execution_plan(
+                POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+                context=workflow_context(), timestamp=TIMESTAMP, project_registry=registry,
+            )
+
+    def test_default_project_registry_without_objectives_fails_closed(self):
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=workflow_context(), timestamp=TIMESTAMP,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_not_registered")
+        self.assertIsNone(plan["gateway_request"])
 
     def test_duplicate_idempotency_key_is_denied_without_gateway_request(self):
         context = workflow_context()
@@ -91,7 +190,7 @@ class ExecutionControllerTests(unittest.TestCase):
         }
         plan = build_execution_plan(
             POLICY, REPOSITORY, "branch.create", actor=ACTOR,
-            context=context, timestamp=TIMESTAMP,
+            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
         )
         record = build_execution_record(
             plan, timestamp=TIMESTAMP, disposition="executed",
@@ -132,7 +231,7 @@ class ExecutionControllerTests(unittest.TestCase):
         }
         plan = build_execution_plan(
             POLICY, REPOSITORY, "branch.create", actor=ACTOR,
-            context=context, timestamp=TIMESTAMP,
+            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
         )
         self.assertEqual(plan["disposition"], "authorized_pending_execution")
         self.assertEqual(plan["route"], "github_connector")
