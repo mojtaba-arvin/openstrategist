@@ -22,6 +22,8 @@ EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
 EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
 DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
 DEFAULT_PROJECT_REGISTRY = ROOT / "data" / "projects" / "registry.json"
+DEFAULT_EVIDENCE_LEDGER = ROOT / "data" / "evidence-ledger" / "ledger.json"
+EVIDENCE_LEDGER_SCHEMA = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
 
 
 class ExecutionPlanError(ValueError):
@@ -41,6 +43,19 @@ def _load(path: Path) -> dict[str, Any]:
 def _sha(value: Any) -> str | None:
     return value if isinstance(value, str) and len(value) == 40 and all(c in "0123456789abcdef" for c in value) else None
 
+
+def _validate_evidence_ledger(ledger: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    schema = _load(EVIDENCE_LEDGER_SCHEMA)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(ledger))
+    if errors:
+        raise ExecutionPlanError(f"evidence ledger schema validation failed: {errors[0].message}")
+    body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+    actual = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    if ledger.get("ledger_digest") != actual:
+        raise ExecutionPlanError("evidence ledger digest mismatch")
+    return {item["evidence_id"]: item for item in ledger["records"]}
 
 
 def load_execution_ledger(path: str | Path = DEFAULT_EXECUTION_LEDGER) -> dict[str, Any]:
@@ -72,6 +87,7 @@ def build_execution_plan(
     timestamp: str,
     existing_execution_records: list[dict[str, Any]] | None = None,
     project_registry: dict[str, Any] | None = None,
+    evidence_ledger: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate one proposed action and emit an auditable plan, never execute it."""
     existing_execution_records = existing_execution_records or []
@@ -118,6 +134,41 @@ def build_execution_plan(
                 }
                 if not required_evidence_ids.issubset(set(input_ids)):
                     decision = {**decision, "allowed": False, "reason": "measurement_contract_evidence_missing"}
+                else:
+                    if evidence_ledger is None:
+                        evidence_ledger = _load(DEFAULT_EVIDENCE_LEDGER)
+                    evidence_by_id = _validate_evidence_ledger(evidence_ledger)
+                    baseline_source_by_id = {
+                        evidence_id: contract["source_resource_id"]
+                        for contract in measurement_contracts
+                        for evidence_id in contract["baseline"]["evidence_ids"]
+                    }
+                    missing_ids = required_evidence_ids - set(evidence_by_id)
+                    if missing_ids:
+                        decision = {**decision, "allowed": False, "reason": "measurement_contract_evidence_missing"}
+                    else:
+                        evidence_error = None
+                        for evidence_id in sorted(required_evidence_ids):
+                            evidence = evidence_by_id[evidence_id]
+                            attribution = evidence["attribution"]
+                            if (
+                                attribution["state"] != "project_specific"
+                                or attribution["project_ids"] != [context.get("project_id")]
+                                or evidence["bundle_project_ids"] != [context.get("project_id")]
+                            ):
+                                evidence_error = "measurement_contract_evidence_not_project_specific"
+                                break
+                            if evidence["evidence_class"] == "model_inferred":
+                                evidence_error = "measurement_contract_evidence_not_source_observed"
+                                break
+                            expected_source = baseline_source_by_id.get(evidence_id)
+                            source = evidence["source"]
+                            actual_source = f"{source['provider']}:{source['resource_type']}:{source['resource_id']}"
+                            if expected_source and actual_source != expected_source:
+                                evidence_error = "measurement_contract_source_mismatch"
+                                break
+                        if evidence_error:
+                            decision = {**decision, "allowed": False, "reason": evidence_error}
 
     allowed = decision["allowed"]
     disposition = "authorized_pending_execution" if allowed else "denied"
@@ -272,6 +323,7 @@ def main() -> int:
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--execution-ledger", type=Path, default=DEFAULT_EXECUTION_LEDGER)
     parser.add_argument("--project-registry", type=Path, default=DEFAULT_PROJECT_REGISTRY)
+    parser.add_argument("--evidence-ledger", type=Path, default=DEFAULT_EVIDENCE_LEDGER)
     parser.add_argument("--action", required=True)
     parser.add_argument("--timestamp", required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -283,6 +335,7 @@ def main() -> int:
             actor=_load(args.actor), context=_load(args.context), timestamp=args.timestamp,
             existing_execution_records=execution_ledger["records"],
             project_registry=_load(args.project_registry),
+            evidence_ledger=_load(args.evidence_ledger),
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
