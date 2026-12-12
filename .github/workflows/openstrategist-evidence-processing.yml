@@ -101,7 +101,7 @@ jobs:
               matches = [item for item in artifacts if item.get("name") == name]
               if len(matches) == 1 and not matches[0].get("expired") and matches[0].get("size_in_bytes", 0) > 0:
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                      output.write(f"run_id={run_id}\\n")
+                      output.write(f"run_id={run_id}\n")
                   print(f"Selected source collector run {run_id} with non-empty artifact {name}")
                   break
           else:
