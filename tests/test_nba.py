@@ -133,6 +133,19 @@ class NBATests(unittest.TestCase):
         self.assertEqual(first["proposal_id"], second["proposal_id"])
         self.assertEqual(first["options"], second["options"])
 
+    def test_prior_outcomes_are_linked_to_the_proposal_and_upstream(self):
+        registry = copy.deepcopy(REGISTRY)
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        prior = [{
+            "outcome_id": "outcome:sha256:" + "a" * 64,
+            "execution_id": "execution:sha256:" + "b" * 64,
+            "classification": "inconclusive", "evidence_ids": ["evidence-prior"],
+            "limitations": ["No attributable measurement was available."],
+        }]
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID, prior_outcomes=prior)
+        self.assertEqual(proposal["prior_outcomes"], prior)
+        self.assertEqual(proposal["upstream"]["outcome_ids"], [prior[0]["outcome_id"]])
+
     def test_mismatched_upstream_run_is_rejected(self):
         registry = copy.deepcopy(REGISTRY)
         pra, sbd = proposal_inputs(registry, LEDGER)

@@ -23,6 +23,7 @@ TIMESTAMP = "2026-12-11T15:00:00Z"
 
 def workflow_context():
     return {
+        "project_id": "project-openstrategist-demo",
         "proposal_id": "decision-proposal:sha256:" + "1" * 64,
         "idempotency_key": "openstrategist-collector-dispatch",
         "workflow": ".github/workflows/collect-github-evidence.yml", "ref": "main",
@@ -61,7 +62,8 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_path_denial_prevents_branch_update_plan(self):
         context = {
-            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "project_id": "project-openstrategist-demo",
+        "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "openstrategist-branch-update",
             "input_evidence_ids": ["evidence-1"],
             "branch": "feat/issue-69-policy-driven-execution",
@@ -79,7 +81,8 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_execution_record_is_append_only_and_idempotent(self):
         context = {
-            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "project_id": "project-openstrategist-demo",
+        "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "openstrategist-branch-create",
             "input_evidence_ids": ["evidence-1"],
             "branch": "feat/issue-69-policy-driven-execution",
@@ -119,7 +122,8 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_authorized_branch_creation_uses_connector_route_and_exact_shas(self):
         context = {
-            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "project_id": "project-openstrategist-demo",
+        "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "openstrategist-branch-create",
             "input_evidence_ids": ["evidence-1"],
             "branch": "feat/issue-69-policy-driven-execution",

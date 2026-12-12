@@ -25,7 +25,10 @@
     "route",
     "gateway_request",
     "disposition",
-    "audit"
+    "audit",
+    "project_id",
+    "measurement_contracts",
+    "hypothesis_ids"
   ],
   "properties": {
     "schema_version": {
@@ -307,6 +310,23 @@
             "null"
           ]
         }
+      }
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "measurement_contracts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "hypothesis_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
       }
     }
   }
