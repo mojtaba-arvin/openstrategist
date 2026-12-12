@@ -154,5 +154,39 @@ class NBATests(unittest.TestCase):
             run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
 
 
+
+    def test_incomparable_conflicting_hypotheses_do_not_select_an_intervention(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        second = copy.deepcopy(bundle["evidence"][0])
+        second["evidence_id"] = "evidence-nba-conflict"
+        second["payload"] = copy.deepcopy(second["payload"])
+        second["payload"]["symptom"] = "A separate pilot cohort encounters a different setup failure."
+        second["payload"]["proposed_constraint"] = "A different prerequisite blocks the workflow."
+        second["payload"]["causal_mechanism"] = "The second prerequisite may independently block task completion."
+        second["payload"]["predicted_implication"] = "A separate guided path may improve completion if this mechanism is material."
+        second["payload"]["decision_implication"] = "Test this separate mechanism before considering an intervention."
+        second["payload"]["falsification_test"]["weakens_if"] = "The second cohort completes the workflow without the prerequisite."
+        second["payload"]["falsification_test"]["strengthens_if"] = "The second cohort remains blocked until the prerequisite is supplied."
+        bundle["evidence"].append(second)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        proposal = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+
+        self.assertEqual(len(sbd["candidates"]), 2)
+        self.assertEqual(sbd["comparison"]["result"], "insufficient_evidence_to_rank")
+        self.assertEqual(proposal["comparison_result"], "insufficient_evidence_to_recommend")
+        self.assertIsNone(proposal["recommended_option_id"])
+        self.assertTrue(any(item["option_type"] == "gather_evidence" for item in proposal["options"]))
+        self.assertTrue(any(item["option_type"] == "no_action" for item in proposal["options"]))
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertIsNone(proposal["decision_record"])
+        self.assertIsNone(proposal["execution_authorization"])
+
 if __name__ == "__main__":
     unittest.main()
