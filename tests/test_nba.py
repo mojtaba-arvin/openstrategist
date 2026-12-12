@@ -188,5 +188,89 @@ class NBATests(unittest.TestCase):
         self.assertIsNone(proposal["decision_record"])
         self.assertIsNone(proposal["execution_authorization"])
 
+
+    def test_independent_source_support_does_not_promote_a_proposed_hypothesis(self):
+        registry = registry_with_objective()
+        independent = next(
+            item for item in registry["source_resources"]
+            if item["source_resource_id"] != registry["associations"][0]["source_resource_id"]
+        )
+        association = copy.deepcopy(registry["associations"][0])
+        association["association_id"] = "association-nba-independent-source-fixture"
+        association["source_resource_id"] = independent["source_resource_id"]
+        association["effective_from"] = "2026-12-01T00:00:00Z"
+        association["provenance"]["reference"] = "test-fixture:independent-source"
+        association["provenance"]["recorded_at"] = "2026-12-01T00:00:00Z"
+        registry["associations"].append(association)
+
+        bundle = signal_bundle(registry)
+        signal = bundle["evidence"][0]
+        signal["payload"]["supporting_evidence_ids"] = ["evidence-nba-independent"]
+        signal["payload"]["supporting_evidence_claims"] = {
+            "evidence-nba-independent": "An independent source observation records a completed setup-related change."
+        }
+        second = copy.deepcopy(signal)
+        second["evidence_id"] = "evidence-nba-independent"
+        second["source"]["resource_id"] = independent["immutable_id"]
+        second["source"]["object_id"] = "679"
+        second["evidence_class"] = "source_observed"
+        second["observation_type"] = "pull_request.merged"
+        second["provenance"]["capture_method"] = "api_snapshot"
+        second["payload"] = {
+            "state": "merged", "number": 679, "base_branch": "main",
+            "merged_at": "2026-12-10T10:00:00Z",
+            "title": "Document pilot setup prerequisites",
+        }
+        bundle["evidence"].append(second)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        proposal = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+
+        candidate = sbd["candidates"][0]
+        self.assertEqual(candidate["status"], "proposed")
+        self.assertEqual(
+            {item["evidence_id"] for item in candidate["supporting_evidence"]},
+            {"evidence-nba-signal", "evidence-nba-independent"},
+        )
+        self.assertEqual(
+            {item["source_resource_id"] for item in candidate["supporting_evidence"]},
+            {registry["associations"][0]["source_resource_id"], independent["source_resource_id"]},
+        )
+        self.assertEqual(proposal["comparison_result"], "recommended_falsification_test")
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertIsNone(proposal["execution_authorization"])
+
+    def test_model_inferred_only_evidence_remains_a_retrieval_hint(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        record = bundle["evidence"][0]
+        record["evidence_class"] = "model_inferred"
+        record["provenance"]["capture_method"] = "model_generation"
+        record["payload"] = {
+            "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
+            "prompt_version": "1", "input_evidence_ids": [], "uncertainty": "high",
+            "falsification_test": "require independent source observation",
+        }
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        proposal = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+
+        self.assertEqual(sbd["candidates"], [])
+        self.assertEqual(sbd["model_inference_hints"][0]["evidence_id"], "evidence-nba-signal")
+        self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+        self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertIsNone(proposal["execution_authorization"])
+
 if __name__ == "__main__":
     unittest.main()
