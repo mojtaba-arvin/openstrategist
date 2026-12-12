@@ -39,6 +39,25 @@ Any stop condition denies further action. A retry cannot reuse an idempotency ke
 
 `data/executions/ledger.json` starts empty. No historical execution is fabricated. Only a reported result can be appended; identical retries are idempotent and conflicting reuse of an idempotency key is rejected.
 
+## Measurement contract preflight
+
+An otherwise policy-authorized action is not executable merely because the policy allows its operation. Every new authorized execution plan must carry at least one measurement contract declared under an active project objective in `data/projects/registry.json`.
+
+Before the controller emits an authorized plan or a Gateway request, it verifies:
+
+- the contract is registered to the exact project and its source resource has an active, explicitly project-specific registry association;
+- baseline, target/threshold source, cohort, evaluation window, minimum sample size, confounders, and stop conditions are declared;
+- every baseline and threshold evidence ID is present in the plan's input evidence set and resolves in `data/evidence-ledger/ledger.json`;
+- the evidence ledger passes its versioned schema and digest checks;
+- the evidence is project-specific, not shared/disputed/unattributed, not model-inferred, and the baseline evidence comes from the contract's declared source resource;
+- evidence was observed and recorded before the planned action, and the evaluation window starts no earlier than the action time and ends after it.
+
+Missing contracts, unregistered contracts, missing evidence, invalid ledger digests, shared or inferred evidence, source mismatches, and invalid/future measurement windows fail closed. No Gateway request is emitted for a denied plan.
+
+The current OpenStrategist project registry has no active objective or measurement contract, and the evidence ledger has no records. Consequently, the current pilot is intentionally non-executable until an explicit, evidence-backed objective, baseline, target source, and evaluation window are registered. No baseline or target is inferred from CI success.
+
+Historical execution records without measurement contracts remain schema-valid so the outcome evaluator can classify legacy or incomplete executions as inconclusive/not-attributable rather than deleting history.
+
 ## Verification
 
 ```sh
