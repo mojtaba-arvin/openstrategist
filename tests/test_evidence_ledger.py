@@ -113,5 +113,27 @@ class EvidenceLedgerTests(unittest.TestCase):
                 build_ledger([], existing_ledger=existing)
 
 
+
+    def test_bundle_project_mismatch_is_disputed_not_trusted(self):
+        registry = copy.deepcopy(json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8")))
+        registry["projects"].append({
+            "project_id": "project-other", "name": "Other project", "status": "active",
+            "objectives": [], "context_snapshots": [],
+        })
+        source_id = registry["associations"][0]["source_resource_id"]
+        resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
+        registry["associations"][0]["project_id"] = "project-other"
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["evidence"][0]["source"]["resource_id"] = resource["immutable_id"]
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "misattributed.json", bundle)
+            ledger = build_ledger([path], project_registry=registry)
+
+        record = ledger["records"][0]
+        self.assertEqual(record["attribution"]["state"], "disputed")
+        self.assertEqual(record["attribution"]["project_ids"], ["project-other"])
+        self.assertEqual(ledger["summary"]["attribution_by_state"], {"disputed": 1})
+
 if __name__ == "__main__":
     unittest.main()
