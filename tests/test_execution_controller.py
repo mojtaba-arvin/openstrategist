@@ -366,5 +366,54 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["audit"]["base_sha"], "a" * 40)
 
 
+
+    def test_gateway_failure_with_ambiguous_side_effect_is_recorded_as_failed(self):
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=workflow_context(), timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+        )
+        self.assertEqual(plan["disposition"], "authorized_pending_execution")
+        self.assertEqual(plan["route"], "gateway")
+        record = build_execution_record(
+            plan, timestamp=TIMESTAMP, disposition="failed",
+            result={
+                "status": "error",
+                "stage": "workflow_dispatch",
+                "reason": "simulated_timeout_after_request_submission",
+                "side_effect_state": "unknown",
+            },
+            stop_or_rollback_status="gateway_result_unknown",
+        )
+
+        self.assertEqual(record["disposition"], "failed")
+        self.assertEqual(record["gateway_request_id"], "openstrategist-collector-001")
+        self.assertIsNone(record["head_sha"])
+        self.assertIsNone(record["merge_sha"])
+        self.assertEqual(record["result"]["side_effect_state"], "unknown")
+
+        ledger = load_execution_ledger()
+        updated = append_execution_record(ledger, record)
+        self.assertEqual(updated["records"][-1]["disposition"], "failed")
+        self.assertEqual(append_execution_record(updated, record), updated)
+        with self.assertRaisesRegex(ValueError, "idempotency key already belongs"):
+            append_execution_record(updated, {**record, "result": {"status": "success"}})
+
+    def test_policy_denied_gateway_plan_cannot_be_recorded_as_executed(self):
+        context = workflow_context()
+        context.pop("measurement_contracts")
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertIsNone(plan["gateway_request"])
+        with self.assertRaisesRegex(ExecutionPlanError, "denied plan cannot be recorded as executed"):
+            build_execution_record(
+                plan, timestamp=TIMESTAMP, disposition="executed",
+                result={"status": "success"}, stop_or_rollback_status="none",
+            )
+
 if __name__ == "__main__":
     unittest.main()
