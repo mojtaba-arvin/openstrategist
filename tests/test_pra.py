@@ -149,5 +149,32 @@ class PRATests(unittest.TestCase):
             self.assertNotIn("health", assessment)
 
 
+
+    def test_partial_coverage_is_visible_without_claiming_completeness(self):
+        source = REGISTRY["source_resources"][0]
+        registry = with_project(REGISTRY, ["project-alpha"], [
+            association("project-alpha", source["source_resource_id"])
+        ])
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = "project-alpha"
+        bundle["evidence"][0]["source"]["resource_id"] = source["immutable_id"]
+        bundle["evidence"][0]["observation_type"] = "github.pull_request.snapshot"
+        bundle["evidence"][0]["coverage"]["status"] = "partial"
+        bundle["evidence"][0]["coverage"]["reason"] = "permissions_limited"
+        bundle["coverage"][0]["status"] = "partial"
+        bundle["coverage"][0]["reason"] = "permissions_limited"
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        report = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        assessment = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project")
+        engineering = next(item for item in assessment["dimensions"] if item["dimension"] == "engineering")
+
+        self.assertEqual(engineering["support_label"], "partially_evidenced")
+        self.assertEqual(engineering["coverage_states"], ["partial"])
+        self.assertIn("One or more evidence records have partial", " ".join(engineering["limitations"]))
+        self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
+
 if __name__ == "__main__":
     unittest.main()
