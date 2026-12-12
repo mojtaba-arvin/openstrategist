@@ -122,6 +122,164 @@
                     "null"
                   ],
                   "format": "date-time"
+                },
+                "measurement_contracts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "indicator_id",
+                      "indicator_type",
+                      "metric",
+                      "unit",
+                      "source_resource_id",
+                      "cohort",
+                      "baseline",
+                      "target",
+                      "evaluation_window",
+                      "minimum_sample_size",
+                      "expected_direction",
+                      "confounders_to_track",
+                      "stop_conditions"
+                    ],
+                    "properties": {
+                      "indicator_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "indicator_type": {
+                        "enum": [
+                          "leading",
+                          "lagging"
+                        ]
+                      },
+                      "metric": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "unit": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "source_resource_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "cohort": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "baseline": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "window",
+                          "evidence_ids",
+                          "sample_size"
+                        ],
+                        "properties": {
+                          "value": {
+                            "type": "number"
+                          },
+                          "window": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "sample_size": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      },
+                      "target": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "operator",
+                          "value",
+                          "threshold_source",
+                          "evidence_ids"
+                        ],
+                        "properties": {
+                          "operator": {
+                            "enum": [
+                              "gte",
+                              "lte",
+                              "eq"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "threshold_source": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "evidence_ids": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "evaluation_window": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "start",
+                          "end"
+                        ],
+                        "properties": {
+                          "start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "end": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "minimum_sample_size": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "expected_direction": {
+                        "enum": [
+                          "increase",
+                          "decrease",
+                          "maintain"
+                        ]
+                      },
+                      "confounders_to_track": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "stop_conditions": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

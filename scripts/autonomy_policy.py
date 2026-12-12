@@ -208,6 +208,8 @@ def evaluate_action(
                 return deny("required_evidence_missing")
         mutating_actions = {"branch.create", "branch.update", "pull_request.create", "pull_request.merge", "workflow.dispatch"}
         if action in mutating_actions:
+            if not isinstance(context.get("project_id"), str) or not context["project_id"]:
+                return deny("project_id_missing")
             if not isinstance(context.get("proposal_id"), str) or not context["proposal_id"]:
                 return deny("decision_proposal_missing")
             if not isinstance(context.get("idempotency_key"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", context["idempotency_key"]):

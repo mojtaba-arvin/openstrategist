@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/outcome-evaluation-v1.schema.json",
+  "title": "OpenStrategist Execution-Linked Outcome Evaluation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "project_id",
+    "generated_at",
+    "execution_records_evaluated",
+    "outcomes",
+    "hypothesis_feedback",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^outcome-evaluation:sha256:[a-f0-9]{64}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "execution_records_evaluated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome_id",
+          "proposal_id",
+          "execution_id",
+          "policy_id",
+          "policy_version",
+          "repository_id",
+          "action",
+          "source_sha",
+          "base_sha",
+          "head_sha",
+          "merge_sha",
+          "classification",
+          "evaluation_window",
+          "indicator_results",
+          "supported_evidence_ids",
+          "contradicting_evidence_ids",
+          "not_attributable_evidence_ids",
+          "confounders",
+          "sample_size",
+          "limitations"
+        ],
+        "properties": {
+          "outcome_id": {
+            "type": "string",
+            "pattern": "^outcome:sha256:[a-f0-9]{64}$"
+          },
+          "proposal_id": {
+            "type": "string"
+          },
+          "execution_id": {
+            "type": "string"
+          },
+          "policy_id": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "repository_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string"
+          },
+          "source_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "base_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "head_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "merge_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "classification": {
+            "enum": [
+              "supported_contribution",
+              "unsupported",
+              "contradicted",
+              "inconclusive",
+              "not_attributable"
+            ]
+          },
+          "evaluation_window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "end": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "indicator_results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "indicator_id",
+                "indicator_type",
+                "metric",
+                "unit",
+                "baseline_value",
+                "post_value",
+                "target_value",
+                "sample_size",
+                "classification",
+                "baseline_evidence_ids",
+                "post_evidence_ids",
+                "confounders",
+                "reason"
+              ],
+              "properties": {
+                "indicator_id": {
+                  "type": "string"
+                },
+                "indicator_type": {
+                  "enum": [
+                    "leading",
+                    "lagging"
+                  ]
+                },
+                "metric": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "baseline_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "post_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "target_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sample_size": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "classification": {
+                  "enum": [
+                    "supported_contribution",
+                    "unsupported",
+                    "contradicted",
+                    "inconclusive",
+                    "not_attributable"
+                  ]
+                },
+                "baseline_evidence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "post_evidence_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "confounders": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "supported_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "contradicting_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "not_attributable_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "confounders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sample_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "hypothesis_feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hypothesis_id",
+          "suggested_status",
+          "reason",
+          "requires_human_review"
+        ],
+        "properties": {
+          "hypothesis_id": {
+            "type": "string"
+          },
+          "suggested_status": {
+            "enum": [
+              "supported_provisional",
+              "weakened",
+              "inconclusive"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requires_human_review": {
+            "const": true
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

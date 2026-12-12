@@ -41,6 +41,30 @@ def association(association_id, project_id, source_id, scope="project_specific",
 
 
 class ProjectRegistryTests(unittest.TestCase):
+
+    def test_measurement_contract_requires_project_specific_source_and_baseline_evidence(self):
+        registry = fixture_registry()
+        source_id = registry["source_resources"][0]["source_resource_id"]
+        registry["associations"] = [association("a1", "project-alpha", source_id)]
+        registry["projects"][0]["objectives"] = [{
+            "objective_id": "objective-alpha", "statement": "Improve setup completion.", "status": "active",
+        }]
+        registry["projects"][0]["objectives"][0]["measurement_contracts"] = [{
+            "indicator_id": "setup-completion", "indicator_type": "leading",
+            "metric": "successful setup completion rate", "unit": "percent",
+            "source_resource_id": source_id, "cohort": "pilot cohort",
+            "baseline": {"value": 20.0, "window": "2026-12-01/2026-12-07", "evidence_ids": ["baseline-1"], "sample_size": 10},
+            "target": {"operator": "gte", "value": 40.0, "threshold_source": "human-declared target", "evidence_ids": []},
+            "evaluation_window": {"start": "2026-12-08T00:00:00Z", "end": "2026-12-15T00:00:00Z"},
+            "minimum_sample_size": 10, "expected_direction": "increase",
+            "confounders_to_track": ["cohort changes"],
+            "stop_conditions": ["Stop if cohort definition changes."],
+        }]
+        validate_registry(registry)
+        registry["associations"][0]["attribution_scope"] = "shared"
+        with self.assertRaisesRegex(ProjectRegistryError, "not explicitly project-specific"):
+            validate_registry(registry)
+
     def test_current_registry_uses_recorded_pilot_mapping_and_preserves_missing_objectives(self):
         Draft202012Validator.check_schema(SCHEMA)
         validate_registry(REGISTRY)

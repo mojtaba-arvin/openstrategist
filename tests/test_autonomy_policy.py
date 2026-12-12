@@ -116,7 +116,8 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
     def test_branch_changes_require_issue_linked_topic_branch_and_no_force_push(self):
         good = {
             "branch": "feat/issue-62-add-policy-check", "force_push": False,
-            "issue_number": 62, "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "issue_number": 62, "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-branch-create", "input_evidence_ids": ["ev-1"],
             "source_sha": "a" * 40, "base_sha": "a" * 40,
         }
@@ -139,6 +140,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         good = {
             "head_branch": "feat/issue-62-add-policy-check",
             "base_branch": "main", "head_repo_id": 101, "issue_number": 62,
+            "project_id": "project-openstrategist-demo",
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-pr-create", "input_evidence_ids": ["ev-1"],
             "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
@@ -167,6 +169,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "base_branch": "main",
             "head_branch": "feat/issue-62-add-policy-check",
             "head_repo_id": 101, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "project_id": "project-openstrategist-demo",
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-pr-merge", "input_evidence_ids": ["ev-1"],
             "required_checks_state": "success",
@@ -197,6 +200,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
     def test_changed_paths_diff_limits_and_required_evidence_fail_closed(self):
         context = {
             "branch": "feat/issue-62-add-policy-check", "force_push": False,
+            "project_id": "project-openstrategist-demo",
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-branch-update", "input_evidence_ids": ["ev-1"],
             "source_sha": "b" * 40, "base_sha": "a" * 40,
@@ -222,6 +226,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "default_branch_sha": "a" * 40,
         }
         context = {
+            "project_id": "project-openstrategist-demo",
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "openstrategist-collector-dispatch",
             "workflow": ".github/workflows/collect-github-evidence.yml", "ref": "main",
@@ -240,6 +245,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
 
     def test_production_policy_pre_authorizes_merge_only_with_normal_governance(self):
         context = {
+            "project_id": "project-openstrategist-demo",
             "proposal_id": "decision-proposal:sha256:" + "1" * 64,
             "idempotency_key": "issue-62-governed-merge",
             "input_evidence_ids": ["ev-1"],
