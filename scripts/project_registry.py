@@ -59,7 +59,10 @@ def validate_registry(registry: dict[str, Any]) -> None:
             raise ProjectRegistryError(f"duplicate source_resource_id: {key}")
         if item["immutable_id"] in immutable_ids:
             raise ProjectRegistryError(f"duplicate provider immutable_id: {item['immutable_id']}")
-        if item["owner"]["provider_id"] != registry["owner"]["github_user_id"]:
+        if (
+            item["owner"]["provider_id"] != registry["owner"]["github_user_id"]
+            and item["lifecycle_state"] != "transferred"
+        ):
             raise ProjectRegistryError(f"source owner mismatch: {key}")
         resources[key] = item
         immutable_ids.add(item["immutable_id"])
@@ -109,6 +112,10 @@ def validate_registry(registry: dict[str, Any]) -> None:
         if end_value is not None and _time(end_value, "effective_to") <= start:
             raise ProjectRegistryError("effective_to must be later than effective_from")
         if association["state"] == "active":
+            if resources[source_id]["lifecycle_state"] == "transferred":
+                raise ProjectRegistryError(
+                    f"transferred source cannot have an active project association: {source_id}"
+                )
             pair = (association["project_id"], source_id)
             if pair in active_pairs:
                 raise ProjectRegistryError("duplicate active project/source association")

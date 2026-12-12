@@ -142,6 +142,36 @@ class ProjectRegistryTests(unittest.TestCase):
         ]
         self.assertEqual(build_projection(value)["summary"]["association_count"], 1)
 
+    def test_repository_rename_preserves_immutable_source_and_project_identity(self):
+        value = fixture_registry()
+        value["associations"] = [association("a1", "project-alpha", "github:repository:100")]
+        before = build_projection(value)
+        value["source_resources"][0]["locator"] = "mojtaba-arvin/renamed-repo"
+        after = build_projection(value)
+        self.assertEqual(value["source_resources"][0]["source_resource_id"], "github:repository:100")
+        self.assertEqual(value["source_resources"][0]["immutable_id"], "100")
+        self.assertEqual(after, before)
+
+    def test_transferred_source_is_preserved_but_removed_from_active_attribution(self):
+        value = fixture_registry()
+        source_id = "github:repository:100"
+        value["source_resources"][0]["owner"] = {"provider_id": 999, "login": "new-owner"}
+        value["source_resources"][0]["lifecycle_state"] = "transferred"
+        historical = association("a1", "project-alpha", source_id, state="revoked")
+        historical["effective_to"] = "2026-12-12T00:00:00Z"
+        value["associations"] = [historical]
+        result = build_projection(value)
+        attribution = next(item for item in result["source_attribution"] if item["source_resource_id"] == source_id)
+        self.assertEqual(attribution["state"], "unattributed")
+        alpha = next(item for item in result["projects"] if item["project_id"] == "project-alpha")
+        self.assertNotIn(source_id, alpha["project_specific_sources"])
+
+        active = copy.deepcopy(value)
+        active["associations"][0]["state"] = "active"
+        active["associations"][0]["effective_to"] = None
+        with self.assertRaisesRegex(ProjectRegistryError, "transferred source cannot have an active project association"):
+            build_projection(active)
+
     def test_projection_is_byte_stable_for_identical_input(self):
         value = fixture_registry()
         value["associations"] = [association("a1", "project-alpha", "github:repository:100")]
