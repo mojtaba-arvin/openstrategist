@@ -71,7 +71,7 @@ def _option(
     }
 
 
-def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str) -> dict[str, Any]:
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     _validate(sbd_run, SBD_SCHEMA, "SBD run")
@@ -109,6 +109,13 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         for constraint in snapshot["constraints"]
     })
     assessment_window = pra_run["inputs"]["assessment_window"]
+    prior_outcomes = prior_outcomes or []
+    if not isinstance(prior_outcomes, list) or any(not isinstance(item, dict) for item in prior_outcomes):
+        raise NBAError("prior outcomes must be a list of outcome summary objects")
+    outcome_ids = [item.get("outcome_id") for item in prior_outcomes]
+    if any(not isinstance(item, str) or not item for item in outcome_ids) or len(set(outcome_ids)) != len(outcome_ids):
+        raise NBAError("prior outcomes require unique non-empty outcome IDs")
+    outcome_ids = sorted(outcome_ids)
 
     options = []
     recommended_option_id = None
@@ -234,7 +241,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
 
     proposal_inputs = {
         "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
-        "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids,
+        "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids,
         "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
     }
     proposal_id = "decision-proposal:sha256:" + digest(proposal_inputs)
@@ -247,7 +254,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "assessment_window": assessment_window, "constraints": project_constraints,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
-        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids},
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids},
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
         "expected_mechanism": expected_mechanism, "target_outcome": target_outcome,
@@ -274,6 +281,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
         "decision_record": None, "execution_authorization": None,
         "measurement_contracts": objective.get("measurement_contracts", []) if objective else [],
+        "prior_outcomes": prior_outcomes,
     }
     _validate(report, PROPOSAL_SCHEMA, "Decision Proposal")
     return report
@@ -286,10 +294,24 @@ def main() -> int:
     parser.add_argument("--pra-run", type=Path, required=True)
     parser.add_argument("--sbd-run", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
+    parser.add_argument("--prior-outcomes", type=Path, help="Optional outcome-evaluation report used as historical feedback.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id)
+        prior_outcomes = []
+        if args.prior_outcomes:
+            outcome_report = _load(args.prior_outcomes)
+            raw_outcomes = outcome_report.get("outcomes")
+            if not isinstance(raw_outcomes, list):
+                raise NBAError("prior outcome report must contain an outcomes array")
+            for item in raw_outcomes:
+                evidence_ids = sorted(set(item.get("supported_evidence_ids", []) + item.get("contradicting_evidence_ids", []) + item.get("not_attributable_evidence_ids", [])))
+                prior_outcomes.append({
+                    "outcome_id": item["outcome_id"], "execution_id": item["execution_id"],
+                    "classification": item["classification"], "evidence_ids": evidence_ids,
+                    "limitations": item["limitations"],
+                })
+        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, NBAError, ValueError) as exc:
