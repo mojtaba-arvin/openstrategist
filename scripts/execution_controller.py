@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +43,16 @@ def _load(path: Path) -> dict[str, Any]:
 
 def _sha(value: Any) -> str | None:
     return value if isinstance(value, str) and len(value) == 40 and all(c in "0123456789abcdef" for c in value) else None
+
+
+def _parse_iso_datetime(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
+        raise ExecutionPlanError("measurement timestamps must be valid ISO 8601 date-times") from None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def _validate_evidence_ledger(ledger: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -148,8 +159,27 @@ def build_execution_plan(
                         decision = {**decision, "allowed": False, "reason": "measurement_contract_evidence_missing"}
                     else:
                         evidence_error = None
+                        action_at = _parse_iso_datetime(timestamp)
+                        for contract in measurement_contracts:
+                            window = contract["evaluation_window"]
+                            if not window.get("start") or not window.get("end"):
+                                evidence_error = "measurement_contract_window_invalid"
+                                break
+                            window_start = _parse_iso_datetime(window["start"])
+                            window_end = _parse_iso_datetime(window["end"])
+                            if window_start < action_at or window_end <= window_start:
+                                evidence_error = "measurement_contract_window_invalid"
+                                break
                         for evidence_id in sorted(required_evidence_ids):
+                            if evidence_error:
+                                break
                             evidence = evidence_by_id[evidence_id]
+                            if (
+                                _parse_iso_datetime(evidence["observed_at"]) > action_at
+                                or _parse_iso_datetime(evidence["recorded_at"]) > action_at
+                            ):
+                                evidence_error = "measurement_contract_evidence_not_pre_action"
+                                break
                             attribution = evidence["attribution"]
                             if (
                                 attribution["state"] != "project_specific"

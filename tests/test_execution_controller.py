@@ -20,7 +20,7 @@ REPOSITORY = {
     "default_branch_sha": "a" * 40,
 }
 ACTOR = {"id": 6056661, "login": "mojtaba-arvin"}
-TIMESTAMP = "2026-12-11T15:00:00Z"
+TIMESTAMP = "2026-12-12T07:00:00Z"
 BASE_REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
 CONTRACT = {
     "indicator_id": "policy-gate-success-rate",
@@ -38,7 +38,7 @@ CONTRACT = {
         "threshold_source": "pilot policy: required policy-gate must remain green",
         "evidence_ids": ["evidence-policy-gate-threshold"],
     },
-    "evaluation_window": {"start": "2026-12-12T00:00:00Z", "end": "2026-12-19T00:00:00Z"},
+    "evaluation_window": {"start": "2026-12-12T07:00:00Z", "end": "2026-12-19T00:00:00Z"},
     "minimum_sample_size": 1,
     "expected_direction": "maintain",
     "confounders_to_track": ["workflow definition changes", "runner image changes", "dependency updates"],
@@ -60,10 +60,11 @@ def project_registry_fixture():
 PROJECT_REGISTRY = project_registry_fixture()
 
 
-def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=False, mismatched_baseline_source=False):
+def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=False, mismatched_baseline_source=False, future_evidence=False):
     bundle_id = "bundle-openstrategist-measurement-baseline"
     evidence_ids = ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
     records = []
+    observed_at = "2026-12-12T07:05:00Z" if future_evidence else "2026-12-12T06:50:00Z"
     for evidence_id in evidence_ids:
         if evidence_id in missing_ids:
             continue
@@ -76,9 +77,9 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
             },
             "evidence_class": "model_inferred" if model_inferred else "source_observed",
             "observation_type": "github.check_run",
-            "occurred_at": "2026-12-12T06:50:00Z",
-            "observed_at": "2026-12-12T06:50:00Z",
-            "recorded_at": "2026-12-12T06:50:00Z",
+            "occurred_at": observed_at,
+            "observed_at": observed_at,
+            "recorded_at": observed_at,
             "provenance": {"method": "github_app", "reference": "workflow-run:48944122244"},
             "coverage": {"status": "complete_for_declared_scope", "scope": "policy-gate check-run"},
             "payload": {"conclusion": "success"},
@@ -98,7 +99,7 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "bundles": [{
             "bundle_id": bundle_id,
             "project_id": PROJECT_REGISTRY["projects"][0]["project_id"],
-            "created_at": "2026-12-12T06:50:00Z",
+            "created_at": observed_at,
             "bundle_digest": "a" * 64,
             "evidence_ids": [item["evidence_id"] for item in records],
             "coverage": [],
@@ -240,6 +241,28 @@ class ExecutionControllerTests(unittest.TestCase):
         )
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "measurement_contract_source_mismatch")
+
+    def test_measurement_window_must_start_at_or_after_action_time(self):
+        registry = project_registry_fixture()
+        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract["evaluation_window"]["start"] = "2026-12-12T06:59:00Z"
+        context = workflow_context()
+        context["measurement_contracts"][0]["evaluation_window"]["start"] = "2026-12-12T06:59:00Z"
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=registry, evidence_ledger=EVIDENCE_LEDGER,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_window_invalid")
+
+    def test_contract_evidence_must_be_observed_and_recorded_before_action(self):
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            evidence_ledger=evidence_ledger_fixture(future_evidence=True),
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "measurement_contract_evidence_not_pre_action")
 
     def test_invalid_evidence_ledger_digest_fails_closed(self):
         ledger = evidence_ledger_fixture()
