@@ -159,7 +159,7 @@ class ExecutionControllerTests(unittest.TestCase):
         context.pop("measurement_contracts")
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
         )
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "measurement_contract_missing")
@@ -170,7 +170,7 @@ class ExecutionControllerTests(unittest.TestCase):
         context["measurement_contracts"][0]["indicator_id"] = "unregistered-indicator"
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
         )
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "measurement_contract_not_registered")
@@ -181,7 +181,7 @@ class ExecutionControllerTests(unittest.TestCase):
         context["input_evidence_ids"].remove("evidence-baseline-policy-gate")
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
         )
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "measurement_contract_evidence_missing")
@@ -208,7 +208,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_contract_evidence_must_exist_in_the_validated_ledger(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
             evidence_ledger=evidence_ledger_fixture(missing_ids={"evidence-policy-gate-threshold"}),
         )
         self.assertEqual(plan["disposition"], "denied")
@@ -217,7 +217,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_shared_evidence_cannot_authorize_measurement_contract(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
             evidence_ledger=evidence_ledger_fixture(shared=True),
         )
         self.assertEqual(plan["disposition"], "denied")
@@ -226,7 +226,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_model_inferred_evidence_cannot_be_a_measurement_baseline(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
             evidence_ledger=evidence_ledger_fixture(model_inferred=True),
         )
         self.assertEqual(plan["disposition"], "denied")
@@ -235,7 +235,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_baseline_evidence_source_must_match_contract(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
             evidence_ledger=evidence_ledger_fixture(mismatched_baseline_source=True),
         )
         self.assertEqual(plan["disposition"], "denied")
@@ -247,7 +247,7 @@ class ExecutionControllerTests(unittest.TestCase):
         with self.assertRaisesRegex(ExecutionPlanError, "evidence ledger digest mismatch"):
             build_execution_plan(
                 POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
-                context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+                context=workflow_context(), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
                 evidence_ledger=ledger,
             )
 
@@ -294,7 +294,7 @@ class ExecutionControllerTests(unittest.TestCase):
         }
         plan = build_execution_plan(
             POLICY, REPOSITORY, "branch.create", actor=ACTOR,
-            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
         )
         record = build_execution_record(
             plan, timestamp=TIMESTAMP, disposition="executed",
@@ -335,7 +335,7 @@ class ExecutionControllerTests(unittest.TestCase):
         }
         plan = build_execution_plan(
             POLICY, REPOSITORY, "branch.create", actor=ACTOR,
-            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            context=with_measurement_contracts(context), timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
         )
         self.assertEqual(plan["disposition"], "authorized_pending_execution")
         self.assertEqual(plan["route"], "github_connector")
