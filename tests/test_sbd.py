@@ -194,10 +194,11 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(len(source_candidates), 1)
         self.assertEqual(source_candidates[0]["source_scope"]["shared_source_ids"], [registry["associations"][0]["source_resource_id"]])
 
-    def test_ci_backlog_and_stale_dependency_observations_are_not_bottleneck_causes(self):
+    def test_repository_activity_and_operational_symptoms_are_not_bottleneck_causes(self):
         registry = registry_with_objective()
         for observation_type in (
             "github.workflow_run.failed",
+            "github.commit.activity",
             "github.issue.backlog",
             "github.dependency.stale",
         ):
