@@ -1,0 +1,43 @@
+{
+  "associations": [
+    {
+      "attribution_scope": "unattributed",
+      "rationale": "Automatic discovery establishes source identity, not strategic-project ownership or relevance.",
+      "source_resource_id": "github:repository:1459775151",
+      "status": "unknown"
+    }
+  ],
+  "candidate_id": "github:repository:1459775151",
+  "classification": {
+    "confidence": null,
+    "rationale": "A repository alone does not establish project purpose, lifecycle stage, or strategic intent.",
+    "stage": "uncertain"
+  },
+  "created_at": "2026-12-13T11:14:15Z",
+  "display_name": "mojtaba-arvin/agent-native",
+  "lifecycle": {
+    "first_seen_at": "2026-12-13T11:14:15Z",
+    "last_seen_at": "2026-12-13T11:14:15Z",
+    "state": "active"
+  },
+  "project_id": "github-repository-1459775151",
+  "provenance": {
+    "discovery_method": "github_app_installation",
+    "installation_id": "191132662",
+    "observed_at": "2026-12-13T11:14:15Z",
+    "source_identity": "immutable_github_repository_id"
+  },
+  "schema_version": "1.0",
+  "source_resources": [
+    {
+      "default_branch": "research/reboot-core",
+      "locator": "mojtaba-arvin/agent-native",
+      "provider": "github",
+      "resource_id": "1459775151",
+      "resource_type": "repository",
+      "visibility": "public"
+    }
+  ],
+  "status": "provisional",
+  "updated_at": "2026-12-13T11:14:15Z"
+}
