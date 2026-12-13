@@ -51,7 +51,7 @@ def source_ref(repository: str, resource_id: str | None = None) -> str:
     return f"github:repository:{resource_id}" if resource_id else f"github:repository:{repository}"
 
 
-def query_hash(
+def query_provenance(
     repository_ref: str,
     scope: str,
     request_url: str,
@@ -60,9 +60,9 @@ def query_hash(
     status: str,
     reason: str | None,
     cursor: str | None,
-) -> str:
-    """Hash the exact normalized request and its observed pagination boundary."""
-    material = {
+) -> dict[str, Any]:
+    """Capture a verifiable query descriptor and its digest."""
+    descriptor = {
         "provider": "github",
         "api_version": API_VERSION,
         "method": "GET",
@@ -74,7 +74,10 @@ def query_hash(
         "coverage_reason": reason,
         "cursor": cursor,
     }
-    return "sha256:" + sha256_text(canonical_json(material))
+    return {
+        "query_hash": "sha256:" + sha256_text(canonical_json(descriptor)),
+        "query_descriptor": descriptor,
+    }
 
 
 def load_token() -> str:
@@ -421,7 +424,7 @@ def collect_project(
                     "observed_to": observed_at,
                     "cursor": None,
                     **({
-                        "query_hash": query_hash(
+                        **query_provenance(
                             str(mapped_repository_id or repository), "repository", metadata_url,
                             max_pages=1, status="unavailable", reason=reason, cursor=None,
                         )
@@ -438,7 +441,7 @@ def collect_project(
             "observed_from": observed_at,
             "observed_to": observed_at,
             "cursor": None,
-            "query_hash": query_hash(
+            **query_provenance(
                 repository_id, "repository", metadata_url,
                 max_pages=1, status="complete_for_declared_scope", reason=None, cursor=None,
             ),
@@ -473,7 +476,7 @@ def collect_project(
                     "observed_from": observed_at,
                     "observed_to": observed_at,
                     "cursor": None,
-                    "query_hash": query_hash(
+                    **query_provenance(
                         repository_id, scope, url, max_pages=max_pages,
                         status="unavailable", reason=str(exc), cursor=None,
                     ),
@@ -487,7 +490,7 @@ def collect_project(
                 "observed_from": observed_at,
                 "observed_to": observed_at,
                 "cursor": cursor,
-                "query_hash": query_hash(
+                **query_provenance(
                     repository_id, scope, url, max_pages=max_pages,
                     status=status, reason=reason, cursor=cursor,
                 ),
