@@ -35,6 +35,19 @@ def make_bundle(*, captured_query: bool = True) -> dict:
     return bundle
 
 
+def make_project_bundle() -> dict:
+    bundle = make_bundle()
+    bundle["project_id"] = "github-repository-1484734686"
+    bundle["evidence"][0]["source"]["resource_id"] = "1484734686"
+    bundle["coverage"][0]["source_ref"] = "github:repository:1484734686"
+    bundle["coverage"][0].update(query_provenance(
+        "1484734686", "pull_requests",
+        "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls?per_page=100&state=all",
+        max_pages=10, status="complete_for_declared_scope", reason=None, cursor=None,
+    ))
+    return bundle
+
+
 def make_pra(evidence_id: str, *, subject_type: str = "source_candidate") -> dict:
     source_id = "github:repository:12345"
     subject = {
@@ -181,9 +194,7 @@ class DecisionClaimTests(unittest.TestCase):
 
     def test_strategic_project_claim_uses_registry_not_legacy_bundle_project_id(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
-        bundle = copy.deepcopy(self.bundle)
-        bundle["project_id"] = "github-repository-1484734686"
-        bundle["evidence"][0]["source"]["resource_id"] = "1484734686"
+        bundle = make_project_bundle()
         path = write_json(self.root / "legacy-project-id.json", bundle)
         ledger = build_ledger([path], project_registry=registry)
         pra = make_pra(self.evidence_id, subject_type="strategic_project")
@@ -207,9 +218,7 @@ class DecisionClaimTests(unittest.TestCase):
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
         registry["associations"][0]["attribution_scope"] = "disputed"
-        bundle = copy.deepcopy(self.bundle)
-        bundle["project_id"] = "github-repository-1484734686"
-        bundle["evidence"][0]["source"]["resource_id"] = "1484734686"
+        bundle = make_project_bundle()
         path = write_json(self.root / "disputed-project-id.json", bundle)
         ledger = build_ledger([path], project_registry=registry)
         pra = make_pra(self.evidence_id, subject_type="strategic_project")
