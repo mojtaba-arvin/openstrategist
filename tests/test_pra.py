@@ -135,6 +135,69 @@ class PRATests(unittest.TestCase):
         self.assertEqual(engineering["model_inferred_evidence_ids"], ["evidence-model-inferred-001"])
         self.assertNotIn("evidence-model-inferred-001", engineering["evidence_ids"])
 
+
+    def test_disputed_bundle_claim_remains_visible_without_project_evidence_leakage(self):
+        registry = copy.deepcopy(REGISTRY)
+        original_project_id = registry["projects"][0]["project_id"]
+        other_project = copy.deepcopy(registry["projects"][0])
+        other_project["project_id"] = "project-other"
+        other_project["name"] = "Other project"
+        registry["projects"].append(other_project)
+        source_id = registry["associations"][0]["source_resource_id"]
+        resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
+        registry["associations"][0]["project_id"] = "project-other"
+
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = original_project_id
+        bundle["evidence"][0]["source"]["resource_id"] = resource["immutable_id"]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "misattributed.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+
+        self.assertEqual(ledger["records"][0]["attribution"]["state"], "disputed")
+        report = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        project_assessment = next(
+            item for item in report["assessments"]
+            if item["subject"]["type"] == "strategic_project" and item["subject"]["project_id"] == "project-other"
+        )
+        self.assertTrue(all("evidence-example-001" not in dimension["evidence_ids"] for dimension in project_assessment["dimensions"]))
+
+        source_assessment = next(
+            item for item in report["assessments"]
+            if item["subject"]["type"] == "source_candidate" and item["subject"]["source_resource_id"] == source_id
+        )
+        engineering = next(item for item in source_assessment["dimensions"] if item["dimension"] == "engineering")
+        self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
+        self.assertEqual(engineering["attribution_state"], "disputed")
+
+    def test_old_evidence_freshness_remains_unassessed_in_pra(self):
+        source = REGISTRY["source_resources"][0]
+        registry = with_project(REGISTRY, ["project-alpha"], [
+            association("project-alpha", source["source_resource_id"])
+        ])
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = "project-alpha"
+        bundle["evidence"][0]["source"]["resource_id"] = source["immutable_id"]
+        bundle["evidence"][0]["observation_type"] = "github.pull_request.snapshot"
+        bundle["created_at"] = "2020-12-07T04:00:00Z"
+        bundle["coverage"][0]["observed_from"] = "2020-12-01T00:00:00Z"
+        bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
+        bundle["evidence"][0]["occurred_at"] = "2020-12-06T10:00:00Z"
+        bundle["evidence"][0]["observed_at"] = "2020-12-07T03:59:00Z"
+        bundle["evidence"][0]["recorded_at"] = "2020-12-07T03:59:01Z"
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "old.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+
+        report = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        assessment = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project")
+        engineering = next(item for item in assessment["dimensions"] if item["dimension"] == "engineering")
+        self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
+        self.assertEqual(engineering["freshness_state"], "not_assessed")
+
+
     def test_identical_inputs_and_generated_time_produce_stable_run_id(self):
         first = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
         second = run_pra(copy.deepcopy(REGISTRY), copy.deepcopy(LEDGER), copy.deepcopy(PORTFOLIO), generated_at=AS_OF)
