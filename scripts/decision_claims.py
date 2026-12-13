@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -21,6 +22,7 @@ CLAIM_SCHEMA = ROOT / "schemas" / "decision-claim-v1.schema.json"
 MANIFEST_SCHEMA = ROOT / "schemas" / "decision-claim-manifest-v1.schema.json"
 POLICY_SCHEMA = ROOT / "schemas" / "autonomy-policy-v1.schema.json"
 POLICY_PATH = ROOT / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"
+API_ROOT = "https://api.github.com"
 
 OBJECT_SCOPE = {
     "repository": "repository",
@@ -66,16 +68,87 @@ def _is_sha256(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", value) is not None
 
 
+def _captured_query_descriptor_errors(
+    descriptor: dict[str, Any],
+    coverage: dict[str, Any],
+    record: dict[str, Any],
+    project_registry: dict[str, Any] | None,
+) -> list[str]:
+    errors: list[str] = []
+    source = record.get("source", {})
+    repository_id = str(source.get("resource_id", ""))
+    scope = coverage.get("scope")
+    if descriptor.get("provider") != "github":
+        errors.append("query_provider_mismatch")
+    if descriptor.get("api_version") != "2022-11-28":
+        errors.append("query_api_version_mismatch")
+    if descriptor.get("method") != "GET":
+        errors.append("query_method_mismatch")
+    if descriptor.get("repository_ref") != repository_id:
+        errors.append("query_repository_ref_mismatch")
+    if descriptor.get("scope") != scope:
+        errors.append("query_scope_mismatch")
+    for field in ("coverage_status", "coverage_reason", "cursor"):
+        if descriptor.get(field) != coverage.get("status" if field == "coverage_status" else "reason" if field == "coverage_reason" else "cursor"):
+            errors.append(f"query_{field}_mismatch")
+    max_pages = descriptor.get("max_pages")
+    if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 10:
+        errors.append("query_max_pages_invalid")
+
+    resources = (project_registry or {}).get("source_resources", [])
+    source_id = f"{source.get('provider')}:{source.get('resource_type')}:{repository_id}"
+    resource = next((item for item in resources if item.get("source_resource_id") == source_id), None)
+    locator = resource.get("locator") if isinstance(resource, dict) else None
+    if not isinstance(locator, str) or not locator:
+        errors.append("query_repository_locator_unresolved")
+        return errors
+
+    request_url = descriptor.get("request_url")
+    try:
+        parsed = urlparse(request_url) if isinstance(request_url, str) else None
+    except ValueError:
+        parsed = None
+    if (
+        parsed is None or parsed.scheme != "https" or parsed.netloc != "api.github.com"
+        or parsed.username or parsed.password or parsed.fragment
+    ):
+        errors.append("query_request_url_invalid")
+        return errors
+
+    contract = QUERY_CONTRACT.get(scope)
+    if scope == "repository":
+        valid_paths = {f"/repositories/{repository_id}", f"/repos/{locator}"}
+        expected_params: dict[str, list[str]] = {}
+    elif contract is not None:
+        endpoint, params = contract
+        valid_paths = {f"/repos/{locator}/{endpoint}"}
+        expected_params = {key: [str(value)] for key, value in params.items()}
+    else:
+        errors.append("query_scope_unsupported")
+        return errors
+    if parsed.path not in valid_paths:
+        errors.append("query_endpoint_repository_mismatch")
+    if parse_qs(parsed.query, keep_blank_values=True) != expected_params:
+        errors.append("query_endpoint_parameters_mismatch")
+    return errors
+
+
 def _query_hash(
-    coverage: dict[str, Any], record: dict[str, Any]
+    coverage: dict[str, Any],
+    record: dict[str, Any],
+    project_registry: dict[str, Any] | None,
 ) -> tuple[str | None, str, dict[str, Any] | None]:
     captured = coverage.get("query_hash")
     descriptor = coverage.get("query_descriptor")
-    if captured is not None:
+    if captured is not None or descriptor is not None:
         if not _is_sha256(captured) or not isinstance(descriptor, dict):
             return None, "invalid", descriptor if isinstance(descriptor, dict) else None
         actual = "sha256:" + sha256_bytes(canonical_json(descriptor).encode("utf-8"))
-        return (captured, "captured", descriptor) if actual == captured else (None, "invalid", descriptor)
+        if actual != captured:
+            return None, "invalid", descriptor
+        if _captured_query_descriptor_errors(descriptor, coverage, record, project_registry):
+            return None, "invalid", descriptor
+        return captured, "captured", descriptor
     scope = coverage.get("scope")
     contract = QUERY_CONTRACT.get(scope)
     provenance = record.get("provenance", {})
@@ -115,6 +188,7 @@ def _evidence_ref(
     ledger_bundle_map: dict[str, dict[str, Any]],
     bundle_digest_map: dict[str, str],
     bundle_evidence_map: dict[str, dict[str, dict[str, Any]]],
+    project_registry: dict[str, Any] | None,
 ) -> tuple[dict[str, Any], list[str], bool]:
     blockers: list[str] = []
     source = record.get("source", {})
@@ -148,9 +222,9 @@ def _evidence_ref(
             blockers.append(f"bundle_coverage_missing:{bundle_id}")
             continue
         for coverage in matches:
-            query_hash, query_basis, query_descriptor = _query_hash(coverage, record)
+            query_hash, query_basis, query_descriptor = _query_hash(coverage, record, project_registry)
             if query_hash is None:
-                blockers.append(f"query_hash_unavailable:{bundle_id}:{expected_scope}")
+                blockers.append(f"query_hash_{query_basis}:{bundle_id}:{expected_scope}")
             else:
                 query_bases.add(query_basis)
             bundle_refs.append({
@@ -219,6 +293,7 @@ def build_decision_claim_manifest(
     ledger: dict[str, Any],
     bundle_paths: list[Path],
     *,
+    project_registry: dict[str, Any] | None = None,
     policy: dict[str, Any] | None = None,
     build_sha: str | None = None,
     generated_at: str | None = None,
@@ -325,6 +400,7 @@ def build_decision_claim_manifest(
                     evidence_ref_cache[evidence_id] = _evidence_ref(
                         record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map,
                         bundle_digest_map=bundle_digest_map, bundle_evidence_map=bundle_evidence_map,
+                        project_registry=project_registry,
                     )
                 ref, ref_blockers, captured_query = evidence_ref_cache[evidence_id]
                 evidence_refs.append(ref)
