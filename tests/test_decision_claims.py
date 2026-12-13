@@ -213,7 +213,7 @@ class DecisionClaimTests(unittest.TestCase):
             claim["evidence_refs"][0]["attribution"],
             {"state": "project_specific", "project_ids": ["project-openstrategist-demo"], "freshness_state": "not_assessed"},
         )
-        self.assertEqual(claim["evidence_refs"][0]["bundle_project_ids"], ["github-repository-1484734686"])
+        self.assertEqual(ledger["records"][0]["bundle_project_ids"], ["github-repository-1484734686"])\n        self.assertEqual(claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"], bundle["bundle_id"])
 
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
