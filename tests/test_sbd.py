@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.evidence_ledger import build_ledger, digest
+from scripts.evidence_ledger import build_ledger
 from scripts.pra import run_pra
 from scripts.sbd import SBD_SCHEMA, run_sbd
 
@@ -88,16 +88,11 @@ def make_bundle(registry, signals, *, evidence_class="human_reported"):
     return bundle
 
 
-def run_with_bundle(registry, bundle, *, freshness_state=None):
+def run_with_bundle(registry, bundle):
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "bundle.json"
         path.write_text(json.dumps(bundle), encoding="utf-8")
         ledger = build_ledger([path], project_registry=registry)
-    if freshness_state is not None:
-        for record in ledger["records"]:
-            record["attribution"]["freshness_state"] = freshness_state
-        body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
-        ledger["ledger_digest"] = digest(body)
     pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
     return ledger, pra, run_sbd(registry, ledger, pra, PROJECT_ID)
 
@@ -200,7 +195,7 @@ class SBDTests(unittest.TestCase):
                 self.assertEqual(report["candidates"], [])
                 self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
 
-    def test_insufficient_or_stale_freshness_prevents_hypothesis_ranking(self):
+    def test_two_comparable_candidates_are_not_ranked_without_freshness_policy(self):
         registry = registry_with_objective()
         first = signal_payload()
         second = signal_payload(
@@ -211,30 +206,37 @@ class SBDTests(unittest.TestCase):
             reversibility={"level": "costly_to_reverse", "rationale": "The change requires a coordinated rollout."},
             uncertainty={"level": "high", "rationale": "The second cohort is poorly observed."},
         )
-        bundle = make_bundle(registry, [first, second])
-        for freshness_state in ("not_assessed", "unknown", "stale"):
-            with self.subTest(freshness_state=freshness_state):
-                _, _, report = run_with_bundle(registry, bundle, freshness_state=freshness_state)
-                self.assertEqual(len(report["candidates"]), 2)
-                self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
-                self.assertIn("freshness", report["comparison"]["rationale"].lower())
-
-    def test_two_comparable_candidates_use_partial_order_without_aggregate_score(self):
-        registry = registry_with_objective()
-        first = signal_payload()
-        second = signal_payload(
-            symptom="A second cohort cannot complete setup.",
-            proposed_constraint="A second prerequisite is not documented.",
-            severity={"level": "low", "rationale": "The symptom affects a smaller declared cohort."},
-            leverage={"level": "low", "rationale": "The proposed change has limited scope."},
-            reversibility={"level": "costly_to_reverse", "rationale": "The change requires a coordinated rollout."},
-            uncertainty={"level": "high", "rationale": "The second cohort is poorly observed."},
-        )
-        _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]), freshness_state="current")
+        _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]))
         self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "partial_order")
-        self.assertEqual(len(report["comparison"]["dominance_edges"]), 1)
+        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
+        self.assertEqual(report["comparison"]["dominance_edges"], [])
+        self.assertIn("freshness", report["comparison"]["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
+
+    def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
+        registry = registry_with_objective()
+        signals = [signal_payload(), signal_payload(
+            symptom="A second cohort cannot complete setup.",
+            proposed_constraint="A second prerequisite is not documented.",
+        )]
+        bundle = make_bundle(registry, signals)
+        bundle["created_at"] = "2020-12-07T04:00:00Z"
+        for record in bundle["evidence"]:
+            record["occurred_at"] = "2020-12-06T10:00:00Z"
+            record["observed_at"] = "2020-12-07T03:59:00Z"
+            record["recorded_at"] = "2020-12-07T03:59:01Z"
+        bundle["coverage"][0]["observed_from"] = "2020-12-01T00:00:00Z"
+        bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
+
+        _, _, report = run_with_bundle(registry, bundle)
+        self.assertEqual(len(report["candidates"]), 2)
+        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
+        self.assertIn("freshness", report["comparison"]["rationale"].lower())
+        self.assertTrue(all(
+            evidence["freshness_state"] == "not_assessed"
+            for candidate in report["candidates"]
+            for evidence in candidate["supporting_evidence"]
+        ))
 
     def test_incomplete_signal_is_rejected_and_does_not_become_a_candidate(self):
         registry = registry_with_objective()
