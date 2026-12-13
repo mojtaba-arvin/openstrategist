@@ -202,7 +202,7 @@ class PRATests(unittest.TestCase):
 
     def test_mixed_source_evidence_is_attributed_to_each_project_without_cross_leakage(self):
         resources = REGISTRY["source_resources"][:3]
-        registry = with_project(["project-alpha", "project-beta"] if False else REGISTRY, ["project-alpha", "project-beta"], [
+        registry = with_project(REGISTRY, ["project-alpha", "project-beta"], [
             association("project-alpha", resources[0]["source_resource_id"], suffix="alpha-a"),
             association("project-alpha", resources[1]["source_resource_id"], suffix="alpha-b"),
             association("project-beta", resources[2]["source_resource_id"], suffix="beta-a"),
