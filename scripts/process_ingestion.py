@@ -153,6 +153,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
     ]
     decision_claims = build_decision_claim_manifest(
         pra_run, evidence_ledger, bundle_paths,
+        project_registry=project_registry,
         policy=load_json(ROOT / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
         build_sha=os.environ.get("GITHUB_SHA"),
         generated_at=generated_at,
