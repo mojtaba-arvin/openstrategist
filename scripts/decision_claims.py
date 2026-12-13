@@ -66,15 +66,21 @@ def _is_sha256(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", value) is not None
 
 
-def _query_hash(coverage: dict[str, Any], record: dict[str, Any]) -> tuple[str | None, str]:
+def _query_hash(
+    coverage: dict[str, Any], record: dict[str, Any]
+) -> tuple[str | None, str, dict[str, Any] | None]:
     captured = coverage.get("query_hash")
+    descriptor = coverage.get("query_descriptor")
     if captured is not None:
-        return (captured, "captured") if _is_sha256(captured) else (None, "invalid")
+        if not _is_sha256(captured) or not isinstance(descriptor, dict):
+            return None, "invalid", descriptor if isinstance(descriptor, dict) else None
+        actual = "sha256:" + sha256_bytes(canonical_json(descriptor).encode("utf-8"))
+        return (captured, "captured", descriptor) if actual == captured else (None, "invalid", descriptor)
     scope = coverage.get("scope")
     contract = QUERY_CONTRACT.get(scope)
     provenance = record.get("provenance", {})
     if contract is None or provenance.get("collector_version") != "0.1.0":
-        return None, "unavailable"
+        return None, "unavailable", None
     endpoint, params = contract
     source = record.get("source", {})
     material = {
@@ -95,7 +101,7 @@ def _query_hash(coverage: dict[str, Any], record: dict[str, Any]) -> tuple[str |
         "collector_version": provenance.get("collector_version"),
         "normalizer_version": provenance.get("normalizer_version"),
     }
-    return "sha256:" + sha256_bytes(canonical_json(material).encode("utf-8")), "reconstructed"
+    return "sha256:" + sha256_bytes(canonical_json(material).encode("utf-8")), "reconstructed", material
 
 
 def _bundle_scope(record: dict[str, Any]) -> str | None:
@@ -123,6 +129,18 @@ def _evidence_ref(
             continue
         if digest(bundle) != ledger_bundle.get("bundle_digest"):
             blockers.append(f"bundle_digest_mismatch:{bundle_id}")
+        bundle_record = next(
+            (item for item in bundle.get("evidence", []) if item.get("evidence_id") == record.get("evidence_id")),
+            None,
+        )
+        if bundle_record is None:
+            blockers.append(f"bundle_evidence_id_missing:{bundle_id}")
+        else:
+            try:
+                if evidence_record_digest(bundle_record) != record.get("record_digest"):
+                    blockers.append(f"bundle_record_digest_mismatch:{bundle_id}")
+            except (KeyError, TypeError):
+                blockers.append(f"bundle_record_invalid:{bundle_id}")
         matches = [
             item for item in ledger_bundle.get("coverage", [])
             if item.get("source_ref") == expected_source_ref and item.get("scope") == expected_scope
@@ -131,7 +149,7 @@ def _evidence_ref(
             blockers.append(f"bundle_coverage_missing:{bundle_id}")
             continue
         for coverage in matches:
-            query_hash, query_basis = _query_hash(coverage, record)
+            query_hash, query_basis, query_descriptor = _query_hash(coverage, record)
             if query_hash is None:
                 blockers.append(f"query_hash_unavailable:{bundle_id}:{expected_scope}")
             else:
@@ -143,6 +161,7 @@ def _evidence_ref(
                 "collector_version": bundle.get("collector", {}).get("version", ""),
                 "normalizer_version": record.get("provenance", {}).get("normalizer_version", ""),
                 "query_hash": query_hash,
+                "query_descriptor": query_descriptor,
                 "query_hash_basis": query_basis,
                 "coverage_status": coverage.get("status", "unknown"),
                 "cursor": coverage.get("cursor"),
@@ -179,6 +198,7 @@ def _evidence_ref(
                 "bundle_id": item["bundle_id"],
                 "query_hash": item["query_hash"],
                 "basis": item["query_hash_basis"],
+                "query_descriptor": item["query_descriptor"],
             }
             for item in bundle_refs if item["query_hash"] is not None
         ],
