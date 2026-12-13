@@ -21,7 +21,7 @@ try:
     from scripts.project_registry import validate_registry
 except ModuleNotFoundError:
     from execution_controller import load_execution_ledger
-    from github_collector import GitHubClient, collect_project, safe_filename, utc_now, write_bundles
+    from github_collector import GitHubClient, collect_project, load_token, safe_filename, utc_now
     from project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
