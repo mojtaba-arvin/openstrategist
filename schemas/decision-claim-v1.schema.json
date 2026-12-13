@@ -1,0 +1,477 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/decision-claim-v1.schema.json",
+  "title": "OpenStrategist DecisionClaim v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "claim_id",
+    "subject",
+    "dimension",
+    "claim",
+    "support_label",
+    "evidence_ids",
+    "evidence_refs",
+    "planner",
+    "policy",
+    "journal",
+    "schema_freshness",
+    "traceability_status",
+    "blockers",
+    "limitations",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^decision-claim:sha256:[a-f0-9]{64}$"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "subject_id",
+        "project_id",
+        "source_resource_id"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "strategic_project",
+            "source_candidate"
+          ]
+        },
+        "subject_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_resource_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "dimension": {
+      "enum": [
+        "value",
+        "product",
+        "engineering",
+        "operational",
+        "sustainability"
+      ]
+    },
+    "claim": {
+      "type": "string",
+      "minLength": 1
+    },
+    "support_label": {
+      "enum": [
+        "partially_evidenced",
+        "contradicted"
+      ]
+    },
+    "evidence_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "source",
+          "query_hashes",
+          "result_hash",
+          "record_digest",
+          "evidence_class",
+          "observed_at",
+          "recorded_at",
+          "attribution",
+          "bundle_refs"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "resource_type",
+              "resource_id",
+              "object_type",
+              "object_id"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resource_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resource_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "object_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "query_hashes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "bundle_id",
+                "query_hash",
+                "basis"
+              ],
+              "properties": {
+                "bundle_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "query_hash": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "basis": {
+                  "enum": [
+                    "captured",
+                    "reconstructed"
+                  ]
+                }
+              }
+            }
+          },
+          "result_hash": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "record_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "evidence_class": {
+            "enum": [
+              "source_observed",
+              "external_observed",
+              "human_reported",
+              "deterministic_derived",
+              "model_inferred"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attribution": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "project_ids",
+              "freshness_state"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "project_specific",
+                  "shared",
+                  "disputed",
+                  "unattributed",
+                  "unknown"
+                ]
+              },
+              "project_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "freshness_state": {
+                "const": "not_assessed"
+              }
+            }
+          },
+          "bundle_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "bundle_id",
+                "bundle_digest",
+                "schema_version",
+                "collector_version",
+                "normalizer_version",
+                "query_hash",
+                "query_hash_basis",
+                "coverage_status",
+                "cursor"
+              ],
+              "properties": {
+                "bundle_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "bundle_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "schema_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "collector_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "normalizer_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "query_hash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "query_hash_basis": {
+                  "enum": [
+                    "captured",
+                    "reconstructed",
+                    "unavailable",
+                    "invalid"
+                  ]
+                },
+                "coverage_status": {
+                  "enum": [
+                    "complete_for_declared_scope",
+                    "partial",
+                    "not_collected",
+                    "unavailable",
+                    "not_applicable",
+                    "unknown"
+                  ]
+                },
+                "cursor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "planner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "run_id",
+        "build_sha"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_id",
+        "schema_version",
+        "policy_digest",
+        "status",
+        "role"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "enum": [
+            "enabled",
+            "disabled"
+          ]
+        },
+        "role": {
+          "const": "execution_boundary_context_only"
+        }
+      }
+    },
+    "journal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ledger_id",
+        "schema_version",
+        "normalizer_version",
+        "ledger_digest",
+        "integrity_verified"
+      ],
+      "properties": {
+        "ledger_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalizer_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ledger_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "integrity_verified": {
+          "const": true
+        }
+      }
+    },
+    "schema_freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle_schema_versions",
+        "current_bundle_schema_version",
+        "bundle_schema_sha256",
+        "ledger_schema_version",
+        "ledger_schema_sha256",
+        "validated_at",
+        "state"
+      ],
+      "properties": {
+        "bundle_schema_versions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "current_bundle_schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bundle_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ledger_schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ledger_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "validated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "state": {
+          "enum": [
+            "current",
+            "stale"
+          ]
+        }
+      }
+    },
+    "traceability_status": {
+      "enum": [
+        "captured",
+        "reconstructed",
+        "blocked"
+      ]
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
