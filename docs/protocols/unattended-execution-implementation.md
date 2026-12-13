@@ -54,7 +54,7 @@ Before the controller emits an authorized plan or a Gateway request, it verifies
 
 Missing contracts, unregistered contracts, missing evidence, invalid ledger digests, shared or inferred evidence, source mismatches, and invalid/future measurement windows fail closed. No Gateway request is emitted for a denied plan.
 
-The current OpenStrategist project registry has no active objective or measurement contract, and the evidence ledger has no records. Consequently, the current pilot is intentionally non-executable until an explicit, evidence-backed objective, baseline, target source, and evaluation window are registered. No baseline or target is inferred from CI success.
+The OpenStrategist project registry now contains an active owner-declared pilot objective, but no action-level measurement contract is attached to it. The canonical `data/evidence-ledger/ledger.json` is empty, so no project-specific baseline or target evidence is registered. Consequently, the current pilot remains intentionally non-executable until a contract references admissible baseline and threshold evidence, a cohort, sample-size rule, evaluation window, confounders, and stop conditions. No baseline or target is inferred from CI success or temporary workflow artifacts.
 
 Historical execution records without measurement contracts remain schema-valid so the outcome evaluator can classify legacy or incomplete executions as inconclusive/not-attributable rather than deleting history.
 
@@ -74,7 +74,7 @@ The current implementation provides policy evaluation, bounded plan generation, 
 
 The workflow validates each exported Evidence Bundle, reconciles it with the existing append-only evidence ledger, runs the outcome evaluator, and publishes the observation manifest, bundles, reconciled ledger, and outcome report as a 90-day artifact. Incomplete API coverage remains partial; absence of a matching record is not interpreted as zero or success. CI/workflow success remains an engineering observation only. Without a registered pre-action measurement contract and eligible baseline/target evidence, outcome classification remains inconclusive; the observer cannot authorize or perform a repository write.
 
-The current registry has no executed records or active measurement contract, so an initial scheduled run is expected to produce an empty observation set and an explicit no-outcome report. This validates the safe empty-state path, not a live execution pilot.
+The current execution ledger has no executed records and the active objective has no measurement contract, so the observer is expected to produce an empty observation set and an explicit no-outcome report. This validates the safe empty-state path, not a live execution pilot.
 
 
 Post-action outcome measurements must carry the exact `execution_id` from the immutable execution record. The evaluator ignores measurements linked to another execution, even when indicator, repository, cohort, and time window otherwise match. Legacy post measurements without an execution ID remain historical evidence but cannot be attributed to a new execution.
