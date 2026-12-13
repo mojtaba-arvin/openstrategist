@@ -1,6 +1,7 @@
 # OpenStrategist documentation
 
 ## Strategy
+- [Product objective and pilot success criteria](strategy/product-objective-and-pilot-success.md)
 - [Evidence-backed pilot assessment (2026-12-10)](reports/2026-12-10-openstrategist-pilot-assessment.md)
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
