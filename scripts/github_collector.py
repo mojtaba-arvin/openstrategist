@@ -515,7 +515,8 @@ def collect_project(
         "evidence_ids": sorted(record["evidence_id"] for record in evidence),
         "coverage": sorted(
             (
-                item["source_ref"], item["scope"], item["status"], item.get("reason"), item.get("cursor")
+                item["source_ref"], item["scope"], item["status"], item.get("reason"),
+                item.get("cursor") or "", item.get("query_hash") or "",
             )
             for item in coverage
         ),
