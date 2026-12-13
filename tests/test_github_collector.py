@@ -14,7 +14,7 @@ from scripts.github_collector import (
     GitHubAPIError,
     GitHubClient,
     safe_filename,
-    query_hash,
+    query_provenance,
     sanitize_object,
     validate_mapping,
     write_bundles,
@@ -281,21 +281,24 @@ class GitHubAPIErrorTests(unittest.TestCase):
 
 
     def test_query_hash_binds_request_parameters_and_pagination_boundary(self):
-        first = query_hash(
+        first = query_provenance(
             "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=all",
             max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=2",
         )
-        changed_cursor = query_hash(
+        changed_cursor = query_provenance(
             "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=all",
             max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=3",
         )
-        changed_filter = query_hash(
+        changed_filter = query_provenance(
             "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=open",
             max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=2",
         )
-        self.assertRegex(first, r"^sha256:[a-f0-9]{64}$")
-        self.assertNotEqual(first, changed_cursor)
-        self.assertNotEqual(first, changed_filter)
+        self.assertRegex(first["query_hash"], r"^sha256:[a-f0-9]{64}$")
+        self.assertEqual(first["query_hash"], "sha256:" + __import__("hashlib").sha256(
+            __import__("json").dumps(first["query_descriptor"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest())
+        self.assertNotEqual(first["query_hash"], changed_cursor["query_hash"])
+        self.assertNotEqual(first["query_hash"], changed_filter["query_hash"])
 
 class CollectionTests(unittest.TestCase):
     def test_collects_bounded_minimized_evidence_and_preserves_partial_coverage(self):
