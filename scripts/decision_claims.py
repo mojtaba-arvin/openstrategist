@@ -420,7 +420,6 @@ def build_decision_claim_manifest(
                     if (
                         attribution.get("state") != "project_specific"
                         or attribution.get("project_ids") != [subject.get("project_id")]
-                        or record.get("bundle_project_ids") != [subject.get("project_id")]
                     ):
                         blockers.append(f"{evidence_id}:project_attribution_not_verified")
                 else:

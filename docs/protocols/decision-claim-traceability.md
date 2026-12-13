@@ -7,7 +7,7 @@ A DecisionClaim is a bounded statement emitted by an assessment planner. It is n
 ## Claim boundary
 
 - A \`source_candidate\` claim is about observations from one exact immutable GitHub repository ID. It does not declare that repository to be a Strategic Project.
-- A \`strategic_project\` claim is accepted only when every referenced record has active, exact \`project_specific\` attribution to that project and the bundle's project ID agrees. Shared, disputed, or unattributed records fail closed for project claims.
+- A \`strategic_project\` claim is accepted only when every referenced record has active, exact \`project_specific\` attribution to that project in the explicit project registry. Bundle project IDs are retained as provenance and are not an attribution authority. Shared, disputed, or unattributed records fail closed for project claims.
 - Unknown dimensions do not become claims. Missing evidence remains unknown; it is not zero, failure, or success.
 - Partial source coverage is retained as a limitation. It is never silently promoted to complete coverage.
 

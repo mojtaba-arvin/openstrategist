@@ -35,6 +35,19 @@ def make_bundle(*, captured_query: bool = True) -> dict:
     return bundle
 
 
+def make_project_bundle() -> dict:
+    bundle = make_bundle()
+    bundle["project_id"] = "github-repository-1484734686"
+    bundle["evidence"][0]["source"]["resource_id"] = "1484734686"
+    bundle["coverage"][0]["source_ref"] = "github:repository:1484734686"
+    bundle["coverage"][0].update(query_provenance(
+        "1484734686", "pull_requests",
+        "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls?per_page=100&state=all",
+        max_pages=10, status="complete_for_declared_scope", reason=None, cursor=None,
+    ))
+    return bundle
+
+
 def make_pra(evidence_id: str, *, subject_type: str = "source_candidate") -> dict:
     source_id = "github:repository:12345"
     subject = {
@@ -178,6 +191,49 @@ class DecisionClaimTests(unittest.TestCase):
         claim = self.build(ledger=ledger)["claims"][0]
         self.assertEqual(claim["traceability_status"], "blocked")
         self.assertIn(f"evidence_id_unresolved:{self.evidence_id}", claim["blockers"])
+
+    def test_strategic_project_claim_uses_registry_not_legacy_bundle_project_id(self):
+        registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+        bundle = make_project_bundle()
+        path = write_json(self.root / "legacy-project-id.json", bundle)
+        ledger = build_ledger([path], project_registry=registry)
+        pra = make_pra(self.evidence_id, subject_type="strategic_project")
+        pra["assessments"][0]["subject"]["subject_id"] = "project-openstrategist-demo"
+        pra["assessments"][0]["subject"]["project_id"] = "project-openstrategist-demo"
+
+        manifest = build_decision_claim_manifest(
+            pra, ledger, [path], project_registry=registry,
+            build_sha="c" * 40, generated_at=GENERATED_AT,
+        )
+        claim = manifest["claims"][0]
+
+        self.assertEqual(claim["traceability_status"], "captured")
+        self.assertEqual(claim["blockers"], [])
+        self.assertEqual(
+            claim["evidence_refs"][0]["attribution"],
+            {"state": "project_specific", "project_ids": ["project-openstrategist-demo"], "freshness_state": "not_assessed"},
+        )
+        self.assertEqual(ledger["records"][0]["bundle_project_ids"], ["github-repository-1484734686"])
+        self.assertEqual(claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"], bundle["bundle_id"])
+
+    def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
+        registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+        registry["associations"][0]["attribution_scope"] = "disputed"
+        bundle = make_project_bundle()
+        path = write_json(self.root / "disputed-project-id.json", bundle)
+        ledger = build_ledger([path], project_registry=registry)
+        pra = make_pra(self.evidence_id, subject_type="strategic_project")
+        pra["assessments"][0]["subject"]["subject_id"] = "project-openstrategist-demo"
+        pra["assessments"][0]["subject"]["project_id"] = "project-openstrategist-demo"
+
+        manifest = build_decision_claim_manifest(
+            pra, ledger, [path], project_registry=registry,
+            build_sha="c" * 40, generated_at=GENERATED_AT,
+        )
+        claim = manifest["claims"][0]
+
+        self.assertEqual(claim["traceability_status"], "blocked")
+        self.assertTrue(any("project_attribution_not_verified" in item for item in claim["blockers"]))
 
     def test_strategic_project_claim_rejects_unattributed_source_evidence(self):
         claim = self.build(pra=make_pra(self.evidence_id, subject_type="strategic_project"))["claims"][0]
