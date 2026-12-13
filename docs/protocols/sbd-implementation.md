@@ -28,4 +28,8 @@ Severity, leverage, reversibility, and uncertainty remain separate qualitative f
 
 ## Current pilot boundary
 
-The OpenStrategist pilot has no declared objectives and its evidence ledger is initially empty. The expected initial SBD result is zero bottleneck hypotheses, `no_defensible_hypothesis`, and an explicit request to declare an objective and collect objective-linked evidence. This is not a finding that a bottleneck exists or that the project is failing.
+The active project objective is `objective-evidence-grounded-decision-support-pilot` in `data/projects/registry.json`. The current evidence-processing replay includes that objective and produces no defensible bottleneck hypothesis because the accepted source bundles contain repository, issue, pull-request, commit, and workflow-run snapshots but no eligible `bottleneck.signal` record.
+
+The current main-branch `data/evidence-ledger/ledger.json` is still empty. Workflow artifacts from full-corpus replay and fresh collection are evidence of pipeline behavior, but they are not silently promoted into the persistent ledger or treated as an owner-declared symptom. SBD therefore correctly returns `no_defensible_hypothesis` and requests a project-specific symptom observation linked to the active objective, with at least one alternative explanation and a falsification test.
+
+Do not substitute repository activity, open Issue count, missing measurement contracts, CI results, or model-generated interpretations for an owner-declared project symptom. This is an evidence sufficiency result, not a finding that the project is failing.
