@@ -47,6 +47,8 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["sbd_candidate_count"], 0)
             self.assertEqual(first["sbd_runs"][0]["comparison"]["result"], "no_defensible_hypothesis")
             self.assertEqual(first["summary"]["nba_proposal_count"], 1)
+            self.assertIn("decision_claims", first)
+            self.assertEqual(first["summary"]["decision_claim_count"], first["decision_claims"]["summary"]["claim_count"])
             self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "clarify-project-objective")
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir)["evidence_ledger"])
 
@@ -75,6 +77,8 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["pra_assessment_count"], 27)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["sbd_candidate_count"], 0)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 1)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_count"], 0)
+            self.assertIsNone(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_traceability_ratio"])
 
 if __name__ == "__main__":
     unittest.main()

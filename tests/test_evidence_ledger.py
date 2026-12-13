@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import EvidenceLedgerError, build_ledger
+from scripts.github_collector import query_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / "schemas/evidence-ledger-v1.schema.json").read_text(encoding="utf-8"))
@@ -121,6 +122,21 @@ class EvidenceLedgerTests(unittest.TestCase):
             ledger = build_ledger([path], project_registry=registry)
             self.assertTrue(all(item["attribution"]["state"] == "unknown" for item in ledger["records"]))
 
+
+    def test_query_descriptor_is_preserved_per_bundle_capture(self):
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["coverage"][0].update(query_provenance(
+            "12345", "pull_requests",
+            "https://api.github.com/repos/example/repo/pulls?per_page=100&state=all",
+            max_pages=10, status="complete_for_declared_scope", reason=None, cursor=None,
+        ))
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "query.json", bundle)
+            ledger = build_ledger([path])
+        coverage = ledger["bundles"][0]["coverage"][0]
+        self.assertEqual(coverage["query_hash"], bundle["coverage"][0]["query_hash"])
+        self.assertEqual(coverage["query_descriptor"], bundle["coverage"][0]["query_descriptor"])
+
     def test_metrics_include_lineage_formula_window_and_unknown_semantics(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -158,6 +174,7 @@ class EvidenceLedgerTests(unittest.TestCase):
         bundle = copy.deepcopy(EXAMPLE)
         bundle["coverage"][0]["status"] = "partial"
         bundle["coverage"][0]["reason"] = "permissions_limited"
+        bundle["coverage"][0]["query_hash"] = "sha256:" + "a" * 64
         bundle["evidence"][0]["coverage"]["status"] = "partial"
         bundle["evidence"][0]["coverage"]["reason"] = "permissions_limited"
 
@@ -166,6 +183,7 @@ class EvidenceLedgerTests(unittest.TestCase):
             ledger = build_ledger([path])
 
         self.assertEqual(ledger["bundles"][0]["coverage"][0]["status"], "partial")
+        self.assertEqual(ledger["bundles"][0]["coverage"][0]["query_hash"], "sha256:" + "a" * 64)
         self.assertEqual(ledger["records"][0]["coverage"]["status"], "partial")
         self.assertEqual(ledger["summary"]["coverage_by_status"], {"partial": 1})
         self.assertEqual(ledger["records"][0]["attribution"]["freshness_state"], "not_assessed")
