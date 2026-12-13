@@ -65,3 +65,13 @@ python3 -m unittest tests.test_autonomy_policy tests.test_execution_controller -
 ```
 
 The current implementation provides policy evaluation, bounded plan generation, Gateway request construction, and immutable execution-record handling. The connected agent/Gateway performs the actual external action; this module itself never claims that a plan was executed.
+
+## Automatic post-execution observation
+
+`.github/workflows/execution-outcome-observation.yml` runs when the append-only execution ledger or project registry changes, on a six-hour schedule, and on explicit workflow dispatch. It uses only the current repository's read-only `GITHUB_TOKEN` permissions (`contents`, `issues`, `pull-requests`, and `actions` read).
+
+`scripts/execution_observer.py` validates the execution ledger and project registry, then observes only successful execution records whose repository is the current repository and whose source has an active project-specific attribution. It rechecks immutable repository identity and public visibility, captures bounded repository/issue/PR/commit/workflow-run snapshots, and links post-action commits and workflow runs to the exact recorded head/merge SHA. A pull request is linked only after a direct read confirms its current head SHA equals the execution record's head SHA. Cross-repository records are marked unavailable without attempting to use the repository-scoped token against another repository.
+
+The workflow validates each exported Evidence Bundle, reconciles it with the existing append-only evidence ledger, runs the outcome evaluator, and publishes the observation manifest, bundles, reconciled ledger, and outcome report as a 90-day artifact. Incomplete API coverage remains partial; absence of a matching record is not interpreted as zero or success. CI/workflow success remains an engineering observation only. Without a registered pre-action measurement contract and eligible baseline/target evidence, outcome classification remains inconclusive; the observer cannot authorize or perform a repository write.
+
+The current registry has no executed records or active measurement contract, so an initial scheduled run is expected to produce an empty observation set and an explicit no-outcome report. This validates the safe empty-state path, not a live execution pilot.
