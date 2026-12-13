@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from scripts.decision_claims import DecisionClaimError, build_decision_claim_manifest, canonical_json
-from scripts.evidence_ledger import build_ledger, digest
+from scripts.evidence_ledger import EvidenceLedgerError, build_ledger, digest
 from scripts.github_collector import query_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,6 +126,10 @@ class DecisionClaimTests(unittest.TestCase):
                     canonical_json(descriptor).encode("utf-8")
                 ).hexdigest()
                 path = write_json(self.root / f"bad-{field}.json", changed)
+                if field == "method":
+                    with self.assertRaisesRegex(EvidenceLedgerError, "schema validation failed"):
+                        build_ledger([path])
+                    continue
                 ledger = build_ledger([path])
                 claim = self.build(ledger=ledger, bundle_path=path)["claims"][0]
                 self.assertEqual(claim["traceability_status"], "blocked")
