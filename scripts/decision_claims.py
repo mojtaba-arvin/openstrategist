@@ -113,6 +113,8 @@ def _evidence_ref(
     *,
     bundle_map: dict[str, dict[str, Any]],
     ledger_bundle_map: dict[str, dict[str, Any]],
+    bundle_digest_map: dict[str, str],
+    bundle_evidence_map: dict[str, dict[str, dict[str, Any]]],
 ) -> tuple[dict[str, Any], list[str], bool]:
     blockers: list[str] = []
     source = record.get("source", {})
@@ -127,12 +129,9 @@ def _evidence_ref(
         if bundle is None or ledger_bundle is None:
             blockers.append(f"bundle_reference_unresolved:{bundle_id}")
             continue
-        if digest(bundle) != ledger_bundle.get("bundle_digest"):
+        if bundle_digest_map.get(bundle_id) != ledger_bundle.get("bundle_digest"):
             blockers.append(f"bundle_digest_mismatch:{bundle_id}")
-        bundle_record = next(
-            (item for item in bundle.get("evidence", []) if item.get("evidence_id") == record.get("evidence_id")),
-            None,
-        )
+        bundle_record = bundle_evidence_map.get(bundle_id, {}).get(record.get("evidence_id"))
         if bundle_record is None:
             blockers.append(f"bundle_evidence_id_missing:{bundle_id}")
         else:
@@ -257,6 +256,11 @@ def build_decision_claim_manifest(
         bundle_schema_versions.add(bundle["schema_version"])
 
     ledger_bundle_map = {item["bundle_id"]: item for item in ledger.get("bundles", [])}
+    bundle_digest_map = {bundle_id: digest(bundle) for bundle_id, bundle in bundle_map.items()}
+    bundle_evidence_map = {
+        bundle_id: {item["evidence_id"]: item for item in bundle.get("evidence", [])}
+        for bundle_id, bundle in bundle_map.items()
+    }
     evidence_map = {item["evidence_id"]: item for item in ledger.get("records", [])}
     if len(evidence_map) != len(ledger.get("records", [])):
         raise DecisionClaimError("evidence journal contains duplicate Evidence IDs")
@@ -295,6 +299,7 @@ def build_decision_claim_manifest(
     }
 
     claim_schema = _load_json(CLAIM_SCHEMA)
+    evidence_ref_cache: dict[str, tuple[dict[str, Any], list[str], bool]] = {}
     claims: list[dict[str, Any]] = []
     for assessment in pra_run.get("assessments", []):
         subject = assessment["subject"]
@@ -316,9 +321,12 @@ def build_decision_claim_manifest(
                 if record is None:
                     blockers.append(f"evidence_id_unresolved:{evidence_id}")
                     continue
-                ref, ref_blockers, captured_query = _evidence_ref(
-                    record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map
-                )
+                if evidence_id not in evidence_ref_cache:
+                    evidence_ref_cache[evidence_id] = _evidence_ref(
+                        record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map,
+                        bundle_digest_map=bundle_digest_map, bundle_evidence_map=bundle_evidence_map,
+                    )
+                ref, ref_blockers, captured_query = evidence_ref_cache[evidence_id]
                 evidence_refs.append(ref)
                 blockers.extend(f"{evidence_id}:{item}" for item in ref_blockers)
                 captured_only = captured_only and captured_query
