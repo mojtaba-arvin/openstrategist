@@ -133,19 +133,23 @@ A gate passes only when its evidence exists and limitations are recorded. Calend
 
 ## 8. Current verified position and remaining work
 
-The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) records Phases 0–5 as complete. Its reported full-corpus run and deterministic replay processed 23 bundles, 12,387 evidence records, and 20 candidates; produced 28 PRA assessments, one SBD run, and one NBA proposal with three options; and each passed 183 tests. The SBD run produced zero bottleneck hypotheses because no objective was declared in that frozen input.
+The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) records Phases 0–5 as implemented. The current-main full-corpus replay [#49146818272](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49146818272) passed 212 tests and processed 23 bundles / 12,387 evidence records / 20 candidates / 28 PRA assessments / 80 DecisionClaims. All 80 DecisionClaims were traceable and none were blocked. Deterministic replay [#49147637356](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49147637356) reproduced the same canonical digests and run identities and passed the same 212 tests.
 
-The active high-level pilot objective is now registered in `data/projects/registry.json`. This does **not** by itself create an action-level measurement contract: the evidence ledger and execution ledger were empty at the last verified observer run. The observer's successful empty-state run proves that it reports no outcomes safely; it does not prove a live action or post-action measurement.
+The owner-declared high-level pilot objective is active in `data/projects/registry.json`. Fresh read-only collection [#49146966198](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49146966198) produced 492 unique records across six complete scopes; exact-artifact processing [#49147154149](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49147154149) confirmed project-specific attribution for all 492 records and captured 4/4 DecisionClaims. These workflow artifacts verify the collection and processing pipeline; they are not automatically promoted to persistent baseline evidence.
 
-The next required steps are therefore:
+The remaining gates are distinct:
 
-1. Rerun the full-corpus pipeline and deterministic replay against the current main revision, with the registered objective included.
-2. Review the resulting PRA/SBD/NBA artifacts and confirm that the objective changes the outputs only where evidence supports a change.
-3. Select one low-risk, reversible repository action whose baseline and threshold can be established from admissible, project-specific source evidence.
-4. Register its measurement contract and baseline evidence before dispatch; do not infer missing values.
-5. Execute only through the existing Gateway and enabled policy. Preserve the current deny rules and repository protections.
-6. Verify exact-head CI, collect the post-action observation, and publish the linked outcome classification.
-7. Update Issue #71 and Issue #70 only after the corresponding evidence exists.
+- **SBD:** no eligible `bottleneck.signal` record exists in the accepted source bundles. The current run correctly emits no defensible hypothesis and requests an owner-grounded, objective-linked symptom, an alternative explanation, and a falsification test. Repository activity, open Issues, missing data, and model inference are not substitutes.
+- **Measurement contract:** the active objective has no action-level `measurement_contracts`; the canonical `data/evidence-ledger/ledger.json` contains no baseline or target evidence records. The test fixture in `tests/test_execution_controller.py` is illustrative only and its sample evidence IDs and dates are not production evidence.
+- **Execution and outcome:** `data/executions/ledger.json` remains empty. The observer implementation has verified its safe empty-state behavior, but no real action has been executed and no post-action outcome has been observed.
+
+The next required sequence is:
+
+1. Capture and persist a genuine project-specific symptom observation linked to the active objective, including its source evidence, at least one alternative explanation, and a falsification test.
+2. Establish an action-level measurement contract from admissible source evidence: baseline and threshold evidence IDs, source resource, cohort, sample-size rule, evaluation window, confounders, and stop conditions. Do not copy fixture values or invent missing values.
+3. Select the smallest reversible repository action that directly tests the hypothesis and satisfies the enabled policy.
+4. Generate and verify the exact-SHA execution preflight; dispatch only if the registered contract and evidence pass. Preserve all current deny rules and repository protections.
+5. Verify exact-head CI, collect the post-action observation correlated to the execution ID, and publish the evidence-linked outcome classification. Missing or confounded observations remain inconclusive/not-attributable.
 
 The public Collector App acceptance work in Issues #29 and #36 is a separate external-source lane. It is not a prerequisite for the self-owned pilot and must not be presented as independently validated until an external maintainer completes the installation-only acceptance test.
 
