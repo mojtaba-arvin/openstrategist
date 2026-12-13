@@ -75,3 +75,6 @@ The current implementation provides policy evaluation, bounded plan generation, 
 The workflow validates each exported Evidence Bundle, reconciles it with the existing append-only evidence ledger, runs the outcome evaluator, and publishes the observation manifest, bundles, reconciled ledger, and outcome report as a 90-day artifact. Incomplete API coverage remains partial; absence of a matching record is not interpreted as zero or success. CI/workflow success remains an engineering observation only. Without a registered pre-action measurement contract and eligible baseline/target evidence, outcome classification remains inconclusive; the observer cannot authorize or perform a repository write.
 
 The current registry has no executed records or active measurement contract, so an initial scheduled run is expected to produce an empty observation set and an explicit no-outcome report. This validates the safe empty-state path, not a live execution pilot.
+
+
+Post-action outcome measurements must carry the exact `execution_id` from the immutable execution record. The evaluator ignores measurements linked to another execution, even when indicator, repository, cohort, and time window otherwise match. Legacy post measurements without an execution ID remain historical evidence but cannot be attributed to a new execution.
