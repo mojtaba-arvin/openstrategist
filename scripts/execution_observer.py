@@ -17,7 +17,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.execution_controller import load_execution_ledger
-    from scripts.github_collector import GitHubClient, collect_project, safe_filename, utc_now
+    from scripts.github_collector import GitHubClient, collect_project, load_token, safe_filename, utc_now
     from scripts.project_registry import validate_registry
 except ModuleNotFoundError:
     from execution_controller import load_execution_ledger
@@ -162,14 +162,14 @@ def observe_executions(
         scopes = {item["scope"]: item["status"] for item in bundle["coverage"]}
         required_scopes = ("commits", "pull_requests", "workflow_runs")
         incomplete = [scope for scope in required_scopes if scopes.get(scope) != "complete_for_declared_scope"]
+        bundles.append(bundle)
         base.update({
             "evidence_bundle_id": bundle["bundle_id"],
             "evidence_ids": sorted(item["evidence_id"] for item in bundle["evidence"]),
             "post_action_evidence_ids": sorted(item["evidence_id"] for item in relevant),
             "coverage": bundle["coverage"],
             "status": (
-                "partial" if incomplete and relevant
-                else "unavailable" if incomplete
+                "partial" if incomplete
                 else "observed" if relevant
                 else "no_matching_post_action_evidence"
             ),
@@ -180,8 +180,6 @@ def observe_executions(
             base["limitations"].append(
                 "No post-action commit, pull-request, or workflow-run snapshot matched the execution SHAs/PR number."
             )
-        if relevant:
-            bundles.append(bundle)
         observations.append(base)
 
     material = {
@@ -219,7 +217,6 @@ def main() -> int:
     try:
         ledger = load_execution_ledger(args.execution_ledger)
         registry = json.loads(args.registry.read_text(encoding="utf-8"))
-        from scripts.github_collector import load_token
         manifest, bundles = observe_executions(
             ledger, registry, current_repository_id=args.current_repository_id,
             client=GitHubClient(load_token()), generated_at=args.generated_at,
