@@ -142,7 +142,8 @@ def build_ledger(
                 [{"source_ref": item["source_ref"], "scope": item["scope"], "status": item["status"],
                   "reason": item.get("reason"), "observed_from": item.get("observed_from"),
                   "observed_to": item.get("observed_to"), "cursor": item.get("cursor"),
-                  **({"query_hash": item["query_hash"]} if item.get("query_hash") else {})}
+                  **({"query_hash": item["query_hash"]} if item.get("query_hash") else {}),
+                  **({"query_descriptor": item["query_descriptor"]} if item.get("query_descriptor") else {})}
                  for item in bundle["coverage"]],
                 key=lambda item: (item["source_ref"], item["scope"], item["status"], item["reason"] or ""),
             ),
