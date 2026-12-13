@@ -220,7 +220,6 @@ def build_decision_claim_manifest(
     ledger: dict[str, Any],
     bundle_paths: list[Path],
     *,
-    project_registry: dict[str, Any],
     policy: dict[str, Any] | None = None,
     build_sha: str | None = None,
     generated_at: str | None = None,
