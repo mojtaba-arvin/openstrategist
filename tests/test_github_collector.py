@@ -10,6 +10,7 @@ from scripts.evidence_contract import validate_bundle
 from scripts.evidence_ledger import build_ledger
 from scripts.github_collector import (
     collect_project,
+    deduplicate_evidence,
     make_evidence,
     GitHubAPIError,
     GitHubClient,
@@ -138,6 +139,31 @@ class NormalizationTests(unittest.TestCase):
         self.assertIsNone(payload["created_at"])
         self.assertIsNone(payload["updated_at"])
         self.assertEqual(payload["labels"], [])
+
+    def test_exact_duplicate_evidence_is_deduplicated_in_first_seen_order(self):
+        first = make_evidence(
+            "123", "issue", {"id": 101, "number": 7, "state": "open", "labels": []},
+            project_id="p", observed_at="2026-12-03T00:00:00Z", recorded_at="2026-12-03T00:00:01Z",
+            capture_method="cli", coverage_status="complete_for_declared_scope", coverage_reason=None,
+        )
+        second = make_evidence(
+            "123", "issue", {"id": 102, "number": 8, "state": "open", "labels": []},
+            project_id="p", observed_at="2026-12-03T00:00:00Z", recorded_at="2026-12-03T00:00:01Z",
+            capture_method="cli", coverage_status="complete_for_declared_scope", coverage_reason=None,
+        )
+
+        self.assertEqual(deduplicate_evidence([first, second, first]), [first, second])
+
+    def test_conflicting_duplicate_evidence_id_fails_closed(self):
+        first = make_evidence(
+            "123", "issue", {"id": 101, "number": 7, "state": "open", "labels": []},
+            project_id="p", observed_at="2026-12-03T00:00:00Z", recorded_at="2026-12-03T00:00:01Z",
+            capture_method="cli", coverage_status="complete_for_declared_scope", coverage_reason=None,
+        )
+        conflicting = {**first, "coverage": {**first["coverage"], "reason": "conflicting_scope"}}
+
+        with self.assertRaisesRegex(ValueError, "conflicting duplicate evidence_id"):
+            deduplicate_evidence([first, conflicting])
 
     def test_evidence_identity_is_stable_for_same_normalized_snapshot(self):
         item = {"id": 101, "number": 7, "state": "open", "created_at": "2026-12-01T00:00:00Z",
@@ -327,6 +353,28 @@ class CollectionTests(unittest.TestCase):
         pull_record = next(item for item in bundle["evidence"] if item["source"]["object_type"] == "pull_request")
         self.assertEqual(pull_record["coverage"]["status"], "partial")
         self.assertIsNone(pull_record["source"]["connection_id"])
+
+    def test_repeated_api_items_are_deduplicated_before_bundle_validation(self):
+        class DuplicateIssueClient(FakeClient):
+            def get_paginated(self, url, *, items_key=None, max_pages=10):
+                items, status, reason, cursor = super().get_paginated(
+                    url, items_key=items_key, max_pages=max_pages
+                )
+                if "/issues?" in url and items:
+                    items = [*items, items[0]]
+                return items, status, reason, cursor
+
+        bundle = collect_project(
+            DuplicateIssueClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+
+        evidence_ids = [item["evidence_id"] for item in bundle["evidence"]]
+        self.assertEqual(len(evidence_ids), len(set(evidence_ids)))
+        self.assertEqual(len(bundle["evidence"]), 6)
+        self.assertEqual(validate_bundle(bundle), [])
 
     def test_repeated_capture_times_create_distinct_bundle_ids_and_replay_cleanly(self):
         first_at = "2026-12-13T12:00:00Z"
