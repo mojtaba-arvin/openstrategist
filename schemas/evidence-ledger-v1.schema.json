@@ -118,6 +118,10 @@
                     "string",
                     "null"
                   ]
+                },
+                "query_hash": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
                 }
               }
             }
