@@ -78,7 +78,7 @@ def _validate_ledger(ledger: dict[str, Any]) -> None:
         raise EvidenceLedgerError("existing ledger contains duplicate immutable identities")
 
 
-def _attribution(source: dict[str, Any], bundle_project_id: str, registry: dict[str, Any] | None) -> dict[str, Any]:
+def _attribution(source: dict[str, Any], registry: dict[str, Any] | None) -> dict[str, Any]:
     if registry is None:
         return {"state": "unknown", "project_ids": [], "freshness_state": "not_assessed"}
     source_id = f"{source['provider']}:{source['resource_type']}:{source['resource_id']}"
@@ -89,11 +89,11 @@ def _attribution(source: dict[str, Any], bundle_project_id: str, registry: dict[
     except ModuleNotFoundError:
         from project_registry import resolve_source_attribution
     resolved = resolve_source_attribution(registry, source_id)
-    state = resolved["state"]
-    project_ids = resolved["project_ids"]
-    if state == "project_specific" and project_ids != [bundle_project_id]:
-        state = "disputed"
-    return {"state": state, "project_ids": project_ids, "freshness_state": "not_assessed"}
+    return {
+        "state": resolved["state"],
+        "project_ids": resolved["project_ids"],
+        "freshness_state": "not_assessed",
+    }
 
 
 def build_ledger(
@@ -169,7 +169,7 @@ def build_ledger(
                 **evidence,
                 "bundle_ids": [bundle_id],
                 "bundle_project_ids": [bundle["project_id"]],
-                "attribution": _attribution(evidence["source"], bundle["project_id"], project_registry),
+                "attribution": _attribution(evidence["source"], project_registry),
                 "record_digest": record_digest,
             }
 
