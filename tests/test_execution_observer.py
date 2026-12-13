@@ -142,6 +142,7 @@ class ExecutionObserverTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/execution-outcome-observation.yml").read_text(encoding="utf-8")
         self.assertIn("schedule:", workflow)
         self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("inputs.gateway_request_id || github.run_id", workflow)
         self.assertIn("data/executions/ledger.json", workflow)
         self.assertIn("contents: read", workflow)
         self.assertIn("pull-requests: read", workflow)

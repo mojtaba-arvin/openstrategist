@@ -1,5 +1,5 @@
 name: Observe execution outcomes
-run-name: Observe execution outcomes / ${{ github.run_id }}
+run-name: Observe execution outcomes / ${{ inputs.gateway_request_id || github.run_id }}
 
 on:
   push:
