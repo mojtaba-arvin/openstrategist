@@ -149,6 +149,7 @@ class SBDTests(unittest.TestCase):
         project_beta = copy.deepcopy(registry["projects"][0])
         project_beta["project_id"] = "project-beta"
         project_beta["name"] = "Project beta"
+        project_beta["objectives"][0]["objective_id"] = "objective-beta-adoption"
         registry["projects"].append(project_beta)
         second_association = copy.deepcopy(registry["associations"][0])
         second_association["association_id"] = "association-project-beta-shared"
