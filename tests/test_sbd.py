@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.evidence_ledger import build_ledger
+from scripts.evidence_ledger import build_ledger, digest
 from scripts.pra import run_pra
 from scripts.sbd import SBD_SCHEMA, run_sbd
 
@@ -88,11 +88,16 @@ def make_bundle(registry, signals, *, evidence_class="human_reported"):
     return bundle
 
 
-def run_with_bundle(registry, bundle):
+def run_with_bundle(registry, bundle, *, freshness_state=None):
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "bundle.json"
         path.write_text(json.dumps(bundle), encoding="utf-8")
         ledger = build_ledger([path], project_registry=registry)
+    if freshness_state is not None:
+        for record in ledger["records"]:
+            record["attribution"]["freshness_state"] = freshness_state
+        body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+        ledger["ledger_digest"] = digest(body)
     pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
     return ledger, pra, run_sbd(registry, ledger, pra, PROJECT_ID)
 
@@ -127,15 +132,92 @@ class SBDTests(unittest.TestCase):
             "prompt_version": "1", "input_evidence_ids": [], "uncertainty": "high",
             "falsification_test": "require independent source observation",
         }
-        _, _, report = run_with_bundle(registry, make_bundle(registry, [model_payload], evidence_class="model_inferred"))
+        ledger, pra, report = run_with_bundle(registry, make_bundle(registry, [model_payload], evidence_class="model_inferred"))
         self.assertEqual(report["candidates"], [])
         self.assertEqual(report["model_inference_hints"][0]["evidence_id"], "evidence-signal-1")
+        record = ledger["records"][0]
+        self.assertEqual(record["payload"]["model_name"], "fixture-model")
+        self.assertEqual(record["payload"]["prompt_version"], "1")
+        self.assertEqual(report["inputs"]["ledger_digest"], ledger["ledger_digest"])
+        replay = run_sbd(registry, ledger, pra, PROJECT_ID)
+        self.assertEqual(replay["run_id"], report["run_id"])
 
     def test_shared_source_signal_is_rejected_for_project_specific_hypothesis(self):
         registry = registry_with_objective(scope="shared")
         _, _, report = run_with_bundle(registry, make_bundle(registry, [signal_payload()]))
         self.assertEqual(report["candidates"], [])
         self.assertIn("not explicitly attributed", report["rejected_signals"][0]["reason"])
+
+
+    def test_shared_source_evidence_is_not_double_attributed_across_projects(self):
+        registry = registry_with_objective(scope="shared")
+        project_beta = copy.deepcopy(registry["projects"][0])
+        project_beta["project_id"] = "project-beta"
+        project_beta["name"] = "Project beta"
+        registry["projects"].append(project_beta)
+        second_association = copy.deepcopy(registry["associations"][0])
+        second_association["association_id"] = "association-project-beta-shared"
+        second_association["project_id"] = "project-beta"
+        registry["associations"].append(second_association)
+
+        ledger, pra, alpha_report = run_with_bundle(registry, make_bundle(registry, [signal_payload()]))
+        beta_report = run_sbd(registry, ledger, pra, "project-beta")
+        self.assertEqual(alpha_report["candidates"], [])
+        self.assertEqual(beta_report["candidates"], [])
+        self.assertIn("not explicitly attributed", alpha_report["rejected_signals"][0]["reason"])
+        self.assertIn("not explicitly attributed", beta_report["rejected_signals"][0]["reason"])
+
+        projects = [
+            item for item in pra["assessments"]
+            if item["subject"]["type"] == "strategic_project"
+        ]
+        for assessment in projects:
+            self.assertTrue(all(not dimension["evidence_ids"] for dimension in assessment["dimensions"]))
+        source_candidates = [
+            item for item in pra["assessments"]
+            if item["subject"]["type"] == "source_candidate"
+            and item["subject"]["source_resource_id"] == registry["associations"][0]["source_resource_id"]
+        ]
+        self.assertEqual(len(source_candidates), 1)
+        self.assertEqual(source_candidates[0]["source_scope"]["shared_source_ids"], [registry["associations"][0]["source_resource_id"]])
+
+    def test_ci_backlog_and_stale_dependency_observations_are_not_bottleneck_causes(self):
+        registry = registry_with_objective()
+        for observation_type in (
+            "github.workflow_run.failed",
+            "github.issue.backlog",
+            "github.dependency.stale",
+        ):
+            with self.subTest(observation_type=observation_type):
+                bundle = make_bundle(registry, [signal_payload()])
+                bundle["evidence"][0]["observation_type"] = observation_type
+                bundle["evidence"][0]["payload"] = {
+                    "state": "failed",
+                    "open_issue_count": 12,
+                    "stale_dependency_count": 3,
+                }
+                _, _, report = run_with_bundle(registry, bundle)
+                self.assertEqual(report["candidates"], [])
+                self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+
+    def test_insufficient_or_stale_freshness_prevents_hypothesis_ranking(self):
+        registry = registry_with_objective()
+        first = signal_payload()
+        second = signal_payload(
+            symptom="A second cohort cannot complete setup.",
+            proposed_constraint="A second prerequisite is not documented.",
+            severity={"level": "low", "rationale": "The symptom affects a smaller declared cohort."},
+            leverage={"level": "low", "rationale": "The proposed change has limited scope."},
+            reversibility={"level": "costly_to_reverse", "rationale": "The change requires a coordinated rollout."},
+            uncertainty={"level": "high", "rationale": "The second cohort is poorly observed."},
+        )
+        bundle = make_bundle(registry, [first, second])
+        for freshness_state in ("not_assessed", "unknown", "stale"):
+            with self.subTest(freshness_state=freshness_state):
+                _, _, report = run_with_bundle(registry, bundle, freshness_state=freshness_state)
+                self.assertEqual(len(report["candidates"]), 2)
+                self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
+                self.assertIn("freshness", report["comparison"]["rationale"].lower())
 
     def test_two_comparable_candidates_use_partial_order_without_aggregate_score(self):
         registry = registry_with_objective()
@@ -148,7 +230,7 @@ class SBDTests(unittest.TestCase):
             reversibility={"level": "costly_to_reverse", "rationale": "The change requires a coordinated rollout."},
             uncertainty={"level": "high", "rationale": "The second cohort is poorly observed."},
         )
-        _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]))
+        _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]), freshness_state="current")
         self.assertEqual(len(report["candidates"]), 2)
         self.assertEqual(report["comparison"]["result"], "partial_order")
         self.assertEqual(len(report["comparison"]["dominance_edges"]), 1)
