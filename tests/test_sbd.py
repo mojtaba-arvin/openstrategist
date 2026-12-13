@@ -219,6 +219,11 @@ class SBDTests(unittest.TestCase):
         current_comparison = _compare(rankable)
         self.assertEqual(current_comparison["result"], "partial_order")
         self.assertEqual(len(current_comparison["dominance_edges"]), 1)
+        misattributed = copy.deepcopy(rankable)
+        misattributed[0]["supporting_evidence"][0]["attribution_state"] = "shared"
+        blocked = _compare(misattributed)
+        self.assertEqual(blocked["result"], "insufficient_evidence_to_rank")
+        self.assertIn("attribution", blocked["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
 
     def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
