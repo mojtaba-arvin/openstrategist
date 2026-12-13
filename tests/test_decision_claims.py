@@ -9,12 +9,11 @@ from pathlib import Path
 
 from scripts.decision_claims import DecisionClaimError, build_decision_claim_manifest, canonical_json
 from scripts.evidence_ledger import build_ledger, digest
+from scripts.github_collector import query_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = json.loads((ROOT / "examples/evidence-bundles/github-pull-request.json").read_text(encoding="utf-8"))
 GENERATED_AT = "2026-12-13T14:00:00Z"
-QUERY_HASH = "sha256:" + "a" * 64
-
 
 def write_json(path: Path, value: dict) -> Path:
     path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True), encoding="utf-8")
@@ -28,7 +27,11 @@ def make_bundle(*, captured_query: bool = True) -> dict:
         canonical_json(evidence["payload"]).encode("utf-8")
     ).hexdigest()
     if captured_query:
-        bundle["coverage"][0]["query_hash"] = QUERY_HASH
+        bundle["coverage"][0].update(query_provenance(
+            "12345", "pull_requests",
+            "https://api.github.com/repos/example/repo/pulls?per_page=100&state=all",
+            max_pages=10, status="complete_for_declared_scope", reason=None, cursor=None,
+        ))
     return bundle
 
 
@@ -87,7 +90,8 @@ class DecisionClaimTests(unittest.TestCase):
         ref = claim["evidence_refs"][0]
         self.assertEqual(claim["traceability_status"], "captured")
         self.assertEqual(ref["result_hash"], self.bundle["evidence"][0]["provenance"]["payload_digest"])
-        self.assertEqual(ref["query_hashes"][0]["query_hash"], QUERY_HASH)
+        self.assertEqual(ref["query_hashes"][0]["query_hash"], self.bundle["coverage"][0]["query_hash"])
+        self.assertEqual(ref["query_hashes"][0]["query_descriptor"], self.bundle["coverage"][0]["query_descriptor"])
         self.assertEqual(ref["query_hashes"][0]["basis"], "captured")
         self.assertEqual(claim["planner"]["version"], "1.0")
         self.assertEqual(claim["policy"]["schema_version"], "1.1")
