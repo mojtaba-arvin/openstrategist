@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
 from scripts.pra import run_pra
-from scripts.sbd import SBD_SCHEMA, run_sbd
+from scripts.sbd import SBD_SCHEMA, _compare, run_sbd
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -212,6 +212,13 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
         self.assertEqual(report["comparison"]["dominance_edges"], [])
         self.assertIn("freshness", report["comparison"]["rationale"].lower())
+        rankable = copy.deepcopy(report["candidates"])
+        for candidate in rankable:
+            for evidence in candidate["supporting_evidence"] + candidate["contradicting_evidence"]:
+                evidence["freshness_state"] = "current"
+        current_comparison = _compare(rankable)
+        self.assertEqual(current_comparison["result"], "partial_order")
+        self.assertEqual(len(current_comparison["dominance_edges"]), 1)
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
 
     def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
