@@ -24,7 +24,7 @@ PRA dimension labels, repository activity, missing data, and model-inferred sugg
 
 ## Comparison
 
-Severity, leverage, reversibility, and uncertainty remain separate qualitative fields with rationales. The runner emits only explicit dominance relations when candidates share the same project objective, dimension, and target window and all comparison dimensions are known. Otherwise it returns `insufficient_evidence_to_rank`; no weighted or aggregate score is calculated. Every supporting and contradicting evidence record must also have confirmed project-specific attribution and `freshness_state: current`; `stale`, `unknown`, or `not_assessed` evidence blocks ranking.
+Severity, leverage, reversibility, and uncertainty remain separate qualitative fields with rationales. The runner emits only explicit dominance relations when candidates share the same project objective, dimension, and target window and all comparison dimensions are known. Otherwise it returns `insufficient_evidence_to_rank`; no weighted or aggregate score is calculated. Every supporting and contradicting evidence record must also have confirmed project-specific attribution and `freshness_state: current`; `stale`, `unknown`, or `not_assessed` evidence blocks ranking. The current ledger schema emits only `not_assessed` until a dimension-specific freshness policy is declared, so multi-candidate ranking is intentionally unavailable in the current pilot.
 
 ## Current pilot boundary
 
