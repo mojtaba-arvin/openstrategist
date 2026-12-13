@@ -77,6 +77,7 @@ def signal_bundle(registry):
 class NBATests(unittest.TestCase):
     def test_missing_objective_recommends_clarification_and_keeps_no_action(self):
         registry = copy.deepcopy(REGISTRY)
+        registry["projects"][0]["objectives"] = []
         pra, sbd = proposal_inputs(registry, LEDGER)
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         Draft202012Validator(json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(proposal)
