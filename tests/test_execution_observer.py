@@ -143,6 +143,8 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertIn("schedule:", workflow)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("inputs.gateway_request_id || github.run_id", workflow)
+        self.assertIn("branches:", workflow)
+        self.assertIn("- main", workflow)
         self.assertIn("data/executions/ledger.json", workflow)
         self.assertIn("contents: read", workflow)
         self.assertIn("pull-requests: read", workflow)

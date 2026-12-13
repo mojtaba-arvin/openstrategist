@@ -3,6 +3,8 @@ run-name: Observe execution outcomes / ${{ inputs.gateway_request_id || github.r
 
 on:
   push:
+    branches:
+      - main
     paths:
       - data/executions/ledger.json
       - data/projects/registry.json
