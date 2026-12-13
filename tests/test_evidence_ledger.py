@@ -105,6 +105,64 @@ class EvidenceLedgerTests(unittest.TestCase):
             self.assertTrue(metric["source_bundle_ids"])
             self.assertIn("absence is not zero", metric["missing_data_semantics"])
 
+
+    def test_bundle_input_order_produces_the_same_ledger_digest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first_bundle = copy.deepcopy(EXAMPLE)
+            second_bundle = copy.deepcopy(EXAMPLE)
+            second_bundle["bundle_id"] = "bundle-example-002"
+            second_bundle["evidence"][0]["evidence_id"] = "evidence-example-002"
+            second_bundle["evidence"][0]["source"]["object_id"] = "679"
+            second_bundle["evidence"][0]["payload"]["number"] = 679
+            one = write_bundle(root, "one.json", first_bundle)
+            two = write_bundle(root, "two.json", second_bundle)
+
+            forward = build_ledger([one, two])
+            reverse = build_ledger([two, one])
+
+        self.assertEqual(forward, reverse)
+        self.assertEqual(
+            [item["evidence_id"] for item in forward["records"]],
+            ["evidence-example-001", "evidence-example-002"],
+        )
+
+    def test_partial_collection_coverage_is_preserved_and_not_promoted_to_complete(self):
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["coverage"][0]["status"] = "partial"
+        bundle["coverage"][0]["reason"] = "permissions_limited"
+        bundle["evidence"][0]["coverage"]["status"] = "partial"
+        bundle["evidence"][0]["coverage"]["reason"] = "permissions_limited"
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "partial.json", bundle)
+            ledger = build_ledger([path])
+
+        self.assertEqual(ledger["bundles"][0]["coverage"][0]["status"], "partial")
+        self.assertEqual(ledger["records"][0]["coverage"]["status"], "partial")
+        self.assertEqual(ledger["summary"]["coverage_by_status"], {"partial": 1})
+        self.assertEqual(ledger["records"][0]["attribution"]["freshness_state"], "not_assessed")
+
+    def test_old_observation_remains_not_assessed_without_a_freshness_policy(self):
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["created_at"] = "2020-12-07T04:00:00Z"
+        bundle["coverage"][0]["observed_from"] = "2020-12-01T00:00:00Z"
+        bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
+        evidence = bundle["evidence"][0]
+        evidence["occurred_at"] = "2020-12-06T10:00:00Z"
+        evidence["observed_at"] = "2020-12-07T03:59:00Z"
+        evidence["recorded_at"] = "2020-12-07T03:59:01Z"
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "old.json", bundle)
+            ledger = build_ledger([path])
+
+        record = ledger["records"][0]
+        self.assertEqual(record["observed_at"], "2020-12-07T03:59:00Z")
+        self.assertEqual(record["attribution"]["freshness_state"], "not_assessed")
+        self.assertNotIn("stale", record["attribution"]["freshness_state"])
+
+
     def test_existing_ledger_digest_is_verified_before_append(self):
         existing = build_ledger([])
         existing["summary"]["record_count"] = 1
