@@ -43,7 +43,9 @@ def with_project(registry, project_ids, links):
 
 class PRATests(unittest.TestCase):
     def test_empty_ledger_assesses_all_unassigned_sources_without_inventing_projects(self):
-        report = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        registry_without_objective = copy.deepcopy(REGISTRY)
+        registry_without_objective["projects"][0]["objectives"] = []
+        report = run_pra(registry_without_objective, LEDGER, PORTFOLIO, generated_at=AS_OF)
         Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
         self.assertEqual(len(report["assessments"]), 27)
         project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]

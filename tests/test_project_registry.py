@@ -69,7 +69,7 @@ class ProjectRegistryTests(unittest.TestCase):
         Draft202012Validator.check_schema(SCHEMA)
         validate_registry(REGISTRY)
         self.assertEqual([item["project_id"] for item in REGISTRY["projects"]], ["project-openstrategist-demo"])
-        self.assertEqual(REGISTRY["projects"][0]["objectives"], [])
+        self.assertEqual([item["objective_id"] for item in REGISTRY["projects"][0]["objectives"]], ["objective-evidence-grounded-decision-support-pilot"])
         self.assertEqual(len(REGISTRY["associations"]), 1)
         self.assertEqual(REGISTRY["associations"][0]["source_resource_id"], "github:repository:1484734686")
         projection = build_projection(REGISTRY)
