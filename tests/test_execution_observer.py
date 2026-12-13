@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 
 from scripts.execution_observer import observe_executions
-from scripts.project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -120,7 +119,8 @@ class ExecutionObserverTests(unittest.TestCase):
         observation = manifest["observations"][0]
         self.assertEqual(observation["status"], "no_matching_post_action_evidence")
         self.assertEqual(observation["post_action_evidence_ids"], [])
-        self.assertEqual(bundles, [])
+        self.assertEqual(len(bundles), 1)
+        self.assertEqual(observation["evidence_bundle_id"], bundles[0]["bundle_id"])
 
     def test_failed_or_rolled_back_executions_are_not_observed_as_success(self):
         manifest, bundles, client = self.observe(execution_record(disposition="rolled_back"))
