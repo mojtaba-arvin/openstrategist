@@ -1,0 +1,85 @@
+name: Observe execution outcomes
+run-name: Observe execution outcomes / ${{ github.run_id }}
+
+on:
+  push:
+    paths:
+      - data/executions/ledger.json
+      - data/projects/registry.json
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: Optional correlation ID supplied by the central Gateway
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: execution-outcome-observation
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: collect-and-evaluate-post-action-evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install schema validation dependency
+        run: python3 -m pip install --disable-pip-version-check --requirement requirements-test.txt
+      - name: Collect exact-repository post-action observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          python3 scripts/execution_observer.py \
+            --execution-ledger data/executions/ledger.json \
+            --registry data/projects/registry.json \
+            --current-repository-id "$REPOSITORY_ID" \
+            --max-pages-per-endpoint 5 \
+            --output-dir "$OBSERVATION_DIR"
+      - name: Validate collected bundles
+        env:
+          BUNDLE_DIR: ${{ runner.temp }}/execution-observations/bundles
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=( "$BUNDLE_DIR"/*.json )
+          if (( ${#bundles[@]} > 0 )); then
+            python3 -m scripts.evidence_contract "${bundles[@]}"
+            python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
+          fi
+      - name: Reconcile append-only evidence and evaluate outcomes
+        env:
+          OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
+        run: |
+          set -euo pipefail
+          python3 -m scripts.evidence_ledger \
+            --evidence-dir "$OBSERVATION_DIR/bundles" \
+            --project-registry data/projects/registry.json \
+            --existing-ledger data/evidence-ledger/ledger.json \
+            --output "$OBSERVATION_DIR/evidence-ledger.json"
+          python3 -m scripts.outcome_evaluation \
+            --registry data/projects/registry.json \
+            --evidence-ledger "$OBSERVATION_DIR/evidence-ledger.json" \
+            --execution-ledger data/executions/ledger.json \
+            --project-id project-openstrategist-demo \
+            --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --output "$OBSERVATION_DIR/outcome-evaluation.json"
+      - name: Publish immutable observation and outcome artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: execution-outcomes-${{ github.run_id }}
+          path: ${{ runner.temp }}/execution-observations/
+          if-no-files-found: error
+          retention-days: 90
