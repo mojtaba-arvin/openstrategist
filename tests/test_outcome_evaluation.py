@@ -43,7 +43,7 @@ def registry_with_contract():
     return registry
 
 
-def measurement_record(evidence_id, phase, value, *, recorded_at, sample_size, confounders=None):
+def measurement_record(evidence_id, phase, value, *, recorded_at, sample_size, confounders=None, execution_id=None, window=None):
     record = copy.deepcopy(EXAMPLE["evidence"][0])
     record.update({
         "evidence_id": evidence_id, "evidence_class": "human_reported",
@@ -52,7 +52,7 @@ def measurement_record(evidence_id, phase, value, *, recorded_at, sample_size, c
     })
     record["source"]["resource_id"] = "1484734686"
     record["provenance"]["capture_method"] = "human_input"
-    window = (
+    window = window or (
         {"start": "2026-12-01T00:00:00Z", "end": "2026-12-07T23:59:59Z"}
         if phase == "baseline"
         else {"start": "2026-12-12T00:00:00Z", "end": "2026-12-14T23:59:59Z"}
@@ -63,6 +63,7 @@ def measurement_record(evidence_id, phase, value, *, recorded_at, sample_size, c
         "value": value, "unit": "percent", "cohort": "pilot cohort",
         "sample_size": sample_size, "window": window,
         "confounders": confounders or [],
+        **({"execution_id": execution_id} if execution_id is not None else {}),
     }
     return record
 
@@ -82,7 +83,11 @@ def build_inputs(*, post_value=50.0, post_sample=15, confounders=None, include_b
     bundle["evidence"] = []
     if include_baseline:
         bundle["evidence"].append(measurement_record("baseline-1", "baseline", 20.0, recorded_at="2026-12-10T00:00:00Z", sample_size=10))
-    bundle["evidence"].append(measurement_record("post-1", "post", post_value, recorded_at="2026-12-13T00:00:00Z", sample_size=post_sample, confounders=confounders))
+    bundle["evidence"].append(measurement_record(
+        "post-1", "post", post_value, recorded_at="2026-12-13T00:00:00Z",
+        sample_size=post_sample, confounders=confounders,
+        execution_id="execution:sha256:" + "1" * 64,
+    ))
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "bundle.json"
         path.write_text(json.dumps(bundle), encoding="utf-8")
@@ -127,6 +132,51 @@ class OutcomeEvaluationTests(unittest.TestCase):
         self.assertEqual(outcome["indicator_results"][0]["post_value"], 50.0)
         self.assertIn("post-1", outcome["supported_evidence_ids"])
         self.assertTrue(report["hypothesis_feedback"][0]["requires_human_review"])
+
+    def test_post_measurements_are_scoped_to_the_exact_execution(self):
+        registry = registry_with_contract()
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["bundle_id"] = "github-bundle:multi-execution-outcome-fixture"
+        bundle["project_id"] = PROJECT_ID
+        bundle["created_at"] = GENERATED_AT
+        first_id = "execution:sha256:" + "1" * 64
+        second_id = "execution:sha256:" + "4" * 64
+        bundle["evidence"] = [
+            measurement_record("baseline-1", "baseline", 20.0, recorded_at="2026-12-10T00:00:00Z", sample_size=10),
+            measurement_record(
+                "post-1", "post", 50.0, recorded_at="2026-12-12T00:00:00Z",
+                sample_size=15, execution_id=first_id,
+                window={"start": "2026-12-12T00:00:00Z", "end": "2026-12-12T23:59:59Z"},
+            ),
+            measurement_record(
+                "post-2", "post", 60.0, recorded_at="2026-12-14T00:00:00Z",
+                sample_size=15, execution_id=second_id,
+                window={"start": "2026-12-13T00:30:00Z", "end": "2026-12-14T00:00:00Z"},
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            evidence_ledger = build_ledger([path], project_registry=registry)
+        registry, _, execution_ledger = build_inputs()
+        first = execution_ledger["records"][0]
+        first["execution_id"] = first_id
+        second = copy.deepcopy(first)
+        second["execution_id"] = second_id
+        second["proposal_id"] = "decision-proposal:sha256:" + "5" * 64
+        second["idempotency_key"] = "outcome-execution-002"
+        second["timestamp"] = "2026-12-13T00:30:00Z"
+        execution_ledger["records"] = [first, second]
+        execution_ledger.pop("ledger_digest")
+        execution_ledger["ledger_digest"] = hashlib.sha256(
+            json.dumps(execution_ledger, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        ).hexdigest()
+        report = run_outcome_evaluation(registry, evidence_ledger, execution_ledger, PROJECT_ID, GENERATED_AT)
+        outcomes = {item["execution_id"]: item for item in report["outcomes"]}
+        self.assertEqual(outcomes[first_id]["indicator_results"][0]["post_evidence_ids"], ["post-1"])
+        self.assertEqual(outcomes[second_id]["indicator_results"][0]["post_evidence_ids"], ["post-2"])
+        self.assertEqual(outcomes[first_id]["classification"], "supported_contribution")
+        self.assertEqual(outcomes[second_id]["classification"], "supported_contribution")
 
     def test_green_ci_without_measurement_contract_is_inconclusive(self):
         report = self.evaluate(include_contract=False)
