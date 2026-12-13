@@ -360,6 +360,21 @@ def make_evidence(
     }
 
 
+def deduplicate_evidence(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove exact repeated snapshots while rejecting conflicting identity reuse."""
+    unique: dict[str, dict[str, Any]] = {}
+    for record in records:
+        evidence_id = record.get("evidence_id")
+        if not isinstance(evidence_id, str) or not evidence_id:
+            raise ValueError("evidence record is missing a non-empty evidence_id")
+        existing = unique.get(evidence_id)
+        if existing is None:
+            unique[evidence_id] = record
+        elif canonical_json(existing) != canonical_json(record):
+            raise ValueError(f"conflicting duplicate evidence_id: {evidence_id}")
+    return list(unique.values())
+
+
 def collect_project(
     client: GitHubClient,
     project: dict[str, Any],
@@ -506,6 +521,7 @@ def collect_project(
                 if record:
                     evidence.append(record)
 
+    evidence = deduplicate_evidence(evidence)
     recorded_at = utc_now()
     for record in evidence:
         record["recorded_at"] = recorded_at
