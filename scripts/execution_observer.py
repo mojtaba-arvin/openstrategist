@@ -17,11 +17,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.execution_controller import load_execution_ledger
-    from scripts.github_collector import GitHubClient, collect_project, load_token, safe_filename, utc_now
+    from scripts.github_collector import API_ROOT, GitHubAPIError, GitHubClient, collect_project, load_token, safe_filename, utc_now
     from scripts.project_registry import validate_registry
 except ModuleNotFoundError:
     from execution_controller import load_execution_ledger
-    from github_collector import GitHubClient, collect_project, load_token, safe_filename, utc_now
+    from github_collector import API_ROOT, GitHubAPIError, GitHubClient, collect_project, load_token, safe_filename, utc_now
     from project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +56,7 @@ def _validate(value: dict[str, Any]) -> None:
         raise ObservationError(f"execution observation schema validation failed: {errors[0].message}")
 
 
-def _post_action_match(record: dict[str, Any], evidence: dict[str, Any]) -> bool:
+def _post_action_match(record: dict[str, Any], evidence: dict[str, Any], verified_pull_number: int | None = None) -> bool:
     occurred_at = evidence.get("occurred_at")
     if not occurred_at or _time(occurred_at) <= _time(record["timestamp"]):
         return False
@@ -71,8 +71,8 @@ def _post_action_match(record: dict[str, Any], evidence: dict[str, Any]) -> bool
         return payload.get("head_sha") in shas
     result = record.get("result", {})
     pull_number = result.get("pull_request_number") or result.get("pr_number")
-    if object_type == "pull_request" and pull_number is not None:
-        return payload.get("number") == pull_number
+    if object_type == "pull_request" and pull_number is not None and verified_pull_number == pull_number:
+        return payload.get("number") == verified_pull_number
     return False
 
 
@@ -158,7 +158,27 @@ def observe_executions(
             client, mapping, max_pages=max_pages, capture_method="github_actions",
             expected_repository_id=repository_id, require_public=True,
         )
-        relevant = [item for item in bundle["evidence"] if _post_action_match(record, item)]
+        verified_pull_number = None
+        result = record.get("result", {})
+        pull_number = result.get("pull_request_number") or result.get("pr_number")
+        if pull_number is not None and record.get("head_sha"):
+            try:
+                pull_snapshot, _ = client.get_json(f"{API_ROOT}/repos/{resource['locator']}/pulls/{pull_number}")
+                pull_head = pull_snapshot.get("head") if isinstance(pull_snapshot, dict) else None
+                if (
+                    isinstance(pull_head, dict)
+                    and pull_head.get("sha") == record["head_sha"]
+                    and pull_snapshot.get("number") == pull_number
+                    and pull_snapshot.get("updated_at")
+                    and _time(pull_snapshot["updated_at"]) > _time(record["timestamp"])
+                ):
+                    verified_pull_number = pull_number
+            except (GitHubAPIError, RuntimeError):
+                verified_pull_number = None
+        relevant = [
+            item for item in bundle["evidence"]
+            if _post_action_match(record, item, verified_pull_number)
+        ]
         scopes = {item["scope"]: item["status"] for item in bundle["coverage"]}
         required_scopes = ("commits", "pull_requests", "workflow_runs")
         incomplete = [scope for scope in required_scopes if scopes.get(scope) != "complete_for_declared_scope"]
@@ -176,9 +196,13 @@ def observe_executions(
         })
         if incomplete:
             base["limitations"].append("Incomplete post-action API coverage: " + ", ".join(incomplete))
+        if pull_number is not None and verified_pull_number is None:
+            base["limitations"].append(
+                "Pull request number was not confirmed at the exact recorded head SHA; PR evidence was not linked."
+            )
         if not relevant:
             base["limitations"].append(
-                "No post-action commit, pull-request, or workflow-run snapshot matched the execution SHAs/PR number."
+                "No post-action commit or workflow-run snapshot matched the execution SHAs, and no exact-head PR was verified."
             )
         observations.append(base)
 
