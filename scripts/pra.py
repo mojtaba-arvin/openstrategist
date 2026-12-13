@@ -98,7 +98,7 @@ def _active_associations(registry: dict[str, Any]) -> list[dict[str, Any]]:
     return [item for item in registry["associations"] if item["state"] == "active"]
 
 
-def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attribution_state: str) -> dict[str, Any]:
+def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attribution_state: str, *, derive_attribution_state: bool = False) -> dict[str, Any]:
     rule = DIMENSIONS[dimension]
     relevant = [
         item for item in eligible
@@ -106,6 +106,14 @@ def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attributio
         and item["observation_type"].startswith(rule["prefixes"])
     ]
     relevant.sort(key=lambda item: item["evidence_id"])
+    if derive_attribution_state and relevant:
+        states = {item["attribution"]["state"] for item in relevant}
+        if len(states) == 1:
+            attribution_state = next(iter(states))
+        elif "disputed" in states:
+            attribution_state = "disputed"
+        else:
+            attribution_state = "unknown"
     inferred = sorted(
         item["evidence_id"] for item in eligible
         if item["evidence_class"] == "model_inferred"
@@ -202,7 +210,10 @@ def _candidate_assessment(resource: dict[str, Any], registry: dict[str, Any], le
     source_id = resource["source_resource_id"]
     attribution = resolve_source_attribution(registry, source_id)
     eligible = [item for item in ledger["records"] if _source_id(item) == source_id]
-    dimensions = [_dimension_record(name, eligible, attribution["state"]) for name in DIMENSIONS]
+    dimensions = [
+        _dimension_record(name, eligible, attribution["state"], derive_attribution_state=True)
+        for name in DIMENSIONS
+    ]
     limitations = [
         "This is a source-candidate assessment, not a declaration that the repository is a Strategic Project.",
         "No project identity, objective, target, or lifecycle stage has been inferred from the repository locator or activity.",
@@ -261,10 +272,17 @@ def run_pra(
         item["source_resource_id"] for item in _active_associations(registry)
         if item["attribution_scope"] == "project_specific"
     }
+    non_project_specific_evidence_sources = {
+        _source_id(item) for item in all_records
+        if item["attribution"]["state"] != "project_specific"
+    }
     resources = [
         item for item in registry["source_resources"]
         if item["lifecycle_state"] in {"active", "provisional"}
-        and item["source_resource_id"] not in project_specific_resources
+        and (
+            item["source_resource_id"] not in project_specific_resources
+            or item["source_resource_id"] in non_project_specific_evidence_sources
+        )
     ]
     assessments.extend(
         _candidate_assessment(resource, registry, validated_ledger)

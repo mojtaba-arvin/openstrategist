@@ -15,6 +15,7 @@ The runner emits five independent dimension records for every active/provisional
 
 - Project assessments consume only evidence with a current project-specific association to that project.
 - Shared, disputed, unattributed, and unknown evidence is not promoted into project-specific findings.
+- Evidence whose bundle project claim conflicts with the active registry association remains excluded from project findings and is surfaced in a source-candidate assessment with its record-level attribution state (for example, `disputed`); the registry association itself is not silently rewritten.
 - Source-candidate assessments may describe source-level observations but cannot claim project value or project outcomes.
 - Value findings require external-observed or human-reported evidence with an explicitly relevant observation type; GitHub activity alone is insufficient.
 - Every dimension records evidence IDs, coverage, attribution, freshness, time window, limitations, and a confidence rationale.
