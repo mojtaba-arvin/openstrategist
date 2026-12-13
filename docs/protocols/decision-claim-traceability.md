@@ -21,7 +21,7 @@ Every evidence reference carries:
 - Every source bundle ID and bundle digest that contains the evidence, its schema version, collector version, normalizer version, coverage status, and cursor.
 - Observed and recorded timestamps, evidence class, and current attribution state.
 
-The collector now captures a query hash over the exact normalized GET request URL, GitHub API version, repository identity, page bound, coverage result, and final pagination cursor. The hash identifies the request contract and pagination boundary; it is not a signature of GitHub's response body. The normalized payload digest is the result hash.
+The collector now captures a query hash over the exact normalized GET request URL, GitHub API version, repository identity, page bound, coverage result, and final pagination cursor. Before a captured hash is accepted, the verifier checks that the descriptor's repository ID, registry locator, HTTP method, API version, endpoint path, endpoint parameters, scope, coverage status, reason, and cursor agree with the evidence and bundle. The hash identifies the request contract and pagination boundary; it is not a signature of GitHub's response body. The normalized payload digest is the result hash.
 
 ## Legacy evidence
 
