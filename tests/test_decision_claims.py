@@ -80,6 +80,10 @@ class DecisionClaimTests(unittest.TestCase):
             pra or make_pra(self.evidence_id),
             ledger or self.ledger,
             [bundle_path or self.bundle_path],
+            project_registry={"source_resources": [{
+                "source_resource_id": "github:repository:12345",
+                "locator": "example/repo",
+            }]},
             build_sha="c" * 40,
             generated_at=GENERATED_AT,
         )
@@ -99,6 +103,31 @@ class DecisionClaimTests(unittest.TestCase):
         self.assertEqual(claim["schema_freshness"]["state"], "current")
         self.assertEqual(manifest["summary"]["traceability_ratio"], 1.0)
         self.assertEqual(manifest["summary"]["captured_query_ratio"], 1.0)
+
+
+    def test_captured_query_descriptor_must_match_repository_endpoint_and_coverage(self):
+        mutations = [
+            ("repository_ref", "99999"),
+            ("scope", "issues"),
+            ("request_url", "https://api.github.com/repos/other/repo/pulls?per_page=100&state=all"),
+            ("api_version", "2025-01-01"),
+            ("method", "POST"),
+            ("coverage_status", "partial"),
+            ("cursor", "page=2"),
+        ]
+        for field, value in mutations:
+            with self.subTest(field=field):
+                changed = make_bundle()
+                descriptor = changed["coverage"][0]["query_descriptor"]
+                descriptor[field] = value
+                changed["coverage"][0]["query_hash"] = "sha256:" + hashlib.sha256(
+                    canonical_json(descriptor).encode("utf-8")
+                ).hexdigest()
+                path = write_json(self.root / f"bad-{field}.json", changed)
+                ledger = build_ledger([path])
+                claim = self.build(ledger=ledger, bundle_path=path)["claims"][0]
+                self.assertEqual(claim["traceability_status"], "blocked")
+                self.assertTrue(any("query_hash_invalid" in item for item in claim["blockers"]))
 
     def test_legacy_query_hash_is_reconstructed_and_explicitly_labelled(self):
         legacy = make_bundle(captured_query=False)
