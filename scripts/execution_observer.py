@@ -17,7 +17,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.execution_controller import load_execution_ledger
-    from scripts.github_collector import GitHubClient, collect_project, safe_filename, utc_now, write_bundles
+    from scripts.github_collector import GitHubClient, collect_project, safe_filename, utc_now
     from scripts.project_registry import validate_registry
 except ModuleNotFoundError:
     from execution_controller import load_execution_ledger
@@ -226,8 +226,10 @@ def main() -> int:
             max_pages=args.max_pages_per_endpoint,
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
+        bundle_dir = args.output_dir / "bundles"
+        bundle_dir.mkdir(parents=True, exist_ok=True)
         for bundle in bundles:
-            path = args.output_dir / safe_filename(bundle["project_id"], bundle["bundle_id"])
+            path = bundle_dir / safe_filename(bundle["project_id"], bundle["bundle_id"])
             path.write_text(json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         manifest_path = args.output_dir / "execution-observation-manifest.json"
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
