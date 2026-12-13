@@ -9,8 +9,16 @@
     {
       "project_id": "project-openstrategist-demo",
       "name": "OpenStrategist pilot",
-      "status": "provisional",
-      "objectives": [],
+      "status": "active",
+      "objectives": [
+        {
+          "objective_id": "objective-evidence-grounded-decision-support-pilot",
+          "statement": "Demonstrate that OpenStrategist can help an accountable maintainer make better-informed, evidence-grounded decisions for a real software project through a reproducible, auditable, human-governed assessment-to-outcome cycle.",
+          "target": "Complete one end-to-end pilot cycle on a real software project: establish an explicitly declared project objective and baseline; produce a five-dimension Project Reality Assessment with every consequential claim linked to source evidence, an explicit assumption, or a labeled inference; identify and test at least one falsifiable bottleneck hypothesis; compare options and issue a traceable Decision Proposal; require explicit human authorization for any consequential action; then collect attributable post-action evidence and publish an outcome evaluation. The pilot succeeds on feasibility and decision-process integrity only when all stages are reproducible, provenance is intact, missing evidence remains explicit, and no unauthorized action occurs. It does not claim improved business outcomes or causal impact from a single pilot.",
+          "measurement_method": "Evaluate the cycle against versioned acceptance checks: (1) 100% of consequential assessment and recommendation claims have evidence references, explicit assumptions, or labeled model inference; (2) deterministic protocol replay produces identical canonical outputs for identical inputs; (3) 100% of executed consequential actions have a matching scoped human authorization and immutable execution record; (4) every outcome classification is backed by attributable baseline and post-action measurements with declared cohort, window, sample size, and confounders; otherwise classify it as inconclusive or not attributable; (5) preserve human review and record the maintainer's usefulness and decision-confidence assessment. Report feasibility separately from product/value outcomes; do not infer causality.",
+          "status": "active"
+        }
+      ],
       "context_snapshots": [
         {
           "snapshot_id": "context-openstrategist-strategic-brief-2026-12-07",
