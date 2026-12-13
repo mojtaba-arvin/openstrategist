@@ -94,6 +94,8 @@ def _captured_query_descriptor_errors(
     max_pages = descriptor.get("max_pages")
     if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 10:
         errors.append("query_max_pages_invalid")
+    if scope == "repository" and max_pages != 1:
+        errors.append("repository_metadata_query_must_be_single_page")
 
     resources = (project_registry or {}).get("source_resources", [])
     source_id = f"{source.get('provider')}:{source.get('resource_type')}:{repository_id}"
