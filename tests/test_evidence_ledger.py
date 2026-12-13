@@ -158,6 +158,7 @@ class EvidenceLedgerTests(unittest.TestCase):
         bundle = copy.deepcopy(EXAMPLE)
         bundle["coverage"][0]["status"] = "partial"
         bundle["coverage"][0]["reason"] = "permissions_limited"
+        bundle["coverage"][0]["query_hash"] = "sha256:" + "a" * 64
         bundle["evidence"][0]["coverage"]["status"] = "partial"
         bundle["evidence"][0]["coverage"]["reason"] = "permissions_limited"
 
@@ -166,6 +167,7 @@ class EvidenceLedgerTests(unittest.TestCase):
             ledger = build_ledger([path])
 
         self.assertEqual(ledger["bundles"][0]["coverage"][0]["status"], "partial")
+        self.assertEqual(ledger["bundles"][0]["coverage"][0]["query_hash"], "sha256:" + "a" * 64)
         self.assertEqual(ledger["records"][0]["coverage"]["status"], "partial")
         self.assertEqual(ledger["summary"]["coverage_by_status"], {"partial": 1})
         self.assertEqual(ledger["records"][0]["attribution"]["freshness_state"], "not_assessed")
