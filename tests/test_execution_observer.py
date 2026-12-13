@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from scripts.execution_observer import observe_executions
+from scripts.project_registry import validate_registry
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+PROJECT_ID = "project-openstrategist-demo"
+REPOSITORY_ID = 1484734686
+EXECUTION_ID = "execution:sha256:" + "1" * 64
+PROPOSAL_ID = "decision-proposal:sha256:" + "2" * 64
+EXECUTED_AT = "2026-12-12T00:00:00Z"
+OBSERVED_AT = "2026-12-13T12:00:00Z"
+HEAD_SHA = "b" * 40
+
+
+def execution_record(*, repository_id=REPOSITORY_ID, disposition="executed", head_sha=HEAD_SHA):
+    return {
+        "execution_id": EXECUTION_ID,
+        "proposal_id": PROPOSAL_ID,
+        "project_id": PROJECT_ID,
+        "repository_id": repository_id,
+        "timestamp": EXECUTED_AT,
+        "source_sha": "a" * 40,
+        "head_sha": head_sha,
+        "merge_sha": "c" * 40,
+        "result": {"status": "success", "pull_request_number": 7},
+        "disposition": disposition,
+    }
+
+
+class FakeGitHubClient:
+    def __init__(self, *, partial_pulls=False):
+        self.partial_pulls = partial_pulls
+        self.calls = []
+
+    def get_json(self, url):
+        self.calls.append(url)
+        return ({
+            "id": REPOSITORY_ID,
+            "name": "openstrategist",
+            "full_name": "mojtaba-arvin/openstrategist",
+            "visibility": "public",
+            "private": False,
+            "default_branch": "main",
+            "owner": {"id": 6056661, "login": "mojtaba-arvin"},
+        }, {})
+
+    def get_paginated(self, url, *, items_key=None, max_pages=10):
+        self.calls.append(url)
+        if "/pulls?" in url:
+            items = [{
+                "id": 71, "number": 7, "state": "closed", "draft": False,
+                "merged_at": OBSERVED_AT, "created_at": "2026-12-11T00:00:00Z",
+                "updated_at": OBSERVED_AT,
+            }]
+            if self.partial_pulls:
+                return items, "partial", "fixture pagination truncation", "page=1"
+            return items, "complete_for_declared_scope", None, "page=1"
+        if "/commits?" in url:
+            return ([{
+                "sha": HEAD_SHA,
+                "commit": {"author": {"date": OBSERVED_AT}},
+            }], "complete_for_declared_scope", None, "page=1")
+        if "/actions/runs?" in url:
+            return ([{
+                "id": 91, "name": "CI", "event": "pull_request",
+                "status": "completed", "conclusion": "success",
+                "created_at": OBSERVED_AT, "updated_at": OBSERVED_AT,
+                "run_started_at": OBSERVED_AT, "head_sha": HEAD_SHA,
+            }], "complete_for_declared_scope", None, "page=1")
+        return [], "complete_for_declared_scope", None, "page=1"
+
+
+class ExecutionObserverTests(unittest.TestCase):
+    def observe(self, record, *, current_repository_id=REPOSITORY_ID, partial_pulls=False):
+        client = FakeGitHubClient(partial_pulls=partial_pulls)
+        ledger = {"records": [record]}
+        manifest, bundles = observe_executions(
+            ledger, copy.deepcopy(REGISTRY),
+            current_repository_id=current_repository_id,
+            client=client, generated_at=OBSERVED_AT, max_pages=2,
+        )
+        return manifest, bundles, client
+
+    def test_links_post_action_commit_pull_and_workflow_evidence_to_execution(self):
+        manifest, bundles, client = self.observe(execution_record())
+        observation = manifest["observations"][0]
+        self.assertEqual(observation["status"], "observed")
+        self.assertEqual(len(bundles), 1)
+        self.assertEqual(observation["evidence_bundle_id"], bundles[0]["bundle_id"])
+        self.assertEqual(len(observation["post_action_evidence_ids"]), 3)
+        self.assertEqual(set(observation["post_action_evidence_ids"]), set(observation["evidence_ids"]))
+        self.assertTrue(any("/actions/runs?" in url for url in client.calls))
+
+    def test_cross_repository_observation_is_skipped_without_api_calls(self):
+        manifest, bundles, client = self.observe(execution_record(), current_repository_id=999)
+        observation = manifest["observations"][0]
+        self.assertEqual(observation["status"], "unavailable")
+        self.assertEqual(bundles, [])
+        self.assertEqual(client.calls, [])
+        self.assertIn("not attempted", observation["limitations"][0])
+
+    def test_incomplete_coverage_is_preserved_as_partial(self):
+        manifest, bundles, _ = self.observe(execution_record(), partial_pulls=True)
+        observation = manifest["observations"][0]
+        self.assertEqual(observation["status"], "partial")
+        self.assertTrue(observation["post_action_evidence_ids"])
+        self.assertTrue(any("pull_requests" in item for item in observation["limitations"]))
+
+    def test_no_matching_post_action_records_does_not_infer_zero_or_success(self):
+        manifest, bundles, _ = self.observe(execution_record(head_sha="d" * 40))
+        observation = manifest["observations"][0]
+        self.assertEqual(observation["status"], "no_matching_post_action_evidence")
+        self.assertEqual(observation["post_action_evidence_ids"], [])
+        self.assertEqual(bundles, [])
+
+    def test_failed_or_rolled_back_executions_are_not_observed_as_success(self):
+        manifest, bundles, client = self.observe(execution_record(disposition="rolled_back"))
+        self.assertEqual(manifest["observations"], [])
+        self.assertEqual(bundles, [])
+        self.assertEqual(client.calls, [])
+
+    def test_observer_requires_project_specific_source_attribution(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["associations"][0]["attribution_scope"] = "shared"
+        manifest, bundles = observe_executions(
+            {"records": [execution_record()]}, registry,
+            current_repository_id=REPOSITORY_ID, client=FakeGitHubClient(),
+            generated_at=OBSERVED_AT, max_pages=2,
+        )
+        self.assertEqual(manifest["observations"][0]["status"], "unavailable")
+        self.assertEqual(bundles, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
