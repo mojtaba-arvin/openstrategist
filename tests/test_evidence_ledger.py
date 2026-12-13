@@ -217,25 +217,41 @@ class EvidenceLedgerTests(unittest.TestCase):
 
 
 
-    def test_bundle_project_mismatch_is_disputed_not_trusted(self):
+    def test_bundle_project_id_is_provenance_not_attribution_authority(self):
         registry = copy.deepcopy(json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8")))
-        registry["projects"].append({
-            "project_id": "project-other", "name": "Other project", "status": "active",
-            "objectives": [], "context_snapshots": [],
-        })
         source_id = registry["associations"][0]["source_resource_id"]
         resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
-        registry["associations"][0]["project_id"] = "project-other"
         bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = f"github-repository-{resource['immutable_id']}"
         bundle["evidence"][0]["source"]["resource_id"] = resource["immutable_id"]
 
         with tempfile.TemporaryDirectory() as temporary:
-            path = write_bundle(Path(temporary), "misattributed.json", bundle)
+            path = write_bundle(Path(temporary), "legacy-project-id.json", bundle)
+            ledger = build_ledger([path], project_registry=registry)
+
+        record = ledger["records"][0]
+        self.assertEqual(record["attribution"]["state"], "project_specific")
+        self.assertEqual(record["attribution"]["project_ids"], ["project-openstrategist-demo"])
+        self.assertEqual(record["bundle_project_ids"], [bundle["project_id"]])
+        self.assertEqual(ledger["summary"]["attribution_by_state"], {"project_specific": 1})
+
+    def test_explicitly_disputed_registry_association_remains_disputed(self):
+        registry = copy.deepcopy(json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8")))
+        registry["associations"][0]["attribution_scope"] = "disputed"
+        source_id = registry["associations"][0]["source_resource_id"]
+        resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = f"github-repository-{resource['immutable_id']}"
+        bundle["evidence"][0]["source"]["resource_id"] = resource["immutable_id"]
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "disputed-registry.json", bundle)
             ledger = build_ledger([path], project_registry=registry)
 
         record = ledger["records"][0]
         self.assertEqual(record["attribution"]["state"], "disputed")
-        self.assertEqual(record["attribution"]["project_ids"], ["project-other"])
+        self.assertEqual(record["attribution"]["project_ids"], ["project-openstrategist-demo"])
+        self.assertEqual(record["bundle_project_ids"], [bundle["project_id"]])
         self.assertEqual(ledger["summary"]["attribution_by_state"], {"disputed": 1})
 
 if __name__ == "__main__":
