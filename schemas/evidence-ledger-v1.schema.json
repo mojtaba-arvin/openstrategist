@@ -118,7 +118,41 @@
                     "string",
                     "null"
                   ]
-                }
+                },
+                "query_hash": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                          "query_descriptor": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "provider",
+                              "api_version",
+                              "method",
+                              "repository_ref",
+                              "scope",
+                              "request_url",
+                              "max_pages",
+                              "coverage_status",
+                              "coverage_reason",
+                              "cursor"
+                            ],
+                            "properties": {
+                              "provider": { "const": "github" },
+                              "api_version": { "type": "string", "minLength": 1 },
+                              "method": { "const": "GET" },
+                              "repository_ref": { "type": "string", "minLength": 1 },
+                              "scope": { "type": "string", "minLength": 1 },
+                              "request_url": { "type": "string", "format": "uri" },
+                              "max_pages": { "type": "integer", "minimum": 1 },
+                              "coverage_status": {
+                                "enum": ["complete_for_declared_scope", "partial", "unavailable"]
+                              },
+                              "coverage_reason": { "type": ["string", "null"] },
+                              "cursor": { "type": ["string", "null"] }
+                            }
+                          }
               }
             }
           }

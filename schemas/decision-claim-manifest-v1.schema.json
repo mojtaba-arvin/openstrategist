@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/decision-claim-manifest-v1.schema.json",
+  "title": "OpenStrategist DecisionClaim Traceability Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "generated_at",
+    "inputs",
+    "summary",
+    "claims"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^decision-claims:sha256:[a-f0-9]{64}$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pra_run_id",
+        "ledger_digest",
+        "policy_digest",
+        "bundle_schema_sha256",
+        "ledger_schema_sha256",
+        "planner_version",
+        "build_sha"
+      ],
+      "properties": {
+        "pra_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ledger_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bundle_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ledger_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "planner_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_count",
+        "captured_query_claim_count",
+        "reconstructed_query_claim_count",
+        "blocked_claim_count",
+        "evidence_reference_count",
+        "unique_evidence_reference_count",
+        "traceable_claim_count",
+        "traceability_ratio",
+        "captured_query_ratio"
+      ],
+      "properties": {
+        "claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "captured_query_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconstructed_query_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence_reference_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_evidence_reference_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "traceable_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "traceability_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "captured_query_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}
