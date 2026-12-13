@@ -149,9 +149,9 @@ class OutcomeEvaluationTests(unittest.TestCase):
                 window={"start": "2026-12-12T00:00:00Z", "end": "2026-12-12T23:59:59Z"},
             ),
             measurement_record(
-                "post-2", "post", 60.0, recorded_at="2026-12-14T00:00:00Z",
+                "post-2", "post", 60.0, recorded_at="2026-12-13T01:00:00Z",
                 sample_size=15, execution_id=second_id,
-                window={"start": "2026-12-13T00:30:00Z", "end": "2026-12-14T00:00:00Z"},
+                window={"start": "2026-12-13T00:30:00Z", "end": "2026-12-13T01:00:00Z"},
             ),
         ]
         with tempfile.TemporaryDirectory() as temporary:
