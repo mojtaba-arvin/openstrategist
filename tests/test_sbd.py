@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
 from scripts.pra import run_pra
-from scripts.sbd import SBD_SCHEMA, run_sbd
+from scripts.sbd import SBD_SCHEMA, _compare, run_sbd
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -120,16 +120,39 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(candidate["causal_map"][1]["edge_type"], "hypothesized")
         self.assertNotIn("score", candidate)
 
-    def test_model_inferred_signal_is_only_a_hint_not_supporting_evidence(self):
+    def test_model_inferred_signal_is_only_a_hint_and_model_prompt_replay_is_traceable(self):
         registry = registry_with_objective()
-        model_payload = {
-            "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
-            "prompt_version": "1", "input_evidence_ids": [], "uncertainty": "high",
-            "falsification_test": "require independent source observation",
-        }
-        _, _, report = run_with_bundle(registry, make_bundle(registry, [model_payload], evidence_class="model_inferred"))
+        model_payloads = [
+            {
+                "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
+                "prompt_version": "prompt-v1", "input_evidence_ids": [], "uncertainty": "high",
+                "falsification_test": "require independent source observation",
+            },
+            {
+                "model_provider": "fixture", "model_name": "fixture-model-next", "model_version": "2",
+                "prompt_version": "prompt-v2", "input_evidence_ids": [], "uncertainty": "high",
+                "falsification_test": "require independent source observation",
+            },
+        ]
+        ledger, pra, report = run_with_bundle(registry, make_bundle(registry, model_payloads, evidence_class="model_inferred"))
         self.assertEqual(report["candidates"], [])
-        self.assertEqual(report["model_inference_hints"][0]["evidence_id"], "evidence-signal-1")
+        self.assertEqual([item["evidence_id"] for item in report["model_inference_hints"]], ["evidence-signal-1", "evidence-signal-2"])
+        records = {item["evidence_id"]: item for item in ledger["records"]}
+        self.assertEqual(records["evidence-signal-1"]["payload"]["model_name"], "fixture-model")
+        self.assertEqual(records["evidence-signal-1"]["payload"]["prompt_version"], "prompt-v1")
+        self.assertEqual(records["evidence-signal-2"]["payload"]["model_name"], "fixture-model-next")
+        self.assertEqual(records["evidence-signal-2"]["payload"]["prompt_version"], "prompt-v2")
+        self.assertEqual(report["inputs"]["ledger_digest"], ledger["ledger_digest"])
+        replay = run_sbd(registry, ledger, pra, PROJECT_ID)
+        self.assertEqual(replay["run_id"], report["run_id"])
+
+        changed_payloads = copy.deepcopy(model_payloads)
+        changed_payloads[1]["prompt_version"] = "prompt-v3"
+        changed_ledger, _, changed_report = run_with_bundle(
+            registry, make_bundle(registry, changed_payloads, evidence_class="model_inferred")
+        )
+        self.assertNotEqual(changed_ledger["ledger_digest"], ledger["ledger_digest"])
+        self.assertNotEqual(changed_report["run_id"], report["run_id"])
 
     def test_shared_source_signal_is_rejected_for_project_specific_hypothesis(self):
         registry = registry_with_objective(scope="shared")
@@ -137,7 +160,63 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(report["candidates"], [])
         self.assertIn("not explicitly attributed", report["rejected_signals"][0]["reason"])
 
-    def test_two_comparable_candidates_use_partial_order_without_aggregate_score(self):
+
+    def test_shared_source_evidence_is_not_double_attributed_across_projects(self):
+        registry = registry_with_objective(scope="shared")
+        project_beta = copy.deepcopy(registry["projects"][0])
+        project_beta["project_id"] = "project-beta"
+        project_beta["name"] = "Project beta"
+        project_beta["objectives"][0]["objective_id"] = "objective-beta-adoption"
+        registry["projects"].append(project_beta)
+        second_association = copy.deepcopy(registry["associations"][0])
+        second_association["association_id"] = "association-project-beta-shared"
+        second_association["project_id"] = "project-beta"
+        registry["associations"].append(second_association)
+
+        ledger, pra, alpha_report = run_with_bundle(registry, make_bundle(registry, [signal_payload()]))
+        beta_report = run_sbd(registry, ledger, pra, "project-beta")
+        self.assertEqual(alpha_report["candidates"], [])
+        self.assertEqual(beta_report["candidates"], [])
+        self.assertIn("not explicitly attributed", alpha_report["rejected_signals"][0]["reason"])
+        self.assertIn("not explicitly attributed", beta_report["rejected_signals"][0]["reason"])
+
+        projects = [
+            item for item in pra["assessments"]
+            if item["subject"]["type"] == "strategic_project"
+        ]
+        for assessment in projects:
+            self.assertTrue(all(not dimension["evidence_ids"] for dimension in assessment["dimensions"]))
+        source_candidates = [
+            item for item in pra["assessments"]
+            if item["subject"]["type"] == "source_candidate"
+            and item["subject"]["source_resource_id"] == registry["associations"][0]["source_resource_id"]
+        ]
+        self.assertEqual(len(source_candidates), 1)
+        self.assertEqual(source_candidates[0]["source_scope"]["shared_source_ids"], [registry["associations"][0]["source_resource_id"]])
+
+    def test_repository_activity_and_operational_symptoms_are_not_bottleneck_causes(self):
+        registry = registry_with_objective()
+        for observation_type in (
+            "github.workflow_run.failed",
+            "github.commit.activity",
+            "github.issue.backlog",
+            "github.dependency.stale",
+        ):
+            with self.subTest(observation_type=observation_type):
+                bundle = make_bundle(registry, [signal_payload()])
+                bundle["evidence"][0]["observation_type"] = observation_type
+                payload = signal_payload()
+                payload.update({
+                    "state": "failed",
+                    "open_issue_count": 12,
+                    "stale_dependency_count": 3,
+                })
+                bundle["evidence"][0]["payload"] = payload
+                _, _, report = run_with_bundle(registry, bundle)
+                self.assertEqual(report["candidates"], [])
+                self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+
+    def test_two_comparable_candidates_are_not_ranked_without_freshness_policy(self):
         registry = registry_with_objective()
         first = signal_payload()
         second = signal_payload(
@@ -150,9 +229,47 @@ class SBDTests(unittest.TestCase):
         )
         _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]))
         self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "partial_order")
-        self.assertEqual(len(report["comparison"]["dominance_edges"]), 1)
+        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
+        self.assertEqual(report["comparison"]["dominance_edges"], [])
+        self.assertIn("freshness", report["comparison"]["rationale"].lower())
+        rankable = copy.deepcopy(report["candidates"])
+        for candidate in rankable:
+            for evidence in candidate["supporting_evidence"] + candidate["contradicting_evidence"]:
+                evidence["freshness_state"] = "current"
+        current_comparison = _compare(rankable)
+        self.assertEqual(current_comparison["result"], "partial_order")
+        self.assertEqual(len(current_comparison["dominance_edges"]), 1)
+        misattributed = copy.deepcopy(rankable)
+        misattributed[0]["supporting_evidence"][0]["attribution_state"] = "shared"
+        blocked = _compare(misattributed)
+        self.assertEqual(blocked["result"], "insufficient_evidence_to_rank")
+        self.assertIn("attribution", blocked["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
+
+    def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
+        registry = registry_with_objective()
+        signals = [signal_payload(), signal_payload(
+            symptom="A second cohort cannot complete setup.",
+            proposed_constraint="A second prerequisite is not documented.",
+        )]
+        bundle = make_bundle(registry, signals)
+        bundle["created_at"] = "2020-12-07T04:00:00Z"
+        for record in bundle["evidence"]:
+            record["occurred_at"] = "2020-12-06T10:00:00Z"
+            record["observed_at"] = "2020-12-07T03:59:00Z"
+            record["recorded_at"] = "2020-12-07T03:59:01Z"
+        bundle["coverage"][0]["observed_from"] = "2020-12-01T00:00:00Z"
+        bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
+
+        _, _, report = run_with_bundle(registry, bundle)
+        self.assertEqual(len(report["candidates"]), 2)
+        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
+        self.assertIn("freshness", report["comparison"]["rationale"].lower())
+        self.assertTrue(all(
+            evidence["freshness_state"] == "not_assessed"
+            for candidate in report["candidates"]
+            for evidence in candidate["supporting_evidence"]
+        ))
 
     def test_incomplete_signal_is_rejected_and_does_not_become_a_candidate(self):
         registry = registry_with_objective()
