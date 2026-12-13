@@ -272,9 +272,10 @@ def build_decision_claim_manifest(
         "ledger_schema_version": ledger["schema_version"],
         "ledger_schema_sha256": ledger_schema_sha256,
         "validated_at": generated_at or pra_run["generated_at"],
-        "state": "current" if bundle_schema_versions == {current_bundle_schema_version} else "stale",
+        "state": "current" if not bundle_schema_versions or bundle_schema_versions == {current_bundle_schema_version} else "stale",
     }
 
+    claim_schema = _load_json(CLAIM_SCHEMA)
     claims: list[dict[str, Any]] = []
     for assessment in pra_run.get("assessments", []):
         subject = assessment["subject"]
@@ -344,6 +345,8 @@ def build_decision_claim_manifest(
                 "planner": planner,
                 "policy_digest": policy_digest,
                 "ledger_digest": ledger["ledger_digest"],
+                "bundle_schema_sha256": bundle_schema_sha256,
+                "ledger_schema_sha256": ledger_schema_sha256,
             }
             claim_id = "decision-claim:sha256:" + sha256_bytes(canonical_json(identity).encode("utf-8"))
             claim = {
@@ -364,7 +367,6 @@ def build_decision_claim_manifest(
                 "limitations": sorted(set(limitations)),
                 "created_at": generated_at or pra_run["generated_at"],
             }
-            claim_schema = _load_json(CLAIM_SCHEMA)
             claim_errors = list(Draft202012Validator(
                 claim_schema, format_checker=FormatChecker()
             ).iter_errors(claim))
