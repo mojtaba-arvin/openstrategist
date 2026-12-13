@@ -24,6 +24,11 @@ on:
         required: false
         default: ""
         type: string
+      process_repository_corpus:
+        description: Process the complete accepted data/ingestion/github corpus from this ref instead of a collector artifact
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -54,7 +59,7 @@ jobs:
 
       - name: Resolve source collector run for manual processing
         id: source-run
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.process_repository_corpus != true }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -157,12 +162,19 @@ jobs:
       - name: Validate and process the complete accepted evidence corpus
         env:
           EVIDENCE_RUN_ID: ${{ steps.source-run.outputs.run_id }}
+          PROCESS_REPOSITORY_CORPUS: ${{ inputs.process_repository_corpus }}
+          TRIGGER_EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ -n "$EVIDENCE_RUN_ID" ]; then
+          if [ "$TRIGGER_EVENT_NAME" != "workflow_dispatch" ] || [ "$PROCESS_REPOSITORY_CORPUS" = "true" ]; then
+            echo "Processing the complete accepted repository corpus from the checked-out ref"
+            python -m scripts.process_ingestion --output "$RUNNER_TEMP/openstrategist-processing-report.json"
+          elif [ -n "$EVIDENCE_RUN_ID" ]; then
+            echo "Processing the exact collector artifact from run $EVIDENCE_RUN_ID"
             python -m scripts.process_ingestion --evidence-dir "$RUNNER_TEMP/openstrategist-imported-evidence" --output "$RUNNER_TEMP/openstrategist-processing-report.json"
           else
-            python -m scripts.process_ingestion --output "$RUNNER_TEMP/openstrategist-processing-report.json"
+            echo "ERROR: no evidence source mode was selected" >&2
+            exit 1
           fi
 
       - name: Run OpenStrategist regression suite
