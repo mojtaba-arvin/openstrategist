@@ -34,12 +34,15 @@ def execution_record(*, repository_id=REPOSITORY_ID, disposition="executed", hea
 
 
 class FakeGitHubClient:
-    def __init__(self, *, partial_pulls=False):
+    def __init__(self, *, partial_pulls=False, pull_head_sha=HEAD_SHA):
         self.partial_pulls = partial_pulls
+        self.pull_head_sha = pull_head_sha
         self.calls = []
 
     def get_json(self, url):
         self.calls.append(url)
+        if "/pulls/7" in url:
+            return ({"number": 7, "head": {"sha": self.pull_head_sha}, "updated_at": OBSERVED_AT}, {})
         return ({
             "id": REPOSITORY_ID,
             "name": "openstrategist",
@@ -77,8 +80,8 @@ class FakeGitHubClient:
 
 
 class ExecutionObserverTests(unittest.TestCase):
-    def observe(self, record, *, current_repository_id=REPOSITORY_ID, partial_pulls=False):
-        client = FakeGitHubClient(partial_pulls=partial_pulls)
+    def observe(self, record, *, current_repository_id=REPOSITORY_ID, partial_pulls=False, pull_head_sha=HEAD_SHA):
+        client = FakeGitHubClient(partial_pulls=partial_pulls, pull_head_sha=pull_head_sha)
         ledger = {"records": [record]}
         manifest, bundles = observe_executions(
             ledger, copy.deepcopy(REGISTRY),
@@ -104,6 +107,13 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(bundles, [])
         self.assertEqual(client.calls, [])
         self.assertIn("not attempted", observation["limitations"][0])
+
+    def test_pull_request_evidence_requires_exact_recorded_head_sha(self):
+        manifest, bundles, _ = self.observe(execution_record(), pull_head_sha="e" * 40)
+        observation = manifest["observations"][0]
+        self.assertEqual(observation["status"], "observed")
+        self.assertEqual(len(observation["post_action_evidence_ids"]), 2)
+        self.assertTrue(any("exact recorded head SHA" in item for item in observation["limitations"]))
 
     def test_incomplete_coverage_is_preserved_as_partial(self):
         manifest, bundles, _ = self.observe(execution_record(), partial_pulls=True)
