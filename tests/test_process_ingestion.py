@@ -49,7 +49,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["nba_proposal_count"], 1)
             self.assertIn("decision_claims", first)
             self.assertEqual(first["summary"]["decision_claim_count"], first["decision_claims"]["summary"]["claim_count"])
-            self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "clarify-project-objective")
+            self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "gather-objective-linked-evidence")
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir)["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
