@@ -14,6 +14,7 @@ from scripts.github_collector import (
     GitHubAPIError,
     GitHubClient,
     safe_filename,
+    query_hash,
     sanitize_object,
     validate_mapping,
     write_bundles,
@@ -274,8 +275,27 @@ class GitHubAPIErrorTests(unittest.TestCase):
         pull_coverage = next(item for item in bundle["coverage"] if item["scope"] == "pull_requests")
         self.assertEqual(pull_coverage["status"], "unavailable")
         self.assertIn("rate limit exhausted", pull_coverage["reason"])
+        self.assertRegex(pull_coverage["query_hash"], r"^sha256:[a-f0-9]{64}$")
         self.assertTrue(bundle["evidence"])
 
+
+
+    def test_query_hash_binds_request_parameters_and_pagination_boundary(self):
+        first = query_hash(
+            "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=all",
+            max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=2",
+        )
+        changed_cursor = query_hash(
+            "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=all",
+            max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=3",
+        )
+        changed_filter = query_hash(
+            "123", "issues", "https://api.github.com/repos/owner/repo/issues?per_page=100&state=open",
+            max_pages=5, status="complete_for_declared_scope", reason=None, cursor="page=2",
+        )
+        self.assertRegex(first, r"^sha256:[a-f0-9]{64}$")
+        self.assertNotEqual(first, changed_cursor)
+        self.assertNotEqual(first, changed_filter)
 
 class CollectionTests(unittest.TestCase):
     def test_collects_bounded_minimized_evidence_and_preserves_partial_coverage(self):
@@ -294,6 +314,7 @@ class CollectionTests(unittest.TestCase):
             )
         self.assertEqual(bundle["project_id"], "project-alpha")
         self.assertEqual(bundle["bundle_id"], repeated["bundle_id"])
+        self.assertTrue(all(item.get("query_hash", "").startswith("sha256:") for item in bundle["coverage"]))
         self.assertEqual(validate_bundle(bundle), [])
         self.assertEqual(len(bundle["evidence"]), 6)
         self.assertFalse(any("body" in item["payload"] for item in bundle["evidence"]))
