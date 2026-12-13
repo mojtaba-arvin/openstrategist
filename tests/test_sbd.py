@@ -187,11 +187,13 @@ class SBDTests(unittest.TestCase):
             with self.subTest(observation_type=observation_type):
                 bundle = make_bundle(registry, [signal_payload()])
                 bundle["evidence"][0]["observation_type"] = observation_type
-                bundle["evidence"][0]["payload"] = {
+                payload = signal_payload()
+                payload.update({
                     "state": "failed",
                     "open_issue_count": 12,
                     "stale_dependency_count": 3,
-                }
+                })
+                bundle["evidence"][0]["payload"] = payload
                 _, _, report = run_with_bundle(registry, bundle)
                 self.assertEqual(report["candidates"], [])
                 self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
