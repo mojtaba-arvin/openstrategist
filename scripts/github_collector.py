@@ -464,6 +464,7 @@ def collect_project(
         record["recorded_at"] = recorded_at
     bundle_fingerprint = {
         "project_id": project["project_id"],
+        "captured_at": recorded_at,
         "evidence_ids": sorted(record["evidence_id"] for record in evidence),
         "coverage": sorted(
             (
