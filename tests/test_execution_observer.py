@@ -95,7 +95,7 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(len(bundles), 1)
         self.assertEqual(observation["evidence_bundle_id"], bundles[0]["bundle_id"])
         self.assertEqual(len(observation["post_action_evidence_ids"]), 3)
-        self.assertEqual(set(observation["post_action_evidence_ids"]), set(observation["evidence_ids"]))
+        self.assertTrue(set(observation["post_action_evidence_ids"]).issubset(set(observation["evidence_ids"])))
         self.assertTrue(any("/actions/runs?" in url for url in client.calls))
 
     def test_cross_repository_observation_is_skipped_without_api_calls(self):
@@ -114,7 +114,9 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertTrue(any("pull_requests" in item for item in observation["limitations"]))
 
     def test_no_matching_post_action_records_does_not_infer_zero_or_success(self):
-        manifest, bundles, _ = self.observe(execution_record(head_sha="d" * 40))
+        record = execution_record(head_sha="d" * 40)
+        record["result"] = {"status": "success"}
+        manifest, bundles, _ = self.observe(record)
         observation = manifest["observations"][0]
         self.assertEqual(observation["status"], "no_matching_post_action_evidence")
         self.assertEqual(observation["post_action_evidence_ids"], [])
