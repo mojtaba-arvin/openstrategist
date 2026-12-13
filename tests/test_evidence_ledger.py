@@ -50,6 +50,33 @@ class EvidenceLedgerTests(unittest.TestCase):
             self.assertEqual(ledger["summary"]["bundle_count"], 2)
             self.assertEqual(ledger["records"][0]["bundle_ids"], sorted([first_bundle["bundle_id"], second_bundle["bundle_id"]]))
 
+    def test_same_snapshot_with_new_capture_timestamps_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first_bundle = copy.deepcopy(EXAMPLE)
+            second_bundle = copy.deepcopy(EXAMPLE)
+            second_bundle["bundle_id"] = "github-bundle:later-observation"
+            second_bundle["created_at"] = "2026-12-13T12:00:00Z"
+            for evidence in second_bundle["evidence"]:
+                evidence["observed_at"] = "2026-12-13T11:59:00Z"
+                evidence["recorded_at"] = "2026-12-13T12:00:00Z"
+                evidence["coverage"]["status"] = "partial"
+                evidence["coverage"]["reason"] = "later_capture_scope"
+            one = write_bundle(root, "one.json", first_bundle)
+            two = write_bundle(root, "two.json", second_bundle)
+
+            ledger = build_ledger([one, two])
+            replayed = build_ledger([two], existing_ledger=build_ledger([one]))
+
+            self.assertEqual(ledger["summary"]["record_count"], len(first_bundle["evidence"]))
+            self.assertEqual(ledger["summary"]["bundle_count"], 2)
+            self.assertEqual(ledger, replayed)
+            for record in ledger["records"]:
+                self.assertEqual(record["bundle_ids"], sorted([
+                    first_bundle["bundle_id"], second_bundle["bundle_id"]
+                ]))
+                self.assertEqual(record["observed_at"], first_bundle["evidence"][0]["observed_at"])
+
     def test_conflicting_reuse_of_evidence_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
