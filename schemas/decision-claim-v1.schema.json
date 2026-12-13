@@ -170,7 +170,8 @@
                     "captured",
                     "reconstructed"
                   ]
-                }
+                },
+                "query_descriptor": {"type":"object","additionalProperties":true,"required":["provider","api_version","method","scope","coverage_status"],"properties":{"provider":{"const":"github"},"api_version":{"type":"string","minLength":1},"method":{"const":"GET"},"repository_ref":{"type":"string","minLength":1},"resource_type":{"type":"string","minLength":1},"resource_id":{"type":"string","minLength":1},"scope":{"type":"string","minLength":1},"request_url":{"type":"string","format":"uri"},"max_pages":{"type":"integer","minimum":1},"endpoint_contract":{"type":"string","minLength":1},"query_params":{"type":"object"},"pagination":{"type":"string","minLength":1},"coverage_status":{"enum":["complete_for_declared_scope","partial","unavailable"]},"coverage_reason":{"type":["string","null"]},"cursor":{"type":["string","null"]},"observed_from":{"type":["string","null"],"format":"date-time"},"observed_to":{"type":["string","null"],"format":"date-time"},"collector_version":{"type":"string","minLength":1},"normalizer_version":{"type":"string","minLength":1}}}
               }
             }
           },
@@ -280,6 +281,12 @@
                     "reconstructed",
                     "unavailable",
                     "invalid"
+                  ]
+                },
+                "query_descriptor": {
+                  "oneOf": [
+                    {"type":"object","additionalProperties":true,"required":["provider","api_version","method","scope","coverage_status"],"properties":{"provider":{"const":"github"},"api_version":{"type":"string","minLength":1},"method":{"const":"GET"},"repository_ref":{"type":"string","minLength":1},"resource_type":{"type":"string","minLength":1},"resource_id":{"type":"string","minLength":1},"scope":{"type":"string","minLength":1},"request_url":{"type":"string","format":"uri"},"max_pages":{"type":"integer","minimum":1},"endpoint_contract":{"type":"string","minLength":1},"query_params":{"type":"object"},"pagination":{"type":"string","minLength":1},"coverage_status":{"enum":["complete_for_declared_scope","partial","unavailable"]},"coverage_reason":{"type":["string","null"]},"cursor":{"type":["string","null"]},"observed_from":{"type":["string","null"],"format":"date-time"},"observed_to":{"type":["string","null"],"format":"date-time"},"collector_version":{"type":"string","minLength":1},"normalizer_version":{"type":"string","minLength":1}}},
+                    {"type":"null"}
                   ]
                 },
                 "coverage_status": {
