@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.evidence_contract import validate_bundle
+from scripts.evidence_ledger import build_ledger
 from scripts.github_collector import (
     collect_project,
     make_evidence,
@@ -301,6 +302,29 @@ class CollectionTests(unittest.TestCase):
         pull_record = next(item for item in bundle["evidence"] if item["source"]["object_type"] == "pull_request")
         self.assertEqual(pull_record["coverage"]["status"], "partial")
         self.assertIsNone(pull_record["source"]["connection_id"])
+
+    def test_repeated_capture_times_create_distinct_bundle_ids_and_replay_cleanly(self):
+        first_at = "2026-12-13T12:00:00Z"
+        second_at = "2026-12-13T18:00:00Z"
+        with patch("scripts.github_collector.utc_now", side_effect=[first_at, first_at, second_at, second_at]):
+            first = collect_project(
+                FakeClient(), {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1, capture_method="cli",
+            )
+            second = collect_project(
+                FakeClient(), {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1, capture_method="cli",
+            )
+        self.assertNotEqual(first["bundle_id"], second["bundle_id"])
+        self.assertEqual(
+            sorted(item["evidence_id"] for item in first["evidence"]),
+            sorted(item["evidence_id"] for item in second["evidence"]),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            paths = write_bundles([first, second], Path(directory))
+            ledger = build_ledger(paths)
+        self.assertEqual(len(ledger["bundles"]), 2)
+        self.assertEqual(len(ledger["records"]), len(first["evidence"]))
 
     def test_output_filename_is_safe_and_repeated_bundles_do_not_overwrite(self):
         self.assertNotIn("/", safe_filename("../../project/alpha"))
