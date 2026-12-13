@@ -199,6 +199,53 @@ class PRATests(unittest.TestCase):
         self.assertEqual(engineering["freshness_state"], "not_assessed")
 
 
+
+    def test_mixed_source_evidence_is_attributed_to_each_project_without_cross_leakage(self):
+        resources = REGISTRY["source_resources"][:3]
+        registry = with_project(REGISTRY, ["project-alpha", "project-beta"], [
+            association("project-alpha", resources[0]["source_resource_id"], suffix="alpha-a"),
+            association("project-alpha", resources[1]["source_resource_id"], suffix="alpha-b"),
+            association("project-beta", resources[2]["source_resource_id"], suffix="beta-a"),
+        ])
+
+        def bundle_for(project_id, bundle_id, selected_resources, evidence_prefix):
+            bundle = copy.deepcopy(EXAMPLE)
+            bundle["bundle_id"] = bundle_id
+            bundle["project_id"] = project_id
+            records = []
+            for index, resource in enumerate(selected_resources, start=1):
+                record = copy.deepcopy(EXAMPLE["evidence"][0])
+                record["evidence_id"] = f"{evidence_prefix}-{index}"
+                record["source"]["resource_id"] = resource["immutable_id"]
+                record["observation_type"] = "github.pull_request.snapshot"
+                record["payload"]["number"] = 700 + index
+                records.append(record)
+            bundle["evidence"] = records
+            return bundle
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            alpha_path = root / "alpha.json"
+            beta_path = root / "beta.json"
+            alpha_path.write_text(json.dumps(bundle_for(
+                "project-alpha", "bundle-alpha", resources[:2], "evidence-alpha"
+            )), encoding="utf-8")
+            beta_path.write_text(json.dumps(bundle_for(
+                "project-beta", "bundle-beta", resources[2:], "evidence-beta"
+            )), encoding="utf-8")
+            ledger = build_ledger([alpha_path, beta_path], project_registry=registry)
+
+        report = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        alpha = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project" and item["subject"]["project_id"] == "project-alpha")
+        beta = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project" and item["subject"]["project_id"] == "project-beta")
+        alpha_engineering = next(item for item in alpha["dimensions"] if item["dimension"] == "engineering")
+        beta_engineering = next(item for item in beta["dimensions"] if item["dimension"] == "engineering")
+
+        self.assertEqual(alpha_engineering["evidence_ids"], ["evidence-alpha-1", "evidence-alpha-2"])
+        self.assertEqual(beta_engineering["evidence_ids"], ["evidence-beta-1"])
+        self.assertTrue(set(alpha_engineering["evidence_ids"]).isdisjoint(beta_engineering["evidence_ids"]))
+
+
     def test_identical_inputs_and_generated_time_produce_stable_run_id(self):
         first = run_pra(REGISTRY, LEDGER, PORTFOLIO, generated_at=AS_OF)
         second = run_pra(copy.deepcopy(REGISTRY), copy.deepcopy(LEDGER), copy.deepcopy(PORTFOLIO), generated_at=AS_OF)
