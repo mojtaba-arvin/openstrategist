@@ -163,9 +163,10 @@ jobs:
         env:
           EVIDENCE_RUN_ID: ${{ steps.source-run.outputs.run_id }}
           PROCESS_REPOSITORY_CORPUS: ${{ inputs.process_repository_corpus }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ "$PROCESS_REPOSITORY_CORPUS" = "true" ]; then
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] || [ "$PROCESS_REPOSITORY_CORPUS" = "true" ]; then
             echo "Processing the complete accepted repository corpus from the checked-out ref"
             python -m scripts.process_ingestion --output "$RUNNER_TEMP/openstrategist-processing-report.json"
           elif [ -n "$EVIDENCE_RUN_ID" ]; then
