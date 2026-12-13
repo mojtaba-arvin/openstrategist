@@ -81,6 +81,7 @@ def _indicator_result(contract: dict[str, Any], records: dict[str, dict[str, Any
         if item["observation_type"] == "outcome.measurement"
         and item["payload"].get("indicator_id") == contract["indicator_id"]
         and item["payload"].get("measurement_phase") == "post"
+        and item["payload"].get("execution_id") == execution["execution_id"]
         and _time(item["recorded_at"]) > _time(execution["timestamp"])
     ]
     post = post_candidates[0] if len(post_candidates) == 1 else None
