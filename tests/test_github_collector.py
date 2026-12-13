@@ -279,19 +279,20 @@ class GitHubAPIErrorTests(unittest.TestCase):
 
 class CollectionTests(unittest.TestCase):
     def test_collects_bounded_minimized_evidence_and_preserves_partial_coverage(self):
-        bundle = collect_project(
-            FakeClient(),
-            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
-            max_pages=1,
-            capture_method="cli",
-        )
+        with patch("scripts.github_collector.utc_now", side_effect=["2026-12-13T12:00:00Z"] * 4):
+            bundle = collect_project(
+                FakeClient(),
+                {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1,
+                capture_method="cli",
+            )
+            repeated = collect_project(
+                FakeClient(),
+                {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1,
+                capture_method="cli",
+            )
         self.assertEqual(bundle["project_id"], "project-alpha")
-        repeated = collect_project(
-            FakeClient(),
-            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
-            max_pages=1,
-            capture_method="cli",
-        )
         self.assertEqual(bundle["bundle_id"], repeated["bundle_id"])
         self.assertEqual(validate_bundle(bundle), [])
         self.assertEqual(len(bundle["evidence"]), 6)
