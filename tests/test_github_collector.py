@@ -354,6 +354,24 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(pull_record["coverage"]["status"], "partial")
         self.assertIsNone(pull_record["source"]["connection_id"])
 
+    def test_workflow_run_query_descriptor_has_one_per_page_parameter(self):
+        bundle = collect_project(
+            FakeClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+        coverage = next(item for item in bundle["coverage"] if item["scope"] == "workflow_runs")
+        expected_url = "https://api.github.com/repos/owner/sample/actions/runs?per_page=100"
+        expected = query_provenance(
+            "123", "workflow_runs", expected_url,
+            max_pages=1, status=coverage["status"], reason=coverage["reason"], cursor=coverage["cursor"],
+        )
+
+        self.assertEqual(coverage["query_descriptor"]["request_url"], expected_url)
+        self.assertEqual(coverage["query_hash"], expected["query_hash"])
+        self.assertEqual(coverage["query_descriptor"], expected["query_descriptor"])
+
     def test_repeated_api_items_are_deduplicated_before_bundle_validation(self):
         class DuplicateIssueClient(FakeClient):
             def get_paginated(self, url, *, items_key=None, max_pages=10):

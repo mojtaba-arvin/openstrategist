@@ -476,8 +476,6 @@ def collect_project(
             url = f"{base}/{endpoint}?per_page=100"
             if endpoint in ("issues", "pulls"):
                 url += "&state=all"
-            if endpoint == "actions/runs":
-                url += "&per_page=100"
             try:
                 items, status, reason, cursor = client.get_paginated(
                     url, items_key=items_key, max_pages=max_pages
