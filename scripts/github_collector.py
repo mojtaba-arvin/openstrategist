@@ -51,6 +51,32 @@ def source_ref(repository: str, resource_id: str | None = None) -> str:
     return f"github:repository:{resource_id}" if resource_id else f"github:repository:{repository}"
 
 
+def query_hash(
+    repository_ref: str,
+    scope: str,
+    request_url: str,
+    *,
+    max_pages: int,
+    status: str,
+    reason: str | None,
+    cursor: str | None,
+) -> str:
+    """Hash the exact normalized request and its observed pagination boundary."""
+    material = {
+        "provider": "github",
+        "api_version": API_VERSION,
+        "method": "GET",
+        "repository_ref": repository_ref,
+        "scope": scope,
+        "request_url": request_url,
+        "max_pages": max_pages,
+        "coverage_status": status,
+        "coverage_reason": reason,
+        "cursor": cursor,
+    }
+    return "sha256:" + sha256_text(canonical_json(material))
+
+
 def load_token() -> str:
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
@@ -394,6 +420,12 @@ def collect_project(
                     "observed_from": observed_at,
                     "observed_to": observed_at,
                     "cursor": None,
+                    **({
+                        "query_hash": query_hash(
+                            str(mapped_repository_id or repository), "repository", metadata_url,
+                            max_pages=1, status="unavailable", reason=reason, cursor=None,
+                        )
+                    } if scope == "repository" else {}),
                 })
             continue
 
@@ -406,6 +438,10 @@ def collect_project(
             "observed_from": observed_at,
             "observed_to": observed_at,
             "cursor": None,
+            "query_hash": query_hash(
+                repository_id, "repository", metadata_url,
+                max_pages=1, status="complete_for_declared_scope", reason=None, cursor=None,
+            ),
         })
         repository_evidence = make_evidence(
             repository_id, "repository", repo, project_id=project["project_id"],
@@ -437,6 +473,10 @@ def collect_project(
                     "observed_from": observed_at,
                     "observed_to": observed_at,
                     "cursor": None,
+                    "query_hash": query_hash(
+                        repository_id, scope, url, max_pages=max_pages,
+                        status="unavailable", reason=str(exc), cursor=None,
+                    ),
                 })
                 continue
             coverage.append({
@@ -447,6 +487,10 @@ def collect_project(
                 "observed_from": observed_at,
                 "observed_to": observed_at,
                 "cursor": cursor,
+                "query_hash": query_hash(
+                    repository_id, scope, url, max_pages=max_pages,
+                    status=status, reason=reason, cursor=cursor,
+                ),
             })
             for item in items:
                 if endpoint == "issues" and "pull_request" in item:
