@@ -120,22 +120,39 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(candidate["causal_map"][1]["edge_type"], "hypothesized")
         self.assertNotIn("score", candidate)
 
-    def test_model_inferred_signal_is_only_a_hint_not_supporting_evidence(self):
+    def test_model_inferred_signal_is_only_a_hint_and_model_prompt_replay_is_traceable(self):
         registry = registry_with_objective()
-        model_payload = {
-            "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
-            "prompt_version": "1", "input_evidence_ids": [], "uncertainty": "high",
-            "falsification_test": "require independent source observation",
-        }
-        ledger, pra, report = run_with_bundle(registry, make_bundle(registry, [model_payload], evidence_class="model_inferred"))
+        model_payloads = [
+            {
+                "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
+                "prompt_version": "prompt-v1", "input_evidence_ids": [], "uncertainty": "high",
+                "falsification_test": "require independent source observation",
+            },
+            {
+                "model_provider": "fixture", "model_name": "fixture-model-next", "model_version": "2",
+                "prompt_version": "prompt-v2", "input_evidence_ids": [], "uncertainty": "high",
+                "falsification_test": "require independent source observation",
+            },
+        ]
+        ledger, pra, report = run_with_bundle(registry, make_bundle(registry, model_payloads, evidence_class="model_inferred"))
         self.assertEqual(report["candidates"], [])
-        self.assertEqual(report["model_inference_hints"][0]["evidence_id"], "evidence-signal-1")
-        record = ledger["records"][0]
-        self.assertEqual(record["payload"]["model_name"], "fixture-model")
-        self.assertEqual(record["payload"]["prompt_version"], "1")
+        self.assertEqual([item["evidence_id"] for item in report["model_inference_hints"]], ["evidence-signal-1", "evidence-signal-2"])
+        records = {item["evidence_id"]: item for item in ledger["records"]}
+        self.assertEqual(records["evidence-signal-1"]["payload"]["model_name"], "fixture-model")
+        self.assertEqual(records["evidence-signal-1"]["payload"]["prompt_version"], "prompt-v1")
+        self.assertEqual(records["evidence-signal-2"]["payload"]["model_name"], "fixture-model-next")
+        self.assertEqual(records["evidence-signal-2"]["payload"]["prompt_version"], "prompt-v2")
         self.assertEqual(report["inputs"]["ledger_digest"], ledger["ledger_digest"])
         replay = run_sbd(registry, ledger, pra, PROJECT_ID)
         self.assertEqual(replay["run_id"], report["run_id"])
+
+        changed_payloads = copy.deepcopy(model_payloads)
+        changed_payloads[1]["prompt_version"] = "prompt-v3"
+        changed_ledger, _, changed_report = run_with_bundle(
+            registry, make_bundle(registry, changed_payloads, evidence_class="model_inferred")
+        )
+        self.assertNotEqual(changed_ledger["ledger_digest"], ledger["ledger_digest"])
+        self.assertNotEqual(changed_report["run_id"], report["run_id"])
 
     def test_shared_source_signal_is_rejected_for_project_specific_hypothesis(self):
         registry = registry_with_objective(scope="shared")
