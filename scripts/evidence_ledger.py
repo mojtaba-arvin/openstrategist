@@ -35,6 +35,29 @@ def digest(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
+def evidence_record_digest(evidence: dict[str, Any]) -> str:
+    """Digest immutable snapshot identity, not per-capture envelope metadata.
+
+    evidence_id is stable for an unchanged normalized source snapshot. Re-observing
+    that snapshot changes observed_at/recorded_at and may change bundle coverage, but
+    must not turn the same evidence identity into a conflicting record. Those capture
+    details remain preserved by the immutable Evidence Bundles and bundle ledger.
+    """
+    provenance = evidence["provenance"]
+    identity = {
+        "evidence_id": evidence["evidence_id"],
+        "source": evidence["source"],
+        "evidence_class": evidence["evidence_class"],
+        "observation_type": evidence["observation_type"],
+        "occurred_at": evidence["occurred_at"],
+        "payload_digest": provenance["payload_digest"],
+        "normalizer_version": provenance["normalizer_version"],
+        "payload": evidence["payload"],
+        "supersedes": evidence["supersedes"],
+    }
+    return digest(identity)
+
+
 def _schema(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(value)
@@ -130,7 +153,7 @@ def build_ledger(
 
         for evidence in bundle["evidence"]:
             evidence_id = evidence["evidence_id"]
-            record_digest = digest(evidence)
+            record_digest = evidence_record_digest(evidence)
             prior = records.get(evidence_id)
             if prior:
                 if prior["record_digest"] != record_digest:
