@@ -138,6 +138,17 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(bundles, [])
         self.assertEqual(client.calls, [])
 
+    def test_observer_workflow_is_scheduled_and_read_only(self):
+        workflow = (ROOT / ".github/workflows/execution-outcome-observation.yml").read_text(encoding="utf-8")
+        self.assertIn("schedule:", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("data/executions/ledger.json", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertIn("pull-requests: read", workflow)
+        self.assertIn("actions: read", workflow)
+        self.assertNotIn("contents: write", workflow)
+        self.assertIn("retention-days: 90", workflow)
+
     def test_observer_requires_project_specific_source_attribution(self):
         registry = copy.deepcopy(REGISTRY)
         registry["associations"][0]["attribution_scope"] = "shared"
