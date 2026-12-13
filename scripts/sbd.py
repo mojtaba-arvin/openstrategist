@@ -200,6 +200,21 @@ def _compare(candidates: list[dict[str, Any]]) -> dict[str, Any]:
         return {"result": "no_defensible_hypothesis", "dominance_edges": [], "rationale": "No eligible project-specific, objective-linked bottleneck signal passed the evidence screen."}
     if len(candidates) == 1:
         return {"result": "single_candidate_not_ranked", "dominance_edges": [], "rationale": "A single hypothesis is not a ranking; it remains proposed until its falsification test is performed."}
+    evidence_references = [
+        item
+        for candidate in candidates
+        for item in candidate["supporting_evidence"] + candidate["contradicting_evidence"]
+    ]
+    if any(item["attribution_state"] != "project_specific" for item in evidence_references):
+        return {
+            "result": "insufficient_evidence_to_rank", "dominance_edges": [],
+            "rationale": "At least one candidate evidence record lacks confirmed project-specific attribution; no ranking is emitted.",
+        }
+    if any(item["freshness_state"] != "current" for item in evidence_references):
+        return {
+            "result": "insufficient_evidence_to_rank", "dominance_edges": [],
+            "rationale": "At least one candidate evidence record is not assessed as current; freshness is insufficient for ranking.",
+        }
     comparable = all(
         item["objective_id"] == candidates[0]["objective_id"]
         and item["dimension"] == candidates[0]["dimension"]
