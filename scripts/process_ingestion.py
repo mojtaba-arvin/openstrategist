@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate accepted ingestion inputs and build a deterministic inventory projection."""
 from __future__ import annotations
-import argparse, hashlib, json, sys
+import argparse, hashlib, json, os, sys
 from datetime import datetime
 from collections import Counter
 from pathlib import Path
@@ -27,6 +27,10 @@ try:
     from scripts.audit_evidence_bundle import audit_bundle
 except ModuleNotFoundError:
     from audit_evidence_bundle import audit_bundle
+try:
+    from scripts.decision_claims import build_decision_claim_manifest
+except ModuleNotFoundError:
+    from decision_claims import build_decision_claim_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
@@ -147,6 +151,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         run_nba(project_registry, evidence_ledger, pra_run, sbd_run, sbd_run["inputs"]["project_id"])
         for sbd_run in sbd_runs
     ]
+    decision_claims = build_decision_claim_manifest(
+        pra_run, evidence_ledger, bundle_paths,
+        policy=load_json(ROOT / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
+        build_sha=os.environ.get("GITHUB_SHA"),
+        generated_at=generated_at,
+    )
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -169,11 +179,18 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
             "sbd_run_count": len(sbd_runs),
             "sbd_candidate_count": sum(len(item["candidates"]) for item in sbd_runs),
             "nba_proposal_count": len(nba_proposals),
+            "decision_claim_count": decision_claims["summary"]["claim_count"],
+            "decision_claims_captured": decision_claims["summary"]["captured_query_claim_count"],
+            "decision_claims_reconstructed": decision_claims["summary"]["reconstructed_query_claim_count"],
+            "decision_claims_blocked": decision_claims["summary"]["blocked_claim_count"],
+            "decision_claim_traceability_ratio": decision_claims["summary"]["traceability_ratio"],
+            "decision_claim_captured_query_ratio": decision_claims["summary"]["captured_query_ratio"],
         },
         "evidence_ledger": evidence_ledger,
         "pra_run": pra_run,
         "sbd_runs": sbd_runs,
         "nba_proposals": nba_proposals,
+        "decision_claims": decision_claims,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
