@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from scripts.evidence_contract import validate_bundle
 from scripts.evidence_ledger import build_ledger
 from scripts.github_collector import (
     collect_project,
+    canonical_json,
     deduplicate_evidence,
     make_evidence,
     GitHubAPIError,
