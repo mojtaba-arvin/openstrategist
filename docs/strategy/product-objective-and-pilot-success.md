@@ -133,7 +133,7 @@ A gate passes only when its evidence exists and limitations are recorded. Calend
 
 ## 8. Current verified position and remaining work
 
-The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The current default branch is `main` at `0bc2987a6dbee727192592dbdd6eb6c3788d90e9`. The branch inventory contains only protected `main`; no open pull requests or non-default refs remain.
+The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The protected default branch is `main`. The branch-lifecycle reconciliation merged PR #161 and removed its topic branch. PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) records the follow-up correction to NBA owner propagation; its topic branch is subject to the same merge-and-cleanup lifecycle.
 
 ### Evidence and measurement contract
 
@@ -141,22 +141,31 @@ The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/iss
 - The baseline and threshold evidence IDs resolve in the canonical Evidence Ledger to source-observed, project-specific records from repository ID `1484734686`.
 - The contract defines a same-repository PR cohort, a one-sample feasibility baseline of 1.0, a target of at least 1.0, explicit confounders and stop conditions, and an evaluation window from `2026-12-13T20:00:00Z` through `2026-12-14T12:17:00Z`. This is a bounded engineering-safety gate, not a statistically reliable rate estimate or a customer-value measure.
 - The persisted canonical Evidence Ledger contains 48 bundles and 16,406 source-observed records. Its attribution summary is 567 project-specific and 15,839 unattributed; the latter remain unattributed. Ledger digest: `5612a7d7d4b82b77a9da325c7c3039b269f80071d7373c4c65dafd5da765f680`.
-- The earlier `bottleneck.signal` record `github:sha256:de8901b890d372f51cd5e0303d7414e8acc4cf445baa3f3b30b1ba2b3078cd0f` was captured at `2026-12-13T19:43:00.498Z` and describes the then-missing contract/ledger. Its premise is superseded by the current registry and persisted ledger; it must not be treated as a current blocker without a fresh, time-valid assessment.
+
+### Fresh full-corpus replay
+
+Full-corpus processing run [#49253181872](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49253181872) completed successfully against the evidence snapshot at `main` SHA `8bb0da72a4cf89f11db81c10c7d4bc22d88dab91`. It processed all 48 bundles / 16,406 records and passed all 216 regression tests.
+
+- PRA produced 27 assessments. For `project-openstrategist-demo`, value remains unknown; product, engineering, operational, and sustainability are partially evidenced. Freshness remains `not_assessed`; repository evidence does not establish customer value or production use.
+- The run reconstructed 80/80 DecisionClaims with 100% traceability, zero blocked claims, and zero captured-query claims. This is reconstruction/traceability evidence, not proof that humans accepted or acted on those claims.
+- The project SBD run produced zero hypotheses and `no_defensible_hypothesis`. Its only `bottleneck.signal` record, `github:sha256:de8901b890d372f51cd5e0303d7414e8acc4cf445baa3f3b30b1ba2b3078cd0f`, was rejected because `reversibility.level` was `easy`, outside the protocol's accepted values (`hard_to_reverse`, `costly_to_reverse`, `easy_to_reverse`). The signal also describes the earlier missing-contract/empty-ledger state and is not current evidence.
+- NBA generated one proposal with `recommended_evidence_gathering` and `gather-objective-linked-evidence`. It correctly proposed evidence gathering rather than an intervention. The required next observation is a project-specific symptom linked to the declared objective, with at least one alternative explanation and a falsification test; repository activity must not be substituted for that observation.
+- The replay exposed an NBA ownership propagation defect: the active measurement contract declares both decision and evidence owners, but the generated proposal left both fields null and retained an owner-identification dependency. PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) adds unambiguous owner propagation and tests conflicting/missing-owner behavior without granting a decision or authorization.
 
 ### Execution and outcome
 
 - The immutable Execution Ledger remains empty: no live pilot action has been executed or recorded.
-- Scheduled observer run [#49238722254](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49238722254) completed successfully on the current `main` SHA and published artifact `execution-outcomes-49238722254`. Since there are no execution records, this verifies only the observer's safe empty-state path; it is not an execution-linked post-action observation or an outcome.
-- The previous full-corpus replay and fresh collector results remain valid for their exact historical inputs, but they predate the current persisted 48-bundle ledger. A fresh full-corpus PRA/SBD/NBA replay against current `main` is required before selecting a pilot action.
+- Scheduled observer run [#49238722254](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49238722254) completed successfully on the earlier main snapshot and published artifact `execution-outcomes-49238722254`. Since no execution record exists, this verifies only the observer's safe empty-state path; it is not an execution-linked post-action observation or an outcome.
 - The production policy permits `pull_request.merge` only after exact-SHA preflight, an admissible current proposal/measurement contract, verified branch protection, successful required checks, resolved review threads, and no admin override. It continues to deny branch deletion, direct default-branch writes, force-pushes, governance bypass, CI weakening, secrets, releases, deployments, and external writes.
 
 ### Remaining sequence
 
-1. Re-run full-corpus processing and the complete regression suite on the current `main` after the Evidence Ledger persistence.
-2. Inspect the new PRA/SBD/NBA artifacts. Do not reuse the stale pre-contract bottleneck signal as current evidence; preserve no-hypothesis/insufficient-evidence outcomes when warranted.
-3. Build the exact-SHA execution plan for the selected policy-allowlisted action. Dispatch no mutation unless the plan returns `authorized_pending_execution` and every repository/protection/check precondition is verified.
-4. If authorized, carry one bounded action through a topic branch and normal PR; record the exact execution, request, source/base/head/merge SHAs, checks, and disposition in the append-only Execution Ledger.
-5. Verify the scheduled post-action observations inside the registered window and publish an execution-linked outcome classification. Missing or confounded observations remain inconclusive/not-attributable.
+1. Verify owner propagation with a fresh replay on the post-merge `main` SHA for PR #162; the current proposal artifact predates that correction.
+2. Obtain a valid, current, project-specific bottleneck symptom observation with an alternative explanation and falsification test. The rejected historical signal must not be repaired in place or reused as current evidence.
+3. Re-run PRA/SBD/NBA with the new immutable evidence record and inspect the resulting proposal. Preserve no-hypothesis/insufficient-evidence outcomes when warranted.
+4. Build the exact-SHA execution plan for any selected policy-allowlisted action. Dispatch no mutation unless the plan returns `authorized_pending_execution` and every repository/protection/check precondition is verified.
+5. If authorized, carry one bounded action through a topic branch and normal PR; record exact execution, request, source/base/head/merge SHAs, checks, and disposition in the append-only Execution Ledger.
+6. Verify scheduled post-action observations inside the registered window and publish an execution-linked outcome classification. Missing or confounded observations remain inconclusive/not-attributable.
 
 The public Collector App acceptance work in Issues #29 and #36 is a separate external-source lane. It is not a prerequisite for the self-owned pilot and must not be presented as independently validated until an external maintainer completes the installation-only acceptance test.
 
