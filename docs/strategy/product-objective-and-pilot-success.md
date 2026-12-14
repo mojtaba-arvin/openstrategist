@@ -133,7 +133,7 @@ A gate passes only when its evidence exists and limitations are recorded. Calend
 
 ## 8. Current verified position and remaining work
 
-The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The protected default branch is `main`. The branch-lifecycle reconciliation merged PR #161 and removed its topic branch. PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) records the follow-up correction to NBA owner propagation; its topic branch is subject to the same merge-and-cleanup lifecycle.
+The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The protected default branch is `main`. PRs #161 and [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) are merged, and their topic refs have been removed. The latest complete branch inventory contains only `main`; the open-PR inventory is empty.
 
 ### Evidence and measurement contract
 
@@ -152,6 +152,10 @@ Full-corpus processing run [#49253181872](https://github.com/mojtaba-arvin/opens
 - NBA generated one proposal with `recommended_evidence_gathering` and `gather-objective-linked-evidence`. It correctly proposed evidence gathering rather than an intervention. The required next observation is a project-specific symptom linked to the declared objective, with at least one alternative explanation and a falsification test; repository activity must not be substituted for that observation.
 - The replay exposed an NBA ownership propagation defect: the active measurement contract declares both decision and evidence owners, but the generated proposal left both fields null and retained an owner-identification dependency. PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) adds unambiguous owner propagation and tests conflicting/missing-owner behavior without granting a decision or authorization.
 
+### Post-merge owner propagation verification — 2026-12-14
+
+The fresh full-corpus workflow [#49257614571](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49257614571) ran on the exact post-merge `main` SHA `e86aefabb6d7cf5c337446b77213fc5d5b8a6636`. Its processing artifact `openstrategist-processing-e86aefabb6d7cf5c337446b77213fc5d5b8a6636` (artifact ID `16736607724`) confirms the generated NBA proposal carries both declared owners as `mojtaba-arvin` and recommends `gather-objective-linked-evidence`. The run processed 48 bundles / 16,406 records, 20 candidates, 27 PRA assessments, and 80/80 traceable DecisionClaims; the complete 218-test regression suite passed. SBD correctly remains `no_defensible_hypothesis`; no current objective-linked symptom passed the evidence screen. This verifies the #162 fix, not a human decision, execution authorization, live action, or outcome.
+
 ### Execution and outcome
 
 - The immutable Execution Ledger remains empty: no live pilot action has been executed or recorded.
@@ -160,8 +164,8 @@ Full-corpus processing run [#49253181872](https://github.com/mojtaba-arvin/opens
 
 ### Remaining sequence
 
-1. Verify owner propagation with a fresh replay on the post-merge `main` SHA for PR #162; the current proposal artifact predates that correction.
-2. Obtain a valid, current, project-specific bottleneck symptom observation with an alternative explanation and falsification test. The rejected historical signal must not be repaired in place or reused as current evidence.
+1. **Complete — post-merge owner propagation:** replay [#49257614571](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49257614571) ran on exact `main` SHA `e86aefabb6d7cf5c337446b77213fc5d5b8a6636`. The report confirms both `decision_owner` and `evidence_owner` are `mojtaba-arvin`; missing/conflicting owner cases remain covered by regression tests. All 218 tests passed. The run processed 48 bundles / 16,406 records, 20 candidates, 27 PRA assessments, and 80/80 traceable DecisionClaims. SBD remains `no_defensible_hypothesis`; NBA recommends `gather-objective-linked-evidence`.
+2. Obtain a fresh, source-observed, project-specific bottleneck symptom tied to the active objective, with at least one competing explanation and a falsification test. The rejected historical signal must not be repaired in place or reused as current evidence.
 3. Re-run PRA/SBD/NBA with the new immutable evidence record and inspect the resulting proposal. Preserve no-hypothesis/insufficient-evidence outcomes when warranted.
 4. Build the exact-SHA execution plan for any selected policy-allowlisted action. Dispatch no mutation unless the plan returns `authorized_pending_execution` and every repository/protection/check precondition is verified.
 5. If authorized, carry one bounded action through a topic branch and normal PR; record exact execution, request, source/base/head/merge SHAs, checks, and disposition in the append-only Execution Ledger.
