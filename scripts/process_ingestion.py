@@ -54,7 +54,7 @@ def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[
         paths = [path for path in paths if "checkpoints" not in path.relative_to(directory).parts]
     return paths
 
-def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
+def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = ROOT) -> dict[str, Any]:
     bundle_paths = collect_json(evidence_dir, exclude_checkpoints=True)
     candidate_paths = collect_json(candidate_dir)
     bundle_schema, candidate_schema = load_json(BUNDLE_SCHEMA), load_json(CANDIDATE_SCHEMA)
@@ -114,18 +114,18 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
         "candidate_ids": sorted(candidate_ids),
     }
     input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
-    project_registry_path = ROOT / "data" / "projects" / "registry.json"
+    project_registry_path = root / "data" / "projects" / "registry.json"
     project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
-    existing_ledger_path = ROOT / "data" / "evidence-ledger" / "ledger.json"
+    existing_ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
-    portfolio_manifest = load_json(ROOT / "data" / "portfolio" / "manifest.json")
+    portfolio_manifest = load_json(root / "data" / "portfolio" / "manifest.json")
     assessment_timestamps = [
         item["created_at"] for item in evidence_ledger["bundles"]
     ] + [
         item["recorded_at"] for item in evidence_ledger["records"]
     ]
-    observation_dir = ROOT / "data" / "portfolio" / "observations"
+    observation_dir = root / "data" / "portfolio" / "observations"
     for observation_path in collect_json(observation_dir):
         observation = load_json(observation_path)
         if isinstance(observation.get("observed_at"), str):
@@ -154,7 +154,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path) -> dict[str, Any]:
     decision_claims = build_decision_claim_manifest(
         pra_run, evidence_ledger, bundle_paths,
         project_registry=project_registry,
-        policy=load_json(ROOT / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
+        policy=load_json(root / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
         build_sha=os.environ.get("GITHUB_SHA"),
         generated_at=generated_at,
     )
@@ -200,9 +200,10 @@ def main() -> int:
     parser.add_argument("--evidence-dir", type=Path, default=ROOT / "data" / "ingestion" / "github")
     parser.add_argument("--candidate-dir", type=Path, default=ROOT / "data" / "source-candidates" / "github")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
     try:
-        projection = build_projection(args.evidence_dir, args.candidate_dir)
+        projection = build_projection(args.evidence_dir, args.candidate_dir, root=args.root)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(projection, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
