@@ -108,6 +108,8 @@ def build_ledger(
         try:
             _validate_ledger(existing_ledger)
         except EvidenceLedgerError as exc:
+            if "existing ledger schema validation failed" not in str(exc):
+                raise
             existing_ledger_error = exc
         if existing_ledger.get("normalizer_version") != NORMALIZER_VERSION:
             raise EvidenceLedgerError("existing ledger normalizer version requires an explicit migration")
