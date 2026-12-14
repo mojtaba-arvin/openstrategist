@@ -133,7 +133,7 @@ A gate passes only when its evidence exists and limitations are recorded. Calend
 
 ## 8. Current verified position and remaining work
 
-The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The protected default branch is `main`. The branch-lifecycle reconciliation merged PR #161 and removed its topic branch; the only active implementation branch for this follow-up is PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162).
+The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The protected default branch is `main`. The branch-lifecycle reconciliation merged PR #161 and removed its topic branch. PR [#162](https://github.com/mojtaba-arvin/openstrategist/pull/162) records the follow-up correction to NBA owner propagation; its topic branch is subject to the same merge-and-cleanup lifecycle.
 
 ### Evidence and measurement contract
 
@@ -160,7 +160,7 @@ Full-corpus processing run [#49253181872](https://github.com/mojtaba-arvin/opens
 
 ### Remaining sequence
 
-1. Complete PR #162's exact-head tests and merge through the normal protected PR path; verify owner propagation on a fresh replay of the resulting main SHA.
+1. Verify owner propagation with a fresh replay on the post-merge `main` SHA for PR #162; the current proposal artifact predates that correction.
 2. Obtain a valid, current, project-specific bottleneck symptom observation with an alternative explanation and falsification test. The rejected historical signal must not be repaired in place or reused as current evidence.
 3. Re-run PRA/SBD/NBA with the new immutable evidence record and inspect the resulting proposal. Preserve no-hypothesis/insufficient-evidence outcomes when warranted.
 4. Build the exact-SHA execution plan for any selected policy-allowlisted action. Dispatch no mutation unless the plan returns `authorized_pending_execution` and every repository/protection/check precondition is verified.
