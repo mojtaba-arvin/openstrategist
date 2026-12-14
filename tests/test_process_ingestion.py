@@ -33,7 +33,7 @@ def prepare_isolated_root(root: Path) -> Path:
         shutil.copytree(source, target)
     ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    ledger_path.write_text(json.dumps(build_ledger([]), ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    ledger_path.write_text(json.dumps(build_ledger([]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return root
 
 class IngestionProcessingTests(unittest.TestCase):
