@@ -224,7 +224,6 @@ class EvidenceLedgerTests(unittest.TestCase):
             path = write_bundle(Path(temporary), "one.json", copy.deepcopy(EXAMPLE))
             corrupted = build_ledger([path])
             corrupted["records"][0].pop("bundle_ids")
-            corrupted["records"].pop()
             with self.assertRaisesRegex(EvidenceLedgerError, "complete append-only bundle history"):
                 build_ledger([], existing_ledger=corrupted)
 
