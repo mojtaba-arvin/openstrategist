@@ -1,1 +1,451 @@
-{"schema_version":"1.0","bundle_id":"github-bundle:sha256:113d76e3cdb650013d3da31b8f12383cad2fa56cb72586958e091f88a3e9adc2","project_id":"project-openstrategist-demo","created_at":"2026-12-13T19:43:00.498Z","collector":{"name":"openstrategist-github-agent","version":"1.0.0","capture_method":"api_snapshot"},"coverage":[{"source_ref":"github:repository:1484734686","scope":"baseline_policy_gate_check_run","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"evidence_ledger_state","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"execution_controller_guard","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"execution_ledger_state","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"pilot_readiness_signal","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"policy_gate_threshold_source","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null},{"source_ref":"github:repository:1484734686","scope":"project_registry","status":"complete_for_declared_scope","reason":null,"observed_from":"2026-12-13T19:43:00.498Z","observed_to":"2026-12-13T19:43:00.498Z","cursor":null}],"evidence":[{"evidence_id":"github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"repository_file","object_id":"data/executions/ledger.json"},"evidence_class":"source_observed","observation_type":"github.repository_file.snapshot","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:5ece56981d04d5a7b94816ce49f7f89f709e1e0e9b51f9f9e9d4f4ade29f82a9","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"execution_ledger_state","status":"complete_for_declared_scope","reason":null},"payload":{"path":"data/executions/ledger.json","blob_sha":"b3a81df47b0949afdc2f47b43d8793074b1d4939","main_sha":"2c57adc6d12f10ca724675b8bf1c55e58f962e60","record_count":0,"ledger_digest":"c3ecefbc5b6cf4cdce8125be7469c71058e4161ee7f4783ccc081be7610d2f98"},"supersedes":null},{"evidence_id":"github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"check_run","object_id":"151206911929"},"evidence_class":"source_observed","observation_type":"outcome.measurement","occurred_at":"2026-12-13T19:33:14Z","observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:029885115863da43f71d7d1a6f866ca97186f26f026e0fd68d4c35f7403317b9","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"baseline_policy_gate_check_run","status":"complete_for_declared_scope","reason":null},"payload":{"indicator_id":"policy-gate-success-rate","measurement_phase":"baseline","value":1.0,"unit":"ratio","cohort":"Same-repository pull requests targeting protected main with the required policy-gate check context","sample_size":1,"window":{"start":"2026-12-13T19:33:10Z","end":"2026-12-13T19:33:14Z"},"source_check_run_id":151206911929,"source_workflow_run_id":49153883970,"source_pull_request_number":145,"source_head_sha":"8ce4014baaef44382e5491579a759b6c5349ac25","check_name":"policy-gate","conclusion":"success","confounders":["single-sample feasibility baseline","documentation-only PR change","required-check configuration is fixed for this baseline"]},"supersedes":null},{"evidence_id":"github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"repository_file","object_id":"scripts/execution_controller.py"},"evidence_class":"source_observed","observation_type":"github.repository_file.snapshot","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:9ff19bc4fdb43bc5a9bdc3b674f40ed4190bfebbb038e5a0234715facea106d1","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"execution_controller_guard","status":"complete_for_declared_scope","reason":null},"payload":{"path":"scripts/execution_controller.py","blob_sha":"a6e3d89eab0fe9bc7ab6098fa4ef0c0457f95469","main_sha":"2c57adc6d12f10ca724675b8bf1c55e58f962e60","guard":"measurement_contract_missing","guard_line_range":[119,147],"requires_active_objective_contract":true,"requires_baseline_and_target_evidence_ids":true,"requires_project_specific_source_observed_evidence":true,"side_effects_before_authorization":false},"supersedes":null},{"evidence_id":"github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"repository_file","object_id":"data/projects/registry.json"},"evidence_class":"source_observed","observation_type":"github.repository_file.snapshot","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:26231b7bed9107e6dd42e429f897dccbd78b54ae52a5811230178d88b54a659e","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"project_registry","status":"complete_for_declared_scope","reason":null},"payload":{"path":"data/projects/registry.json","blob_sha":"9bae154e4ef51d1c598f1ac67beb3c0f942a40bc","main_sha":"2c57adc6d12f10ca724675b8bf1c55e58f962e60","project_id":"project-openstrategist-demo","project_status":"active","objective_id":"objective-evidence-grounded-decision-support-pilot","objective_status":"active","measurement_contract_count":0,"owner_login":"mojtaba-arvin","owner_github_user_id":6056661},"supersedes":null},{"evidence_id":"github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"repository_file","object_id":"data/evidence-ledger/ledger.json"},"evidence_class":"source_observed","observation_type":"github.repository_file.snapshot","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:4956777371617f24ff8591aea8e93a02bf0b308fb47df24ee2577935a6fd9372","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"evidence_ledger_state","status":"complete_for_declared_scope","reason":null},"payload":{"path":"data/evidence-ledger/ledger.json","blob_sha":"840770af2b8a33c8bb08b6447c7fa48496cc9806","main_sha":"2c57adc6d12f10ca724675b8bf1c55e58f962e60","bundle_count":0,"record_count":0,"ledger_digest":"c3ecefbc5b6cf4cdce8125be7469c71058e4161ee7f4783ccc081be7610d2f98"},"supersedes":null},{"evidence_id":"github:sha256:b33b69ea22ca3daa9b3220bbb7ce6cf79c58768f901c09ef0f1480f62f55226e","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"repository_state","object_id":"2c57adc6d12f10ca724675b8bf1c55e58f962e60"},"evidence_class":"source_observed","observation_type":"bottleneck.signal","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:7a136ee2aadc660fe63eb77f493be58ba6b0e71f7610f8150677fd8d7b06ef86","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"pilot_readiness_signal","status":"complete_for_declared_scope","reason":null},"payload":{"author":"openstrategist-github-agent","capture_method":"api_snapshot","objective_id":"objective-evidence-grounded-decision-support-pilot","dimension":"operational","symptom":"The active pilot objective has no registered action-level measurement contract; the canonical Evidence Ledger and Execution Ledger contain zero records, so the first action cannot be evaluated against a pre-action baseline or linked to a post-action outcome.","proposed_constraint":"Missing measurement-contract registration and persisted baseline/threshold evidence is the immediate gate preventing the first measured pilot action.","causal_mechanism":"The execution controller returns measurement_contract_missing when the active objective has no measurement_contracts entry. Once a contract is supplied, it also requires baseline and target evidence IDs to resolve to project-specific source-observed records in the canonical Evidence Ledger before it can return authorized_pending_execution.","alternative_explanations":[{"explanation":"The absence of a contract may be an intentional safety hold because no owner-approved objective-linked symptom or evaluation window had previously been recorded; the gate may be functioning correctly rather than representing an engineering defect.","distinguishing_evidence":"After registering the source-backed contract and evidence, run the exact same otherwise policy-allowlisted preflight. If it passes the measurement gate, the missing contract was the immediate blocker; if it remains denied, inspect the new reason and revise the hypothesis."}],"predicted_implication":"Once the contract and source-backed baseline/threshold evidence are registered, the same otherwise policy-allowlisted PR action should pass the measurement gate; any subsequent denial will reveal the next independent blocker.","falsification_test":{"measure":"The exact execution-plan decision reason and disposition for the same policy-allowlisted PR action before and after contract registration.","cohort":"One bounded self-owned pilot pull request targeting the protected main branch of mojtaba-arvin/openstrategist.","baseline":"Before contract registration, measurement_contracts is absent, both canonical ledgers contain zero records, and preflight returns measurement_contract_missing.","evaluation_horizon":"One exact preflight after the contract and its evidence IDs are registered, followed by the first two scheduled post-action observations within the declared evaluation window; stop at 2026-12-14T06:17:00Z.","weakens_if":"The same plan remains denied for measurement_contract_missing or measurement_contract_evidence_missing after the registered contract and evidence are loaded.","strengthens_if":"The same plan passes the measurement gate and returns authorized_pending_execution, then produces an execution-linked post-action observation within the window.","owner":"mojtaba-arvin"},"severity":{"level":"moderate","rationale":"The missing contract blocks the first measured action, but it is a governance/readiness gate rather than evidence of product failure."},"leverage":{"level":"high","rationale":"Registering a minimal source-backed contract unlocks the first bounded pilot while preserving policy controls."},"reversibility":{"level":"easy","rationale":"The contract and evidence bundle are append-only and can be superseded without rewriting history."},"uncertainty":{"level":"moderate","rationale":"The source facts and controller guard are directly observed; the causal role of the gate will be tested by exact preflight after registration."},"decision_implication":"Register the smallest evidence-backed measurement contract and source-backed readiness signal, then run one exact preflight; do not infer customer value or treat a green CI check as project success.","target_window":{"start":"2026-12-13T20:00:00Z","end":"2026-12-14T06:17:00Z"},"supporting_evidence_ids":["github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878","github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80","github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca","github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e","github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5","github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"],"supporting_evidence_claims":{"github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878":"The active project objective is registered, but measurement_contracts is empty in the exact main registry snapshot.","github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80":"The execution controller has an explicit measurement_contract_missing denial and requires baseline/target evidence IDs to resolve.","github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca":"The canonical Evidence Ledger contains zero bundles and zero records before contract registration.","github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e":"The canonical Execution Ledger contains zero execution records before the first pilot action.","github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5":"The latest verified policy-gate baseline for a same-repository PR targeting main completed successfully (one sample).","github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309":"The active production policy and protected-main ruleset define the required policy-gate threshold as a successful check (ratio 1.0)."},"contradicting_evidence_ids":[],"assumptions_unknowns":["Policy-gate success rate is a leading engineering-safety indicator, not a measure of customer or business value.","Baseline sample size is one required policy-gate check run; this is a bounded feasibility pilot, not a statistically reliable rate estimate.","An otherwise policy-allowlisted PR action must be selected by the current NBA proposal; the SBD hypothesis does not itself authorize execution."]},"supersedes":null},{"evidence_id":"github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309","source":{"provider":"github","connection_id":null,"resource_type":"repository","resource_id":"1484734686","object_type":"ruleset","object_id":"28818114"},"evidence_class":"source_observed","observation_type":"github.ruleset.threshold_snapshot","occurred_at":null,"observed_at":"2026-12-13T19:43:00.498Z","recorded_at":"2026-12-13T19:43:00.498Z","provenance":{"capture_method":"api_snapshot","delivery_id":null,"signature_status":"not_applicable","payload_digest":"sha256:07f04794250ee5fb983effc4bffb98ae3f4c57c189e56e71baf7e78e0d6398d5","collector_version":"1.0.0","normalizer_version":"1"},"coverage":{"scope":"policy_gate_threshold_source","status":"complete_for_declared_scope","reason":null},"payload":{"indicator_id":"policy-gate-success-rate","operator":"gte","threshold_value":1.0,"unit":"ratio","threshold_source":"Active production policy and protected-main ruleset require the policy-gate check and all required checks to succeed before a merge is permitted.","ruleset_id":28818114,"ruleset_name":"openstrategist-main-policy-gate","ruleset_enforcement":"active","required_status_checks":["policy-gate"],"required_review_thread_resolution":true,"required_approving_review_count":0,"allow_admins":false,"allowed_merge_methods":["squash","merge","rebase"],"production_policy_path":"policies/autonomy/v1/self-owned-pilot.json","production_policy_blob_sha":"48c924fac755991b1388a9ed4cafe6a795b8c03f","production_policy_status":"enabled","pull_request_merge_enabled":true,"requires_verified_branch_protection":true,"requires_all_checks_success":true,"requires_resolved_review_threads":true,"allow_admin_merge":false,"branch_delete_allowed":false,"default_branch_write_allowed":false},"supersedes":null}]}
+{
+  "bundle_id": "github-bundle:sha256:4a1a6539f1a8d9360381e3a7d22a3bd3788ff399d9c1b867dde72cb8bce0673a",
+  "collector": {
+    "capture_method": "api_snapshot",
+    "name": "openstrategist-github-agent",
+    "version": "1.0.0"
+  },
+  "coverage": [
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "baseline_policy_gate_check_run",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "evidence_ledger_state",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "execution_controller_guard",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "execution_ledger_state",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "pilot_readiness_signal",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "policy_gate_threshold_source",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-13T19:43:00.498Z",
+      "observed_to": "2026-12-13T19:43:00.498Z",
+      "reason": null,
+      "scope": "project_registry",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    }
+  ],
+  "created_at": "2026-12-13T19:43:00.498Z",
+  "evidence": [
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "execution_ledger_state",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e",
+      "observation_type": "github.repository_file.snapshot",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "blob_sha": "b3a81df47b0949afdc2f47b43d8793074b1d4939",
+        "ledger_digest": "c3ecefbc5b6cf4cdce8125be7469c71058e4161ee7f4783ccc081be7610d2f98",
+        "main_sha": "2c57adc6d12f10ca724675b8bf1c55e58f962e60",
+        "path": "data/executions/ledger.json",
+        "record_count": 0
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:5ece56981d04d5a7b94816ce49f7f89f709e1e0e9b51f9f9e9d4f4ade29f82a9",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "data/executions/ledger.json",
+        "object_type": "repository_file",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "baseline_policy_gate_check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5",
+      "observation_type": "outcome.measurement",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": "2026-12-13T19:33:14Z",
+      "payload": {
+        "check_name": "policy-gate",
+        "cohort": "Same-repository pull requests targeting protected main with the required policy-gate check context",
+        "conclusion": "success",
+        "confounders": [
+          "single-sample feasibility baseline",
+          "documentation-only PR change",
+          "required-check configuration is fixed for this baseline"
+        ],
+        "indicator_id": "policy-gate-success-rate",
+        "measurement_phase": "baseline",
+        "sample_size": 1,
+        "source_check_run_id": 151206911929,
+        "source_head_sha": "8ce4014baaef44382e5491579a759b6c5349ac25",
+        "source_pull_request_number": 145,
+        "source_workflow_run_id": 49153883970,
+        "unit": "ratio",
+        "value": 1.0,
+        "window": {
+          "end": "2026-12-13T19:33:14Z",
+          "start": "2026-12-13T19:33:10Z"
+        }
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:029885115863da43f71d7d1a6f866ca97186f26f026e0fd68d4c35f7403317b9",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "151206911929",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "execution_controller_guard",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80",
+      "observation_type": "github.repository_file.snapshot",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "blob_sha": "a6e3d89eab0fe9bc7ab6098fa4ef0c0457f95469",
+        "guard": "measurement_contract_missing",
+        "guard_line_range": [
+          119,
+          147
+        ],
+        "main_sha": "2c57adc6d12f10ca724675b8bf1c55e58f962e60",
+        "path": "scripts/execution_controller.py",
+        "requires_active_objective_contract": true,
+        "requires_baseline_and_target_evidence_ids": true,
+        "requires_project_specific_source_observed_evidence": true,
+        "side_effects_before_authorization": false
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:9ff19bc4fdb43bc5a9bdc3b674f40ed4190bfebbb038e5a0234715facea106d1",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "scripts/execution_controller.py",
+        "object_type": "repository_file",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "project_registry",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878",
+      "observation_type": "github.repository_file.snapshot",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "blob_sha": "9bae154e4ef51d1c598f1ac67beb3c0f942a40bc",
+        "main_sha": "2c57adc6d12f10ca724675b8bf1c55e58f962e60",
+        "measurement_contract_count": 0,
+        "objective_id": "objective-evidence-grounded-decision-support-pilot",
+        "objective_status": "active",
+        "owner_github_user_id": 6056661,
+        "owner_login": "mojtaba-arvin",
+        "path": "data/projects/registry.json",
+        "project_id": "project-openstrategist-demo",
+        "project_status": "active"
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:26231b7bed9107e6dd42e429f897dccbd78b54ae52a5811230178d88b54a659e",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "data/projects/registry.json",
+        "object_type": "repository_file",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "evidence_ledger_state",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca",
+      "observation_type": "github.repository_file.snapshot",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "blob_sha": "840770af2b8a33c8bb08b6447c7fa48496cc9806",
+        "bundle_count": 0,
+        "ledger_digest": "c3ecefbc5b6cf4cdce8125be7469c71058e4161ee7f4783ccc081be7610d2f98",
+        "main_sha": "2c57adc6d12f10ca724675b8bf1c55e58f962e60",
+        "path": "data/evidence-ledger/ledger.json",
+        "record_count": 0
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:4956777371617f24ff8591aea8e93a02bf0b308fb47df24ee2577935a6fd9372",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "data/evidence-ledger/ledger.json",
+        "object_type": "repository_file",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "pilot_readiness_signal",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:b33b69ea22ca3daa9b3220bbb7ce6cf79c58768f901c09ef0f1480f62f55226e",
+      "observation_type": "bottleneck.signal",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "alternative_explanations": [
+          {
+            "distinguishing_evidence": "After registering the source-backed contract and evidence, run the exact same otherwise policy-allowlisted preflight. If it passes the measurement gate, the missing contract was the immediate blocker; if it remains denied, inspect the new reason and revise the hypothesis.",
+            "explanation": "The absence of a contract may be an intentional safety hold because no owner-approved objective-linked symptom or evaluation window had previously been recorded; the gate may be functioning correctly rather than representing an engineering defect."
+          }
+        ],
+        "assumptions_unknowns": [
+          "Policy-gate success rate is a leading engineering-safety indicator, not a measure of customer or business value.",
+          "Baseline sample size is one required policy-gate check run; this is a bounded feasibility pilot, not a statistically reliable rate estimate.",
+          "An otherwise policy-allowlisted PR action must be selected by the current NBA proposal; the SBD hypothesis does not itself authorize execution."
+        ],
+        "author": "openstrategist-github-agent",
+        "capture_method": "api_snapshot",
+        "causal_mechanism": "The execution controller returns measurement_contract_missing when the active objective has no measurement_contracts entry. Once a contract is supplied, it also requires baseline and target evidence IDs to resolve to project-specific source-observed records in the canonical Evidence Ledger before it can return authorized_pending_execution.",
+        "contradicting_evidence_ids": [],
+        "decision_implication": "Register the smallest evidence-backed measurement contract and source-backed readiness signal, then run one exact preflight; do not infer customer value or treat a green CI check as project success.",
+        "dimension": "operational",
+        "falsification_test": {
+          "baseline": "Before contract registration, measurement_contracts is absent, both canonical ledgers contain zero records, and preflight returns measurement_contract_missing.",
+          "cohort": "One bounded self-owned pilot pull request targeting the protected main branch of mojtaba-arvin/openstrategist.",
+          "evaluation_horizon": "One exact preflight after the contract and its evidence IDs are registered, followed by the first two scheduled post-action observations within the declared evaluation window; stop at 2026-12-14T06:17:00Z.",
+          "measure": "The exact execution-plan decision reason and disposition for the same policy-allowlisted PR action before and after contract registration.",
+          "owner": "mojtaba-arvin",
+          "strengthens_if": "The same plan passes the measurement gate and returns authorized_pending_execution, then produces an execution-linked post-action observation within the window.",
+          "weakens_if": "The same plan remains denied for measurement_contract_missing or measurement_contract_evidence_missing after the registered contract and evidence are loaded."
+        },
+        "leverage": {
+          "level": "high",
+          "rationale": "Registering a minimal source-backed contract unlocks the first bounded pilot while preserving policy controls."
+        },
+        "objective_id": "objective-evidence-grounded-decision-support-pilot",
+        "predicted_implication": "Once the contract and source-backed baseline/threshold evidence are registered, the same otherwise policy-allowlisted PR action should pass the measurement gate; any subsequent denial will reveal the next independent blocker.",
+        "proposed_constraint": "Missing measurement-contract registration and persisted baseline/threshold evidence is the immediate gate preventing the first measured pilot action.",
+        "reversibility": {
+          "level": "easy",
+          "rationale": "The contract and evidence bundle are append-only and can be superseded without rewriting history."
+        },
+        "severity": {
+          "level": "moderate",
+          "rationale": "The missing contract blocks the first measured action, but it is a governance/readiness gate rather than evidence of product failure."
+        },
+        "supporting_evidence_claims": {
+          "github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e": "The canonical Execution Ledger contains zero execution records before the first pilot action.",
+          "github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5": "The latest verified policy-gate baseline for a same-repository PR targeting main completed successfully (one sample).",
+          "github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80": "The execution controller has an explicit measurement_contract_missing denial and requires baseline/target evidence IDs to resolve.",
+          "github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878": "The active project objective is registered, but measurement_contracts is empty in the exact main registry snapshot.",
+          "github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca": "The canonical Evidence Ledger contains zero bundles and zero records before contract registration.",
+          "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309": "The active production policy and protected-main ruleset define the required policy-gate threshold as a successful check (ratio 1.0)."
+        },
+        "supporting_evidence_ids": [
+          "github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878",
+          "github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80",
+          "github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca",
+          "github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e",
+          "github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5",
+          "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"
+        ],
+        "symptom": "The active pilot objective has no registered action-level measurement contract; the canonical Evidence Ledger and Execution Ledger contain zero records, so the first action cannot be evaluated against a pre-action baseline or linked to a post-action outcome.",
+        "target_window": {
+          "end": "2026-12-14T06:17:00Z",
+          "start": "2026-12-13T20:00:00Z"
+        },
+        "uncertainty": {
+          "level": "moderate",
+          "rationale": "The source facts and controller guard are directly observed; the causal role of the gate will be tested by exact preflight after registration."
+        }
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:7a136ee2aadc660fe63eb77f493be58ba6b0e71f7610f8150677fd8d7b06ef86",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "2c57adc6d12f10ca724675b8bf1c55e58f962e60",
+        "object_type": "repository_state",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "policy_gate_threshold_source",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309",
+      "observation_type": "github.ruleset.threshold_snapshot",
+      "observed_at": "2026-12-13T19:43:00.498Z",
+      "occurred_at": null,
+      "payload": {
+        "allow_admin_merge": false,
+        "allow_admins": false,
+        "allowed_merge_methods": [
+          "squash",
+          "merge",
+          "rebase"
+        ],
+        "branch_delete_allowed": false,
+        "default_branch_write_allowed": false,
+        "indicator_id": "policy-gate-success-rate",
+        "operator": "gte",
+        "production_policy_blob_sha": "48c924fac755991b1388a9ed4cafe6a795b8c03f",
+        "production_policy_path": "policies/autonomy/v1/self-owned-pilot.json",
+        "production_policy_status": "enabled",
+        "pull_request_merge_enabled": true,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": true,
+        "required_status_checks": [
+          "policy-gate"
+        ],
+        "requires_all_checks_success": true,
+        "requires_resolved_review_threads": true,
+        "requires_verified_branch_protection": true,
+        "ruleset_enforcement": "active",
+        "ruleset_id": 28818114,
+        "ruleset_name": "openstrategist-main-policy-gate",
+        "threshold_source": "Active production policy and protected-main ruleset require the policy-gate check and all required checks to succeed before a merge is permitted.",
+        "threshold_value": 1.0,
+        "unit": "ratio"
+      },
+      "provenance": {
+        "capture_method": "api_snapshot",
+        "collector_version": "1.0.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:07f04794250ee5fb983effc4bffb98ae3f4c57c189e56e71baf7e78e0d6398d5",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-13T19:43:00.498Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "28818114",
+        "object_type": "ruleset",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    }
+  ],
+  "project_id": "project-openstrategist-demo",
+  "schema_version": "1.0"
+}
