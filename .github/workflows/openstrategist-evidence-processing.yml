@@ -29,6 +29,11 @@ on:
         required: false
         default: false
         type: boolean
+      persist_ledger:
+        description: Open a normal pull request to persist the validated complete Evidence Ledger projection
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -187,3 +192,102 @@ jobs:
           path: ${{ runner.temp }}/openstrategist-processing-report.json
           if-no-files-found: error
           retention-days: 7
+
+  persist-ledger:
+    name: Propose complete canonical Evidence Ledger
+    needs: process
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_ledger == true && inputs.process_repository_corpus == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the exact processed ref
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Download the validated processing projection
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: openstrategist-processing-${{ github.sha }}
+          path: ${{ runner.temp }}/openstrategist-processing
+
+      - name: Validate and stage the complete ledger projection
+        id: ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/openstrategist-processing/openstrategist-processing-report.json"
+          test -s "$report"
+          mkdir -p data/evidence-ledger
+          jq -e '.evidence_ledger | type == "object"' "$report" >/dev/null
+          jq -S '.evidence_ledger' "$report" > data/evidence-ledger/ledger.json
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("data/evidence-ledger/ledger.json")
+          ledger = json.loads(path.read_text(encoding="utf-8"))
+          body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+          actual = hashlib.sha256(
+              json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+          ).hexdigest()
+          if ledger.get("ledger_digest") != actual:
+              raise SystemExit("ERROR: extracted Evidence Ledger digest does not verify")
+          summary = ledger.get("summary") or {}
+          if summary.get("bundle_count") != len(ledger.get("bundles") or []):
+              raise SystemExit("ERROR: Evidence Ledger bundle count does not reconcile")
+          if summary.get("record_count") != len(ledger.get("records") or []):
+              raise SystemExit("ERROR: Evidence Ledger record count does not reconcile")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"ledger_digest={actual}\n")
+              output.write(f"bundle_count={summary['bundle_count']}\n")
+              output.write(f"record_count={summary['record_count']}\n")
+          print(f"Verified complete Evidence Ledger: {summary['bundle_count']} bundles, {summary['record_count']} records, digest {actual}")
+          PY
+
+      - name: Create a normal PR branch with the canonical ledger
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LEDGER_DIGEST: ${{ steps.ledger.outputs.ledger_digest }}
+          BUNDLE_COUNT: ${{ steps.ledger.outputs.bundle_count }}
+          RECORD_COUNT: ${{ steps.ledger.outputs.record_count }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="fix/issue-70-evidence-ledger-projection-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/evidence-ledger/ledger.json
+          if git diff --cached --quiet; then
+            echo "The canonical Evidence Ledger already matches the validated projection."
+            exit 0
+          fi
+          git commit -m "fix(ledger): persist complete evidence ledger projection"
+          git push --set-upstream origin "$branch"
+          gh pr create \
+            --repo "$GH_REPO" \
+            --base main \
+            --head "$branch" \
+            --title "fix(ledger): persist complete evidence ledger projection" \
+            --body "## Summary
+
+          Persist the full validated Evidence Ledger projection produced by workflow run $GITHUB_RUN_ID.
+
+          - Bundles: $BUNDLE_COUNT
+          - Evidence records: $RECORD_COUNT
+          - Ledger SHA-256: `$LEDGER_DIGEST`
+          - Source: the exact checked-out ref and complete accepted repository corpus.
+
+          The ledger was extracted from the successful processing artifact, its digest was independently recomputed, and its summary counts were reconciled before this PR was created. This job pushes only a feature branch; it never writes to main directly.
+
+          Refs #70, #71."
+          echo "Created Evidence Ledger PR from $branch"
