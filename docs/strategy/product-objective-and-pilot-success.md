@@ -133,23 +133,30 @@ A gate passes only when its evidence exists and limitations are recorded. Calend
 
 ## 8. Current verified position and remaining work
 
-The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) records Phases 0–5 as implemented. The current-main full-corpus replay [#49146818272](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49146818272) passed 212 tests and processed 23 bundles / 12,387 evidence records / 20 candidates / 28 PRA assessments / 80 DecisionClaims. All 80 DecisionClaims were traceable and none were blocked. Deterministic replay [#49147637356](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49147637356) reproduced the same canonical digests and run identities and passed the same 212 tests.
+The coordinating [Issue #71](https://github.com/mojtaba-arvin/openstrategist/issues/71) tracks the self-owned pilot. The current default branch is `main` at `0bc2987a6dbee727192592dbdd6eb6c3788d90e9`. The branch inventory contains only protected `main`; no open pull requests or non-default refs remain.
 
-The owner-declared high-level pilot objective is active in `data/projects/registry.json`. Fresh read-only collection [#49146966198](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49146966198) produced 492 unique records across six complete scopes; exact-artifact processing [#49147154149](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49147154149) confirmed project-specific attribution for all 492 records and captured 4/4 DecisionClaims. These workflow artifacts verify the collection and processing pipeline; they are not automatically promoted to persistent baseline evidence.
+### Evidence and measurement contract
 
-The remaining gates are distinct:
+- The active objective is registered in `data/projects/registry.json` with one action-level `policy-gate-success-rate` measurement contract.
+- The baseline and threshold evidence IDs resolve in the canonical Evidence Ledger to source-observed, project-specific records from repository ID `1484734686`.
+- The contract defines a same-repository PR cohort, a one-sample feasibility baseline of 1.0, a target of at least 1.0, explicit confounders and stop conditions, and an evaluation window from `2026-12-13T20:00:00Z` through `2026-12-14T12:17:00Z`. This is a bounded engineering-safety gate, not a statistically reliable rate estimate or a customer-value measure.
+- The persisted canonical Evidence Ledger contains 48 bundles and 16,406 source-observed records. Its attribution summary is 567 project-specific and 15,839 unattributed; the latter remain unattributed. Ledger digest: `5612a7d7d4b82b77a9da325c7c3039b269f80071d7373c4c65dafd5da765f680`.
+- The earlier `bottleneck.signal` record `github:sha256:de8901b890d372f51cd5e0303d7414e8acc4cf445baa3f3b30b1ba2b3078cd0f` was captured at `2026-12-13T19:43:00.498Z` and describes the then-missing contract/ledger. Its premise is superseded by the current registry and persisted ledger; it must not be treated as a current blocker without a fresh, time-valid assessment.
 
-- **SBD:** no eligible `bottleneck.signal` record exists in the accepted source bundles. The current run correctly emits no defensible hypothesis and requests an owner-grounded, objective-linked symptom, an alternative explanation, and a falsification test. Repository activity, open Issues, missing data, and model inference are not substitutes.
-- **Measurement contract:** the active objective has no action-level `measurement_contracts`; the canonical `data/evidence-ledger/ledger.json` contains no baseline or target evidence records. The test fixture in `tests/test_execution_controller.py` is illustrative only and its sample evidence IDs and dates are not production evidence.
-- **Execution and outcome:** `data/executions/ledger.json` remains empty. The observer implementation has verified its safe empty-state behavior, but no real action has been executed and no post-action outcome has been observed.
+### Execution and outcome
 
-The next required sequence is:
+- The immutable Execution Ledger remains empty: no live pilot action has been executed or recorded.
+- Scheduled observer run [#49238722254](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49238722254) completed successfully on the current `main` SHA and published artifact `execution-outcomes-49238722254`. Since there are no execution records, this verifies only the observer's safe empty-state path; it is not an execution-linked post-action observation or an outcome.
+- The previous full-corpus replay and fresh collector results remain valid for their exact historical inputs, but they predate the current persisted 48-bundle ledger. A fresh full-corpus PRA/SBD/NBA replay against current `main` is required before selecting a pilot action.
+- The production policy permits `pull_request.merge` only after exact-SHA preflight, an admissible current proposal/measurement contract, verified branch protection, successful required checks, resolved review threads, and no admin override. It continues to deny branch deletion, direct default-branch writes, force-pushes, governance bypass, CI weakening, secrets, releases, deployments, and external writes.
 
-1. Capture and persist a genuine project-specific symptom observation linked to the active objective, including its source evidence, at least one alternative explanation, and a falsification test.
-2. Establish an action-level measurement contract from admissible source evidence: baseline and threshold evidence IDs, source resource, cohort, sample-size rule, evaluation window, confounders, and stop conditions. Do not copy fixture values or invent missing values.
-3. Select the smallest reversible repository action that directly tests the hypothesis and satisfies the enabled policy.
-4. Generate and verify the exact-SHA execution preflight; dispatch only if the registered contract and evidence pass. Preserve all current deny rules and repository protections.
-5. Verify exact-head CI, collect the post-action observation correlated to the execution ID, and publish the evidence-linked outcome classification. Missing or confounded observations remain inconclusive/not-attributable.
+### Remaining sequence
+
+1. Re-run full-corpus processing and the complete regression suite on the current `main` after the Evidence Ledger persistence.
+2. Inspect the new PRA/SBD/NBA artifacts. Do not reuse the stale pre-contract bottleneck signal as current evidence; preserve no-hypothesis/insufficient-evidence outcomes when warranted.
+3. Build the exact-SHA execution plan for the selected policy-allowlisted action. Dispatch no mutation unless the plan returns `authorized_pending_execution` and every repository/protection/check precondition is verified.
+4. If authorized, carry one bounded action through a topic branch and normal PR; record the exact execution, request, source/base/head/merge SHAs, checks, and disposition in the append-only Execution Ledger.
+5. Verify the scheduled post-action observations inside the registered window and publish an execution-linked outcome classification. Missing or confounded observations remain inconclusive/not-attributable.
 
 The public Collector App acceptance work in Issues #29 and #36 is a separate external-source lane. It is not a prerequisite for the self-owned pilot and must not be presented as independently validated until an external maintainer completes the installation-only acceptance test.
 
