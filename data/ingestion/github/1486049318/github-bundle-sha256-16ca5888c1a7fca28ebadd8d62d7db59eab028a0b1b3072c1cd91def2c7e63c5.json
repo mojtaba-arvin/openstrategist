@@ -1,5 +1,5 @@
 {
-  "bundle_id": "github-bundle:sha256:9ff99401ae53e9223a654d4e1684b724f7a02128cafee1a267244ddc7ae0e81e",
+  "bundle_id": "github-bundle:sha256:16ca5888c1a7fca28ebadd8d62d7db59eab028a0b1b3072c1cd91def2c7e63c5",
   "collector": {
     "capture_method": "github_actions",
     "name": "openstrategist-github-collector",
@@ -22779,47 +22779,6 @@
       "source": {
         "connection_id": null,
         "object_id": "49149386109",
-        "object_type": "workflow_run",
-        "provider": "github",
-        "resource_id": "1486049318",
-        "resource_type": "repository"
-      },
-      "supersedes": null
-    },
-    {
-      "coverage": {
-        "reason": "max-pages-per-endpoint limit (2) reached",
-        "scope": "workflow_run",
-        "status": "partial"
-      },
-      "evidence_class": "source_observed",
-      "evidence_id": "github:sha256:e21591542001f82a3444022130139896afe23cd7f6df0e0035d5fb3a3bb93005",
-      "observation_type": "github.workflow_run.snapshot",
-      "observed_at": "2026-12-14T04:00:43Z",
-      "occurred_at": "2026-12-13T18:50:46Z",
-      "payload": {
-        "conclusion": "success",
-        "created_at": "2026-12-13T18:50:46Z",
-        "event": "push",
-        "head_sha": "537eb3b35929b50f100d617149b301c7ba2368df",
-        "id": 49149384233,
-        "name": "Repository policy",
-        "run_started_at": "2026-12-13T18:50:46Z",
-        "status": "completed",
-        "updated_at": "2026-12-13T18:51:08Z"
-      },
-      "provenance": {
-        "capture_method": "github_actions",
-        "collector_version": "0.1.0",
-        "delivery_id": null,
-        "normalizer_version": "1",
-        "payload_digest": "sha256:bb969a8d5e88eacd96dba87c1f14c5323ef9145c42a4d51a761e94c2cf59ae78",
-        "signature_status": "not_applicable"
-      },
-      "recorded_at": "2026-12-14T04:00:54Z",
-      "source": {
-        "connection_id": null,
-        "object_id": "49149384233",
         "object_type": "workflow_run",
         "provider": "github",
         "resource_id": "1486049318",
