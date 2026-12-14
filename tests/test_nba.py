@@ -109,6 +109,9 @@ class NBATests(unittest.TestCase):
         self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
         self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
         self.assertTrue(any(item["option_type"] == "no_action" for item in proposal["options"]))
+        self.assertIsNone(proposal["decision_owner"])
+        self.assertIsNone(proposal["evaluation_plan"]["evidence_owner"])
+        self.assertIn("Accountable project owner must be identified.", proposal["dependencies"])
 
     def test_registered_measurement_contract_owners_are_propagated(self):
         registry = copy.deepcopy(REGISTRY)
