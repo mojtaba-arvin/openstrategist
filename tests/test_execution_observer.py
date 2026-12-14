@@ -155,6 +155,7 @@ class ExecutionObserverTests(unittest.TestCase):
     def test_observer_requires_project_specific_source_attribution(self):
         registry = copy.deepcopy(REGISTRY)
         registry["associations"][0]["attribution_scope"] = "shared"
+        registry["projects"][0]["objectives"][0]["measurement_contracts"] = []
         manifest, bundles = observe_executions(
             {"records": [execution_record()]}, registry,
             current_repository_id=REPOSITORY_ID, client=FakeGitHubClient(),

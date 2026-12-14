@@ -103,15 +103,21 @@ def build_ledger(
     existing_ledger: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Merge a full replay input with prior ledger state without rewriting history."""
+    existing_ledger_error: EvidenceLedgerError | None = None
     if existing_ledger is not None:
-        _validate_ledger(existing_ledger)
-        if existing_ledger["normalizer_version"] != NORMALIZER_VERSION:
+        try:
+            _validate_ledger(existing_ledger)
+        except EvidenceLedgerError as exc:
+            if "existing ledger schema validation failed" not in str(exc):
+                raise
+            existing_ledger_error = exc
+        if existing_ledger.get("normalizer_version") != NORMALIZER_VERSION:
             raise EvidenceLedgerError("existing ledger normalizer version requires an explicit migration")
 
     bundle_validator = Draft202012Validator(_schema(BUNDLE_SCHEMA), format_checker=FormatChecker())
     bundles: dict[str, dict[str, Any]] = {}
     records: dict[str, dict[str, Any]] = {}
-    if existing_ledger:
+    if existing_ledger and existing_ledger_error is None:
         bundles.update({item["bundle_id"]: item for item in existing_ledger["bundles"]})
         records.update({item["evidence_id"]: item for item in existing_ledger["records"]})
 
@@ -172,6 +178,37 @@ def build_ledger(
                 "attribution": _attribution(evidence["source"], project_registry),
                 "record_digest": record_digest,
             }
+
+    if existing_ledger_error is not None:
+        prior_bundles = existing_ledger.get("bundles")
+        prior_records = existing_ledger.get("records")
+        if not isinstance(prior_bundles, list) or not isinstance(prior_records, list):
+            raise existing_ledger_error
+        prior_bundle_ids = {item.get("bundle_id") for item in prior_bundles if isinstance(item, dict)}
+        prior_evidence_ids = {item.get("evidence_id") for item in prior_records if isinstance(item, dict)}
+        if (len(prior_bundle_ids) != len(prior_bundles)
+                or len(prior_evidence_ids) != len(prior_records)
+                or not prior_bundle_ids.issubset(bundles)
+                or not prior_evidence_ids.issubset(records)):
+            raise EvidenceLedgerError(
+                "existing ledger is invalid and its complete append-only bundle history is not available for safe reconstruction"
+            ) from existing_ledger_error
+        for prior in prior_bundles:
+            rebuilt = bundles[prior["bundle_id"]]
+            if (prior.get("bundle_digest") != rebuilt["bundle_digest"]
+                    or sorted(prior.get("evidence_ids", [])) != rebuilt["evidence_ids"]):
+                raise EvidenceLedgerError(
+                    "existing ledger is invalid and a prior immutable bundle does not match its canonical source bundle"
+                ) from existing_ledger_error
+        for prior in prior_records:
+            rebuilt = records[prior["evidence_id"]]
+            if prior.get("record_digest") != rebuilt["record_digest"]:
+                raise EvidenceLedgerError(
+                    "existing ledger is invalid and a prior evidence record does not match its canonical source bundle"
+                ) from existing_ledger_error
+        # The complete immutable bundle history is present and matches every surviving
+        # digest. Rebuild derived ledger rows and summaries from those canonical bundles.
+        # This repairs missing derived fields/rows without discarding source history.
 
     for evidence_id, record in records.items():
         supersedes = record["supersedes"]

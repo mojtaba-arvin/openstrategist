@@ -24,6 +24,8 @@ TIMESTAMP = "2026-12-12T07:00:00Z"
 BASE_REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
 CONTRACT = {
     "indicator_id": "policy-gate-success-rate",
+            "decision_owner": "mojtaba-arvin",
+            "evidence_owner": "mojtaba-arvin",
     "indicator_type": "leading",
     "metric": "Required policy-gate success rate",
     "unit": "ratio",

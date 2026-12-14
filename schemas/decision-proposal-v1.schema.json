@@ -513,7 +513,9 @@
           "minimum_sample_size",
           "expected_direction",
           "confounders_to_track",
-          "stop_conditions"
+          "stop_conditions",
+          "decision_owner",
+          "evidence_owner"
         ],
         "properties": {
           "indicator_id": {
@@ -649,6 +651,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "decision_owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_owner": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
