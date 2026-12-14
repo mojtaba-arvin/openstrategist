@@ -208,6 +208,25 @@ class EvidenceLedgerTests(unittest.TestCase):
         self.assertNotIn("stale", record["attribution"]["freshness_state"])
 
 
+    def test_invalid_derived_ledger_is_rebuilt_from_complete_immutable_bundle_history(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "one.json", copy.deepcopy(EXAMPLE))
+            canonical = build_ledger([path])
+            corrupted = copy.deepcopy(canonical)
+            corrupted["records"][-1].pop("bundle_ids")
+            corrupted["records"][-1].pop("bundle_project_ids")
+            corrupted["summary"]["record_count"] = len(canonical["records"])
+            rebuilt = build_ledger([path], existing_ledger=corrupted)
+        self.assertEqual(rebuilt, canonical)
+
+    def test_invalid_ledger_is_not_rebuilt_when_any_prior_bundle_is_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_bundle(Path(temporary), "one.json", copy.deepcopy(EXAMPLE))
+            corrupted = build_ledger([path])
+            corrupted["records"][0].pop("bundle_ids")
+            with self.assertRaisesRegex(EvidenceLedgerError, "complete append-only bundle history"):
+                build_ledger([], existing_ledger=corrupted)
+
     def test_existing_ledger_digest_is_verified_before_append(self):
         existing = build_ledger([])
         existing["summary"]["record_count"] = 1

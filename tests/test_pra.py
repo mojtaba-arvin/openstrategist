@@ -45,7 +45,8 @@ class PRATests(unittest.TestCase):
     def test_empty_ledger_assesses_all_unassigned_sources_without_inventing_projects(self):
         registry_without_objective = copy.deepcopy(REGISTRY)
         registry_without_objective["projects"][0]["objectives"] = []
-        report = run_pra(registry_without_objective, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        empty_ledger = build_ledger([], project_registry=registry_without_objective)
+        report = run_pra(registry_without_objective, empty_ledger, PORTFOLIO, generated_at=AS_OF)
         Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
         self.assertEqual(len(report["assessments"]), 27)
         project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]
@@ -148,6 +149,9 @@ class PRATests(unittest.TestCase):
         source_id = registry["associations"][0]["source_resource_id"]
         resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
         registry["associations"][0]["attribution_scope"] = "disputed"
+        for project in registry["projects"]:
+            for objective in project["objectives"]:
+                objective["measurement_contracts"] = []
 
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = original_project_id
