@@ -25,6 +25,7 @@ def sample_bundle() -> dict:
 
 
 def prepare_isolated_root(root: Path) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
     repository_root = Path(__file__).resolve().parents[1]
     for relative in ("data/projects", "data/portfolio", "policies"):
         source = repository_root / relative
@@ -48,7 +49,7 @@ class IngestionProcessingTests(unittest.TestCase):
             )
             (candidate_dir / "123.json").write_text(json.dumps(candidate), encoding="utf-8")
             first = build_projection(evidence_dir, candidate_dir, root=root)
-            self.assertEqual(first, build_projection(evidence_dir, candidate_dir))
+            self.assertEqual(first, build_projection(evidence_dir, candidate_dir, root=root))
             self.assertEqual(first["summary"]["bundle_count"], 1)
             self.assertEqual(first["summary"]["evidence_count"], 1)
             self.assertEqual(first["summary"]["candidate_count"], 1)
