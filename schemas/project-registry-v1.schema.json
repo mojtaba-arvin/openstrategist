@@ -130,6 +130,8 @@
                     "additionalProperties": false,
                     "required": [
                       "indicator_id",
+                      "decision_owner",
+                      "evidence_owner",
                       "indicator_type",
                       "metric",
                       "unit",
@@ -145,6 +147,14 @@
                     ],
                     "properties": {
                       "indicator_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "decision_owner": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "evidence_owner": {
                         "type": "string",
                         "minLength": 1
                       },
