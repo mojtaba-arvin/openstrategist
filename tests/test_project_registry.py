@@ -53,6 +53,7 @@ class ProjectRegistryTests(unittest.TestCase):
             "indicator_id": "setup-completion", "indicator_type": "leading",
             "metric": "successful setup completion rate", "unit": "percent",
             "source_resource_id": source_id, "cohort": "pilot cohort",
+            "decision_owner": "owner-alpha", "evidence_owner": "owner-alpha",
             "baseline": {"value": 20.0, "window": "2026-12-01/2026-12-07", "evidence_ids": ["baseline-1"], "sample_size": 10},
             "target": {"operator": "gte", "value": 40.0, "threshold_source": "human-declared target", "evidence_ids": []},
             "evaluation_window": {"start": "2026-12-08T00:00:00Z", "end": "2026-12-15T00:00:00Z"},
