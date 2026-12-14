@@ -64,6 +64,24 @@ def _schema(path: Path) -> dict[str, Any]:
     return value
 
 
+def _bundle_logical_identity(entry: dict[str, Any]) -> dict[str, Any]:
+    """Return the stable identity promised by the Evidence Bundle contract.
+
+    Capture timestamps describe when an unchanged logical snapshot was observed;
+    they do not create a new bundle identity. Source, evidence membership, and
+    declared coverage semantics remain identity-bearing.
+    """
+    coverage = [
+        {key: value for key, value in item.items() if key not in {"observed_from", "observed_to"}}
+        for item in entry["coverage"]
+    ]
+    return {
+        "project_id": entry["project_id"],
+        "evidence_ids": sorted(entry["evidence_ids"]),
+        "coverage": sorted(coverage, key=canonical_json),
+    }
+
+
 def _validate_ledger(ledger: dict[str, Any]) -> None:
     schema = _schema(LEDGER_SCHEMA)
     errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(ledger))
@@ -156,7 +174,11 @@ def build_ledger(
         }
         prior_bundle = bundles.get(bundle_id)
         if prior_bundle and prior_bundle["bundle_digest"] != bundle_digest:
-            raise EvidenceLedgerError(f"bundle_id reused with different content: {bundle_id}")
+            if _bundle_logical_identity(prior_bundle) != _bundle_logical_identity(entry):
+                raise EvidenceLedgerError(f"bundle_id reused with different logical content: {bundle_id}")
+            # Keep the first immutable capture in the append-only ledger. The
+            # recapture changes only timestamps and must not rewrite history.
+            entry = prior_bundle
         bundles[bundle_id] = entry
 
         for evidence in bundle["evidence"]:
