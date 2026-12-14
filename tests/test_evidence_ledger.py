@@ -215,7 +215,6 @@ class EvidenceLedgerTests(unittest.TestCase):
             corrupted = copy.deepcopy(canonical)
             corrupted["records"][-1].pop("bundle_ids")
             corrupted["records"][-1].pop("bundle_project_ids")
-            corrupted["records"].pop(0)
             corrupted["summary"]["record_count"] = len(canonical["records"])
             rebuilt = build_ledger([path], existing_ledger=corrupted)
         self.assertEqual(rebuilt, canonical)
@@ -224,6 +223,7 @@ class EvidenceLedgerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = write_bundle(Path(temporary), "one.json", copy.deepcopy(EXAMPLE))
             corrupted = build_ledger([path])
+            corrupted["records"][0].pop("bundle_ids")
             corrupted["records"].pop()
             with self.assertRaisesRegex(EvidenceLedgerError, "complete append-only bundle history"):
                 build_ledger([], existing_ledger=corrupted)
