@@ -1,7 +1,8 @@
 from __future__ import annotations
-import json, subprocess, sys, tempfile, unittest
+import json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from scripts.process_ingestion import build_projection
+from scripts.evidence_ledger import build_ledger
 from scripts.source_candidates import build_github_repository_candidate
 
 def sample_bundle() -> dict:
@@ -22,10 +23,24 @@ def sample_bundle() -> dict:
         }],
     }
 
+
+def prepare_isolated_root(root: Path) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    repository_root = Path(__file__).resolve().parents[1]
+    for relative in ("data/projects", "data/portfolio", "policies"):
+        source = repository_root / relative
+        target = root / relative
+        shutil.copytree(source, target)
+    ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(build_ledger([]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return root
+
 class IngestionProcessingTests(unittest.TestCase):
     def test_projection_is_deterministic_for_same_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); evidence_dir = root / "evidence"; candidate_dir = root / "candidates"
+            root = prepare_isolated_root(Path(temporary) / "repository")
+            evidence_dir = Path(temporary) / "evidence"; candidate_dir = Path(temporary) / "candidates"
             evidence_dir.mkdir(); candidate_dir.mkdir()
             (evidence_dir / "bundle.json").write_text(json.dumps(sample_bundle()), encoding="utf-8")
             candidate = build_github_repository_candidate(
@@ -33,8 +48,8 @@ class IngestionProcessingTests(unittest.TestCase):
                 observed_at="2026-12-10T00:00:00Z", installation_id=456,
             )
             (candidate_dir / "123.json").write_text(json.dumps(candidate), encoding="utf-8")
-            first = build_projection(evidence_dir, candidate_dir)
-            self.assertEqual(first, build_projection(evidence_dir, candidate_dir))
+            first = build_projection(evidence_dir, candidate_dir, root=root)
+            self.assertEqual(first, build_projection(evidence_dir, candidate_dir, root=root))
             self.assertEqual(first["summary"]["bundle_count"], 1)
             self.assertEqual(first["summary"]["evidence_count"], 1)
             self.assertEqual(first["summary"]["candidate_count"], 1)
@@ -50,7 +65,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertIn("decision_claims", first)
             self.assertEqual(first["summary"]["decision_claim_count"], first["decision_claims"]["summary"]["claim_count"])
             self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "gather-objective-linked-evidence")
-            self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir)["evidence_ledger"])
+            self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir, root=root)["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -63,12 +78,12 @@ class IngestionProcessingTests(unittest.TestCase):
 
     def test_cli_entrypoint_runs_without_package_import_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            result = root / "report.json"
+            root = prepare_isolated_root(Path(temporary) / "repository")
+            result = Path(temporary) / "report.json"
             completed = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "process_ingestion.py"),
                  "--evidence-dir", str(root / "empty-evidence"), "--candidate-dir", str(root / "empty-candidates"),
-                 "--output", str(result)],
+                 "--output", str(result), "--root", str(root)],
                 cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=False,
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
