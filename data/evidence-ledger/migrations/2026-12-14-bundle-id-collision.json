@@ -1,0 +1,25 @@
+{
+  "committed_bundle_digest": "c05cf991c7db9c51047e11bef1b13c0fac5b71f053fc4d18cb2a84c5e06b42cd",
+  "evaluation_window": {
+    "end": "2026-12-14T12:17:00Z",
+    "start": "2026-12-13T20:00:00Z"
+  },
+  "evidence_ids": [
+    "github:sha256:1f0c5f0a75606984faff151e62120f1a86106dc5ddae3f25fadff611d7a3c11e",
+    "github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5",
+    "github:sha256:768f8993a0e0f7ae93b8d364f8f00f6a48ede247744c21892d8bf98812626a80",
+    "github:sha256:8ad43008b9560e4202f87a3198810170002aed85be7c70e385082945d6d34878",
+    "github:sha256:98460e7638c3f33ca8ef5d12de8962e8365c5258339a1c0e3ce449c23ff2c4ca",
+    "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309",
+    "github:sha256:de8901b890d372f51cd5e0303d7414e8acc4cf445baa3f3b30b1ba2b3078cd0f"
+  ],
+  "ledger_recorded_bundle_digest": "c05cf991e4c40c62b42f196c19499c6b36c4b807d5596ad1f63d8fdbb1e2c8a9",
+  "migration_id": "bundle-id-collision-2026-12-14",
+  "old_bundle_id": "github-bundle:sha256:113d76e3cdb650013d3da31b8f12383cad2fa56cb72586958e091f88a3e9adc2",
+  "project_id": "project-openstrategist-demo",
+  "reason": "The legacy bundle ID fingerprint omitted collector and complete normalized bundle content. The same ID was associated with two different bundle digests; the conflicting version was not accepted into main. The replacement ID is content-addressed over the complete bundle body excluding bundle_id.",
+  "replacement_bundle_digest": "0135cc43ce2f0e434ab7a0829e9c476730f489a2742b3a213a102c94c46320d5",
+  "replacement_bundle_id": "github-bundle:sha256:a7cc76c79b147b8f2a371991b207e933e433fc538b18c886fe99908aafb42aab",
+  "schema_version": 1,
+  "status": "superseded_before_merge"
+}
