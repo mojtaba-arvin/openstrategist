@@ -148,7 +148,9 @@ class PRATests(unittest.TestCase):
         source_id = registry["associations"][0]["source_resource_id"]
         resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
         registry["associations"][0]["attribution_scope"] = "disputed"
-        registry["projects"][0]["objectives"][0]["measurement_contracts"] = []
+        for project in registry["projects"]:
+            for objective in project["objectives"]:
+                objective["measurement_contracts"] = []
 
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = original_project_id
