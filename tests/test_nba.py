@@ -9,7 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
-from scripts.nba import PROPOSAL_SCHEMA, run_nba
+from scripts.nba import NBAError, PROPOSAL_SCHEMA, _validate, run_nba
 from scripts.pra import run_pra
 from scripts.sbd import run_sbd
 
@@ -275,3 +275,16 @@ class NBATests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchemaDiagnosticTests(unittest.TestCase):
+    def test_validation_error_includes_instance_and_schema_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            schema_path = Path(temporary) / "schema.json"
+            schema_path.write_text(json.dumps({
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"allowed": {"type": "string"}},
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(NBAError, r"at \$ \(schema additionalProperties\)"):
+                _validate({"unexpected": "value"}, schema_path, "Decision Proposal")
