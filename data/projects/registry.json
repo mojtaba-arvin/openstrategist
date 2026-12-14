@@ -43,7 +43,7 @@
               },
               "evaluation_window": {
                 "start": "2026-12-13T20:00:00Z",
-                "end": "2026-12-14T06:17:00Z"
+                "end": "2026-12-14T12:17:00Z"
               },
               "minimum_sample_size": 1,
               "expected_direction": "maintain",
