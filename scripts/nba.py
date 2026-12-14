@@ -40,7 +40,13 @@ def _validate(value: dict[str, Any], schema_path: Path, label: str) -> None:
     Draft202012Validator.check_schema(schema)
     errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(value))
     if errors:
-        raise NBAError(f"{label} schema validation failed: {errors[0].message}")
+        error = errors[0]
+        instance_path = ".".join(str(part) for part in error.absolute_path) or "$"
+        schema_path = ".".join(str(part) for part in error.absolute_schema_path) or "$"
+        raise NBAError(
+            f"{label} schema validation failed at {instance_path} "
+            f"(schema {schema_path}): {error.message}"
+        )
 
 
 def _option(
