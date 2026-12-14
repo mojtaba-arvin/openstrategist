@@ -108,6 +108,8 @@ A Decision Proposal is an immutable, versioned recommendation artifact. It does 
 
 If a field is unknown, record unknown and its decision consequence. Do not invent baseline values, success thresholds, or owner identities. Targets and thresholds must come from the project or a predeclared experiment design.
 
+When an objective has measurement contracts, the proposal may carry a decision owner or evidence owner only when the relevant declared contracts agree on one non-empty owner. Conflicting or missing owners remain `null` and the proposal records the unresolved owner dependency. A declared owner identifies accountability for review or evidence collection; it does not create a human decision, commitment, or execution authorization.
+
 ## 5. Separate objects and states
 
 The protocol maintains separate records for proposal, human decision, execution authorization, execution, and outcome. They must not be collapsed into one status field.
