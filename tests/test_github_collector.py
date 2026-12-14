@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from scripts.evidence_contract import validate_bundle
 from scripts.evidence_ledger import build_ledger
 from scripts.github_collector import (
     collect_project,
+    canonical_json,
     deduplicate_evidence,
     make_evidence,
     GitHubAPIError,
@@ -353,6 +355,29 @@ class CollectionTests(unittest.TestCase):
         pull_record = next(item for item in bundle["evidence"] if item["source"]["object_type"] == "pull_request")
         self.assertEqual(pull_record["coverage"]["status"], "partial")
         self.assertIsNone(pull_record["source"]["connection_id"])
+
+    def test_bundle_id_commits_to_complete_bundle_content(self):
+        captured_at = "2026-12-13T12:00:00Z"
+        with patch("scripts.github_collector.utc_now", side_effect=[captured_at] * 8):
+            cli_bundle = collect_project(
+                FakeClient(), {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1, capture_method="cli",
+            )
+            api_bundle = collect_project(
+                FakeClient(), {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+                max_pages=1, capture_method="api_snapshot",
+            )
+        self.assertEqual(
+            [item["evidence_id"] for item in cli_bundle["evidence"]],
+            [item["evidence_id"] for item in api_bundle["evidence"]],
+        )
+        self.assertNotEqual(cli_bundle["collector"], api_bundle["collector"])
+        self.assertNotEqual(cli_bundle["bundle_id"], api_bundle["bundle_id"])
+        body = {key: value for key, value in cli_bundle.items() if key != "bundle_id"}
+        self.assertEqual(
+            cli_bundle["bundle_id"],
+            "github-bundle:sha256:" + hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest(),
+        )
 
     def test_workflow_run_query_descriptor_has_one_per_page_parameter(self):
         bundle = collect_project(
