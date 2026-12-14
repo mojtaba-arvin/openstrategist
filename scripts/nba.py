@@ -77,6 +77,17 @@ def _option(
     }
 
 
+def _unambiguous_contract_owner(contracts: list[dict[str, Any]], field: str) -> str | None:
+    """Return a declared owner only when every selected contract agrees."""
+    if not contracts:
+        return None
+    owners = [item.get(field) for item in contracts]
+    if any(not isinstance(owner, str) or not owner.strip() for owner in owners):
+        return None
+    unique = set(owners)
+    return next(iter(unique)) if len(unique) == 1 else None
+
+
 def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
@@ -109,6 +120,9 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         objective = None
     objective_id = objective["objective_id"] if objective else None
     objective_statement = objective["statement"] if objective else None
+    measurement_contracts = objective.get("measurement_contracts", []) if objective else []
+    decision_owner = _unambiguous_contract_owner(measurement_contracts, "decision_owner")
+    evidence_owner = _unambiguous_contract_owner(measurement_contracts, "evidence_owner")
     project_constraints = sorted({
         constraint
         for snapshot in project["context_snapshots"]
@@ -122,6 +136,10 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     if any(not isinstance(item, str) or not item for item in outcome_ids) or len(set(outcome_ids)) != len(outcome_ids):
         raise NBAError("prior outcomes require unique non-empty outcome IDs")
     outcome_ids = sorted(outcome_ids)
+    proposal_dependencies = []
+    if decision_owner is None:
+        proposal_dependencies.append("Accountable project owner must be identified.")
+    proposal_dependencies.append("Any consequential action requires separate scoped authorization.")
 
     options = []
     recommended_option_id = None
@@ -270,7 +288,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "evaluation_plan": {
             "horizon": next((item["time_to_signal"] for item in options if item["option_id"] == recommended_option_id), "Not defined; no recommended option."),
             "review_trigger": "After the accountable owner accepts a bounded evidence plan and records its review trigger.",
-            "evidence_owner": None,
+            "evidence_owner": evidence_owner,
             "analysis_method": "Compare predeclared observations against the stated falsification conditions; preserve inconclusive and not-attributable outcomes.",
             "stop_change_conditions": ["No execution or intervention until separate human authorization exists.", "Revise if evidence coverage, attribution, or cohort validity is inadequate."],
         },
@@ -283,10 +301,10 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "reversibility": "No product/repository intervention is proposed; reversibility of future tests must be declared separately.",
         "dependencies": ["Accountable project owner must be identified.", "Any consequential action requires a separate scoped authorization."],
         "assumptions": ["No objective, baseline, target, owner, or cost is inferred when absent from the registry or evidence."],
-        "decision_owner": None,
+        "decision_owner": decision_owner,
         "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
         "decision_record": None, "execution_authorization": None,
-        "measurement_contracts": objective.get("measurement_contracts", []) if objective else [],
+        "measurement_contracts": measurement_contracts,
         "prior_outcomes": prior_outcomes,
     }
     _validate(report, PROPOSAL_SCHEMA, "Decision Proposal")
