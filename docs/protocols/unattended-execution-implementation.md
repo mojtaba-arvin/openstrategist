@@ -78,3 +78,16 @@ The current Execution Ledger still has no executed records. The scheduled observ
 
 
 Post-action outcome measurements must carry the exact `execution_id` from the immutable execution record. The evaluator ignores measurements linked to another execution, even when indicator, repository, cohort, and time window otherwise match. Legacy post measurements without an execution ID remain historical evidence but cannot be attributed to a new execution.
+
+
+## Latest verification — 2026-12-14
+
+This section supersedes the earlier replay/run summary above where the figures or run references differ.
+
+- The latest full-corpus replay is [run #49257614571](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49257614571), successful on source SHA `e86aefabb6d7cf5c337446b77213fc5d5b8a6636`. It passed 218 tests and processed 48 bundles / 16,406 evidence records, producing 20 source candidates, 27 PRA assessments, and 80/80 traceable DecisionClaims. It produced no defensible SBD hypothesis; NBA recommended `gather-objective-linked-evidence` rather than an intervention.
+- Current `main` is `520068f809601ebfde30ec5f3812268c4d9f0159`, a direct descendant of that replayed code SHA through documentation-only PR #163. The replay is therefore the latest code-equivalent verification, but it is not represented as a workflow run on the exact current `main` SHA.
+- Scheduled observer [run #49238722254](https://github.com/mojtaba-arvin/openstrategist/actions/runs/49238722254) succeeded on its earlier source snapshot and published `execution-outcomes-49238722254`. Direct inspection of the artifact shows `execution_records_seen: 0`, no observations, `execution_records_evaluated: 0`, and no outcomes. This verifies the empty-ledger observer path only.
+- Current `data/executions/ledger.json` remains empty. The registry has one source-backed `policy-gate-success-rate` contract with baseline/threshold evidence and declared owners, but that contract is not an execution record and does not by itself authorize an action. The persisted pilot decision record remains `not_reviewed`, with no decision owner or authorization refs.
+- The current gate is not a CI or observer defect: OpenStrategist still needs a valid, current, project-specific symptom observation with an alternative explanation and falsification test before SBD can support an intervention. No symptom, action, execution, or outcome is inferred from repository activity. Exact-SHA policy preflight remains mandatory before any permitted action.
+
+The pilot remains open under Issues #69–#71. Do not close Phase 6 or Phase 7 based on the successful empty-state observer run or the replay alone.
