@@ -78,6 +78,43 @@ class EvidenceLedgerTests(unittest.TestCase):
                 ]))
                 self.assertEqual(record["observed_at"], first_bundle["evidence"][0]["observed_at"])
 
+    def test_stable_bundle_id_timestamp_only_recapture_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = copy.deepcopy(EXAMPLE)
+            recapture = copy.deepcopy(EXAMPLE)
+            recapture["created_at"] = "2026-12-14T14:39:11Z"
+            for item in recapture["coverage"]:
+                if item.get("observed_from"):
+                    item["observed_from"] = "2026-12-14T14:39:00Z"
+                if item.get("observed_to"):
+                    item["observed_to"] = "2026-12-14T14:39:00Z"
+            for item in recapture["evidence"]:
+                item["observed_at"] = "2026-12-14T14:39:00Z"
+                item["recorded_at"] = "2026-12-14T14:39:11Z"
+            one = write_bundle(root, "one.json", original)
+            two = write_bundle(root, "two.json", recapture)
+
+            first = build_ledger([one])
+            replayed = build_ledger([two], existing_ledger=first)
+
+        self.assertEqual(replayed, first)
+        self.assertEqual(replayed["ledger_digest"], first["ledger_digest"])
+        self.assertEqual(replayed["summary"]["bundle_count"], 1)
+
+    def test_stable_bundle_id_rejects_changed_coverage_semantics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = copy.deepcopy(EXAMPLE)
+            changed = copy.deepcopy(EXAMPLE)
+            changed["coverage"][0]["cursor"] = "different-page-cursor"
+            one = write_bundle(root, "one.json", original)
+            two = write_bundle(root, "two.json", changed)
+
+            first = build_ledger([one])
+            with self.assertRaisesRegex(EvidenceLedgerError, "bundle_id reused with different logical content"):
+                build_ledger([two], existing_ledger=first)
+
     def test_conflicting_reuse_of_evidence_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
