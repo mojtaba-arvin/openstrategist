@@ -22,7 +22,7 @@ An evidence request has a stable request ID scoped to its project and decision c
 
 - A new qualifying signal can justify a new evidence request or a changed recommendation.
 - Repeating the same request without new qualifying evidence increments its attempt count but does not create an endless collection loop.
-- Once the bounded retry condition is reached, NBA emits the terminal repeated-request disposition (for example, `terminal_repeated_evidence_request`) and records why no further collection is justified.
+- If a prior request exists and no new qualifying signal IDs are present, NBA emits the terminal repeated-request disposition (for example, `terminal_repeated_evidence_request`) and records why no further collection is justified.
 - Missing or unattributed repository metadata is not a qualifying bottleneck signal.
 
 Terminal request handling is a reasoning outcome, not an execution action. It does not authorize a policy decision, write, merge, or external side effect.
