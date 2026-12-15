@@ -296,9 +296,9 @@
       "properties": {
         "level": {
           "enum": [
-            "easy_to_reverse",
-            "moderate",
-            "difficult_to_reverse"
+            "hard_to_reverse",
+            "costly_to_reverse",
+            "easy_to_reverse"
           ]
         },
         "rationale": {
@@ -405,8 +405,7 @@
           "enum": [
             "low",
             "moderate",
-            "high",
-            "critical"
+            "high"
           ]
         },
         "rationale": {
