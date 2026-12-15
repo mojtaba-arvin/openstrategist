@@ -126,6 +126,49 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(candidate["causal_map"][1]["edge_type"], "hypothesized")
         self.assertNotIn("score", candidate)
 
+
+    def test_candidate_preserves_supporting_and_contradicting_project_evidence(self):
+        registry = registry_with_objective()
+        bundle = make_bundle(registry, [signal_payload(
+            supporting_evidence_ids=["evidence-support"],
+            supporting_evidence_claims={"evidence-support": "independent observation supports the reported symptom"},
+            contradicting_evidence_ids=["evidence-contradiction"],
+            contradicting_evidence_claims={"evidence-contradiction": "independent observation challenges the proposed mechanism"},
+        )])
+        resource_id = bundle["evidence"][0]["source"]["resource_id"]
+        for evidence_id, object_id, claim_state in (
+            ("evidence-support", "support-issue", "open"),
+            ("evidence-contradiction", "contradiction-issue", "closed"),
+        ):
+            record = copy.deepcopy(EXAMPLE["evidence"][0])
+            record["evidence_id"] = evidence_id
+            record["source"]["resource_id"] = resource_id
+            record["source"]["object_type"] = "issue"
+            record["source"]["object_id"] = object_id
+            record["evidence_class"] = "source_observed"
+            record["observation_type"] = "github.issue.snapshot"
+            record["provenance"]["capture_method"] = "api_snapshot"
+            record["payload"] = {"number": 7, "state": claim_state, "labels": []}
+            bundle["evidence"].append(record)
+
+        _, _, report = run_with_bundle(registry, bundle)
+        self.assertEqual(len(report["candidates"]), 1)
+        candidate = report["candidates"][0]
+        supporting = {item["evidence_id"]: item for item in candidate["supporting_evidence"]}
+        contradicting = {item["evidence_id"]: item for item in candidate["contradicting_evidence"]}
+        self.assertIn("evidence-support", supporting)
+        self.assertEqual(
+            supporting["evidence-support"]["claim_supported"],
+            "independent observation supports the reported symptom",
+        )
+        self.assertIn("evidence-contradiction", contradicting)
+        self.assertEqual(
+            contradicting["evidence-contradiction"]["claim_challenged"],
+            "independent observation challenges the proposed mechanism",
+        )
+        self.assertEqual(contradicting["evidence-contradiction"]["attribution_state"], "project_specific")
+        self.assertEqual(contradicting["evidence-contradiction"]["evidence_class"], "source_observed")
+
     def test_model_inferred_signal_is_only_a_hint_and_model_prompt_replay_is_traceable(self):
         registry = registry_with_objective()
         model_payloads = [
