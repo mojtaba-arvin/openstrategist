@@ -106,6 +106,14 @@ class HumanObservationContractTests(unittest.TestCase):
         self.assertTrue(any("must be declared in source_resource_ids" in error for error in errors))
         self.assertTrue(any("cannot be both supporting and contradicting" in error for error in errors))
 
+    def test_rejects_reference_outside_window_or_wrong_relationship(self):
+        value = copy.deepcopy(VALID)
+        value["supporting_references"][0]["observed_at"] = "2026-12-16T00:00:00Z"
+        value["supporting_references"][0]["relationship"] = "context_only"
+        errors = validate_observation(value)
+        self.assertTrue(any("must fall within observation_window" in error for error in errors))
+        self.assertTrue(any("relationship must be supports" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
