@@ -36,6 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
 CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
 PROJECTION_VERSION = "1"
+PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
+PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 
 def canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -45,6 +47,45 @@ def load_json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"{path}: invalid JSON ({type(exc).__name__})") from None
+
+def load_proposal_history(root: Path) -> dict[str, Any]:
+    path = root / "data" / "decision-proposals" / "history.json"
+    if not path.exists():
+        body = {"schema_version": "1.0", "proposals": []}
+        return {**body, "history_digest": hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()}
+    history = load_json(path)
+    history_schema = load_json(PROPOSAL_HISTORY_SCHEMA)
+    proposal_schema = load_json(PROPOSAL_SCHEMA)
+    Draft202012Validator.check_schema(history_schema)
+    Draft202012Validator.check_schema(proposal_schema)
+    errors = list(Draft202012Validator(history_schema, format_checker=FormatChecker()).iter_errors(history))
+    if errors:
+        raise ValueError(f"{path}: Decision Proposal history schema validation failed ({len(errors)} errors)")
+    body = {key: value for key, value in history.items() if key != "history_digest"}
+    actual_digest = hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()
+    if history["history_digest"] != actual_digest:
+        raise ValueError(f"{path}: Decision Proposal history digest mismatch")
+    validator = Draft202012Validator(proposal_schema, format_checker=FormatChecker())
+    identifiers = set()
+    for proposal in history["proposals"]:
+        if list(validator.iter_errors(proposal)):
+            raise ValueError(f"{path}: invalid Decision Proposal in durable history")
+        identifier = proposal["proposal_id"]
+        if identifier in identifiers:
+            raise ValueError(f"{path}: duplicate proposal_id in durable history")
+        identifiers.add(identifier)
+    return history
+
+
+def build_proposal_history(prior: dict[str, Any], current: list[dict[str, Any]]) -> dict[str, Any]:
+    proposals = list(prior["proposals"])
+    known_ids = {item["proposal_id"] for item in proposals}
+    for proposal in current:
+        if proposal["proposal_id"] not in known_ids:
+            proposals.append(proposal)
+            known_ids.add(proposal["proposal_id"])
+    body = {"schema_version": "1.0", "proposals": proposals}
+    return {**body, "history_digest": hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()}
 
 def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[Path]:
     if not directory.exists():
@@ -147,10 +188,16 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
     ]
+    prior_proposal_history = load_proposal_history(root)
     nba_proposals = [
-        run_nba(project_registry, evidence_ledger, pra_run, sbd_run, sbd_run["inputs"]["project_id"])
+        run_nba(
+            project_registry, evidence_ledger, pra_run, sbd_run,
+            sbd_run["inputs"]["project_id"],
+            prior_proposals=prior_proposal_history["proposals"],
+        )
         for sbd_run in sbd_runs
     ]
+    proposal_history = build_proposal_history(prior_proposal_history, nba_proposals)
     decision_claims = build_decision_claim_manifest(
         pra_run, evidence_ledger, bundle_paths,
         project_registry=project_registry,
@@ -191,6 +238,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "pra_run": pra_run,
         "sbd_runs": sbd_runs,
         "nba_proposals": nba_proposals,
+        "proposal_history": proposal_history,
         "decision_claims": decision_claims,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
