@@ -387,8 +387,7 @@
         "relationship": {
           "enum": [
             "supports",
-            "contradicts",
-            "context_only"
+            "contradicts"
           ]
         }
       }
