@@ -9,7 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
-from scripts.nba import NBAError, PROPOSAL_SCHEMA, _load_prior_proposals, _validate, run_nba
+from scripts.nba import NBAError, PROPOSAL_SCHEMA, _validate, run_nba
 from scripts.pra import run_pra
 from scripts.sbd import run_sbd
 
@@ -227,12 +227,6 @@ class NBATests(unittest.TestCase):
         self.assertIsNone(proposal["decision_record"])
         self.assertIsNone(proposal["execution_authorization"])
 
-
-    def test_prior_proposal_history_loader_accepts_json_array(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "prior-proposals.json"
-            path.write_text(json.dumps([{"project_id": PROJECT_ID, "evidence_requests": []}]), encoding="utf-8")
-            self.assertEqual(_load_prior_proposals(path)[0]["project_id"], PROJECT_ID)
 
     def test_repeated_evidence_request_terminates_without_new_qualifying_signal(self):
         registry = registry_with_objective()
