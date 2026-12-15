@@ -141,6 +141,7 @@ def to_sbd_signal_payload(value: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sbd-payload", action="store_true", help="emit the validated SBD signal payload without admitting it to the ledger")
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -153,6 +154,8 @@ def main() -> int:
         if errors:
             failed = True
             print(json.dumps({"path": str(path), "status": "invalid", "errors": errors}, sort_keys=True))
+        elif args.sbd_payload:
+            print(json.dumps({"path": str(path), "status": "valid", "sbd_payload": to_sbd_signal_payload(value)}, sort_keys=True))
         else:
             print(json.dumps({"path": str(path), "status": "valid"}, sort_keys=True))
     return 1 if failed else 0
