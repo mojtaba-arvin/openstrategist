@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 BRANCH_RE = re.compile(
-    r"^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$"
+    r"^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$"
 )
 COMMIT_RE = re.compile(
     r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|revert)"

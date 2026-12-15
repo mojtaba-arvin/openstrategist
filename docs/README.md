@@ -12,6 +12,8 @@
 - [Domain model](architecture/domain-model.md) (provisional source candidate schema: [source-candidate.schema.json](../schemas/source-candidate.schema.json))
 - [Canonical Evidence Bundle contract](architecture/evidence-contract.md) (JSON Schema: [evidence-bundle.schema.json](../schemas/evidence-bundle.schema.json); [representative examples](../examples/evidence-bundles/))
 - [Ingestion architecture](architecture/ingestion-architecture.md)
+- [Durable Decision Proposal history](architecture/decision-proposal-history.md)
+- [Durable Decision Proposal history](architecture/decision-proposal-history.md)
 - [Evidence processing workflow](../.github/workflows/openstrategist-evidence-processing.yml)
 - [Hybrid ingestion lifecycle and reconciliation](architecture/ingestion-lifecycle.md)
 - [Security and data governance](architecture/security-and-data-governance.md)
