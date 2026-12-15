@@ -11,7 +11,7 @@ from scripts.policy import validate_branch, validate_commit
 class BranchPolicyTests(unittest.TestCase):
     def test_main_and_each_prefix(self):
         self.assertEqual(validate_branch("main"), [])
-        for prefix in ("feat", "fix", "test", "docs", "refactor", "perf", "ci", "build", "chore", "audit", "quality"):
+        for prefix in ("feat", "fix", "test", "docs", "refactor", "perf", "ci", "build", "chore", "audit", "quality", "work"):
             with self.subTest(prefix=prefix):
                 self.assertEqual(validate_branch(f"{prefix}/issue-123-add-valid-slug"), [])
 
