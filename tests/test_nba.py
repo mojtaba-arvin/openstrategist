@@ -137,7 +137,11 @@ class NBATests(unittest.TestCase):
 
     def test_decision_owner_must_assign_missing_evidence_owner(self):
         registry = copy.deepcopy(REGISTRY)
-        registry["projects"][0]["objectives"][0]["measurement_contracts"][0]["evidence_owner"] = None
+        objective = registry["projects"][0]["objectives"][0]
+        conflicting = copy.deepcopy(objective["measurement_contracts"][0])
+        conflicting["indicator_id"] = "policy-gate-success-rate-secondary"
+        conflicting["evidence_owner"] = "another-evidence-owner"
+        objective["measurement_contracts"].append(conflicting)
         pra, sbd = proposal_inputs(registry, LEDGER)
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         self.assertEqual(proposal["decision_owner"], "mojtaba-arvin")
