@@ -16,7 +16,7 @@ CATALOG_BLOB_SHA = "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
 
 def git_blob_sha(path: Path) -> str:
     content = path.read_bytes()
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = f"blob {len(content)}\0".encode("ascii")
     return hashlib.sha1(header + content).hexdigest()
 
 
