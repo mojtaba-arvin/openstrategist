@@ -301,7 +301,8 @@
         "recommended_evidence_gathering",
         "recommended_falsification_test",
         "insufficient_evidence_to_recommend",
-        "objective_clarification_required"
+        "objective_clarification_required",
+        "terminal_repeated_evidence_request"
       ]
     },
     "expected_mechanism": {
