@@ -517,6 +517,25 @@
       "previous_names": [],
       "repository_id": "1486049318",
       "visibility": "public"
+    },
+    {
+      "access_scope": "owner",
+      "archived": false,
+      "default_branch": "main",
+      "disabled": false,
+      "eligible_for_collection": true,
+      "first_seen_at": "2026-12-14T21:09:07.844845Z",
+      "full_name": "mojtaba-arvin/original_performance_takehome",
+      "last_changed_at": "2026-12-14T21:09:07.844845Z",
+      "last_transition": "discovered",
+      "lifecycle_state": "active",
+      "owner": {
+        "github_user_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "previous_names": [],
+      "repository_id": "1495828454",
+      "visibility": "public"
     }
   ],
   "schema_version": "1.0",
