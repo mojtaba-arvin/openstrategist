@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+GATEWAY_REPOSITORY = "mojtaba-arvin/github-agent-gateway"
+GATEWAY_REF = "55ec64eb37f031fd6a5fc92a323f0931fbf69e80"
+GATEWAY_VERSION = "0.1.0-rc.5"
+SKILL_BLOB_SHA = "de32b01524b859c3a81ad9fcbd955c433671c1fa"
+CATALOG_BLOB_SHA = "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
+
+
+def git_blob_sha(path: Path) -> str:
+    content = path.read_bytes()
+    header = f"blob {len(content)}\\0".encode("ascii")
+    return hashlib.sha1(header + content).hexdigest()
+
+
+class GatewayInstallationLockTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.config = json.loads((ROOT / ".github/agent-gateway.json").read_text(encoding="utf-8"))
+        self.lock = json.loads((ROOT / ".github/agent-gateway-skill.json").read_text(encoding="utf-8"))
+        self.source = self.lock["source"]
+        self.catalog = ROOT / ".github/agent-capabilities.md"
+
+    def test_gateway_locator_and_skill_lock_pin_one_qualified_immutable_source(self) -> None:
+        self.assertEqual(self.config["gateway_repository"], GATEWAY_REPOSITORY)
+        self.assertEqual(self.config["gateway_ref"], GATEWAY_REF)
+        self.assertEqual(self.config["gateway_skill_version"], GATEWAY_VERSION)
+        self.assertEqual(self.lock["version"], GATEWAY_VERSION)
+        self.assertEqual(self.source["ref"], GATEWAY_REF)
+        self.assertEqual(self.source["repository_config"], ".github/agent-gateway.json")
+        self.assertEqual(self.source["repository_field"], "gateway_repository")
+        self.assertEqual(self.source["ref_field"], "gateway_ref")
+        self.assertEqual(self.source["path"], "skills/github-agent-gateway/SKILL.md")
+        self.assertEqual(self.source["skill_blob_sha"], SKILL_BLOB_SHA)
+        self.assertEqual(self.source["version_file"], "VERSION")
+        self.assertRegex(GATEWAY_REF, r"^[0-9a-f]{40}$")
+
+    def test_installed_capability_catalog_matches_the_pinned_gateway_blob(self) -> None:
+        self.assertEqual(self.source["capability_catalog_path"], "templates/agent-capabilities.md")
+        self.assertEqual(self.source["capability_catalog_blob_sha"], CATALOG_BLOB_SHA)
+        self.assertEqual(git_blob_sha(self.catalog), CATALOG_BLOB_SHA)
+
+    def test_gh005_documents_complete_sha_pinned_lifecycle_authorization(self) -> None:
+        catalog = self.catalog.read_text(encoding="utf-8")
+        required_contract = (
+            "Contents:write",
+            "Administration:read",
+            "Pull requests:read",
+            "Issues:read",
+            "Actions:read",
+            "`expected_sha`",
+            "`expected_default_branch_sha`",
+            "`lifecycle_disposition`",
+            "`lifecycle_evidence`",
+            "`confirm_no_linked_issue_work: true`",
+            "`replacement_pr_number`",
+            "`confirm_unique_content_discard: true`",
+            "`archive_tag`",
+            "`expected_archive_tag_sha`",
+        )
+        for field in required_contract:
+            with self.subTest(field=field):
+                self.assertIn(field, catalog)
+
+    def test_target_specific_status_is_separate_from_canonical_gateway_catalog(self) -> None:
+        status = (ROOT / ".github/agent-capability-status.md").read_text(encoding="utf-8")
+        self.assertIn("openstrategist-main-policy-gate", status)
+        self.assertIn("All-repositories installation", status)
+        self.assertIn("inspect", status)
+        self.assertIn("test", status)
+        self.assertIn("build", status)
+
+
+if __name__ == "__main__":
+    unittest.main()
