@@ -20,7 +20,19 @@
     "alternative_explanations",
     "falsification_test",
     "limitations",
-    "privacy_attestation"
+    "privacy_attestation",
+    "capture_method",
+    "dimension",
+    "proposed_constraint",
+    "causal_mechanism",
+    "predicted_implication",
+    "decision_implication",
+    "severity",
+    "leverage",
+    "reversibility",
+    "uncertainty",
+    "target_window",
+    "assumptions_unknowns"
   ],
   "properties": {
     "schema_version": {
@@ -130,28 +142,74 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 400
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "explanation",
+          "distinguishing_evidence"
+        ],
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "distinguishing_evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
       }
     },
     "falsification_test": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "test",
-        "disconfirming_result"
+        "measure",
+        "cohort",
+        "baseline",
+        "evaluation_horizon",
+        "weakens_if",
+        "strengthens_if"
       ],
       "properties": {
-        "test": {
+        "measure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "cohort": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "evaluation_horizon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "weakens_if": {
           "type": "string",
           "minLength": 1,
           "maxLength": 400
         },
-        "disconfirming_result": {
+        "strengthens_if": {
           "type": "string",
           "minLength": 1,
           "maxLength": 400
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160
         }
       }
     },
@@ -188,6 +246,98 @@
           "minLength": 1,
           "maxLength": 300
         }
+      }
+    },
+    "capture_method": {
+      "const": "human_input"
+    },
+    "dimension": {
+      "enum": [
+        "value",
+        "product",
+        "engineering",
+        "operational",
+        "sustainability"
+      ]
+    },
+    "proposed_constraint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "causal_mechanism": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "predicted_implication": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "decision_implication": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "severity": {
+      "$ref": "#/$defs/qualitative"
+    },
+    "leverage": {
+      "$ref": "#/$defs/qualitative"
+    },
+    "reversibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "rationale"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "easy_to_reverse",
+            "moderate",
+            "difficult_to_reverse"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "uncertainty": {
+      "$ref": "#/$defs/qualitative"
+    },
+    "supporting_evidence_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "contradicting_evidence_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "target_window": {
+      "$ref": "#/properties/observation_window"
+    },
+    "assumptions_unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
       }
     }
   },
@@ -240,6 +390,29 @@
             "contradicts",
             "context_only"
           ]
+        }
+      }
+    },
+    "qualitative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "rationale"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "critical"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
         }
       }
     }
