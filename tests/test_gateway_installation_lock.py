@@ -63,6 +63,11 @@ class GatewayInstallationLockTests(unittest.TestCase):
             "`confirm_unique_content_discard: true`",
             "`archive_tag`",
             "`expected_archive_tag_sha`",
+            "`gateway-authorization:v1`",
+            "`non_atomic_sha_preflight_acknowledged: true`",
+            "`batch_authorization_issue_number`",
+            "`batch_authorization_sha256`",
+            "`batch_authorization_default_branch`",
         )
         for field in required_contract:
             with self.subTest(field=field):
@@ -79,6 +84,8 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertIn("gateway_requester_id", status)
         self.assertIn("gateway_requester_login", status)
         self.assertIn("must not include any Gateway-injected reserved input name", status)
+        self.assertIn("exact UTF-8 Issue body", status)
+        self.assertIn("same trusted actor", status)
 
 
 if __name__ == "__main__":
