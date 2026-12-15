@@ -12,7 +12,8 @@ The JSON Schema is `schemas/human-observation-v1.schema.json`. Validate with:
 
 ```sh
 python3 -m scripts.human_observation path/to/observation.json
-python3 -m unittest tests.test_human_observation -v
+python3 -m scripts.human_observation --sbd-payload path/to/observation.json
+python3 -m unittest discover -s tests -p 'test_human_observation.py' -v
 ```
 
 A report identifies the project and objective, immutable source-resource IDs, registered author/role, capture time and observation window, a short symptom statement and observed effect, supporting and contradicting source locators, at least one alternative explanation, a falsification test with a disconfirming result, and explicit limitations.
@@ -28,6 +29,8 @@ Each source reference is locator metadata only: provider, resource/object type a
 - Reject any report with undeclared fields; the schema uses `additionalProperties: false` throughout.
 - Keep access limited to the project evidence owner and authorized maintainers. Do not publish reports in a public Issue or PR.
 - Retention, correction, and deletion follow the Evidence Ledger's append-only correction/supersession rules and repository policy; a correction creates a new observation and never silently rewrites a prior report.
+
+The validator's `--sbd-payload` mode maps a valid report to the existing SBD signal-payload contract. This is a serialization aid only: it does not create an Evidence Bundle, append to the ledger, or bypass source verification. The resulting payload must be placed in a separately reviewed `human_reported` Evidence Bundle with its own immutable evidence ID, source attribution, provenance, coverage, and digest. SBD must then resolve all supporting/contradicting Evidence Ledger IDs to existing project-specific records.
 
 ## Admission sequence
 
