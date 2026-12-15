@@ -132,7 +132,9 @@
         "sbd_run_id",
         "hypothesis_ids",
         "evidence_ids",
-        "outcome_ids"
+        "outcome_ids",
+        "ledger_digest",
+        "bottleneck_signal_evidence_ids"
       ],
       "properties": {
         "pra_run_id": {
@@ -156,6 +158,17 @@
           }
         },
         "outcome_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "ledger_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bottleneck_signal_evidence_ids": {
           "type": "array",
           "uniqueItems": true,
           "items": {
@@ -861,6 +874,24 @@
           "terminal_rule": {
             "type": "string",
             "minLength": 1
+          },
+          "attempt_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "disposition": {
+            "enum": [
+              "new",
+              "new_qualifying_evidence",
+              "terminal_no_new_qualifying_evidence"
+            ]
+          },
+          "new_qualifying_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
