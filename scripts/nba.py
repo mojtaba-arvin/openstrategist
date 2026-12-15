@@ -35,16 +35,6 @@ def _load(path: Path) -> dict[str, Any]:
     return value
 
 
-def _load_prior_proposals(path: Path) -> list[dict[str, Any]]:
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise NBAError(f"{path}: invalid prior-proposals JSON ({type(exc).__name__})") from None
-    if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
-        raise NBAError("prior proposals file must contain an array of Decision Proposal objects")
-    return value
-
-
 def _validate(value: dict[str, Any], schema_path: Path, label: str) -> None:
     schema = _load(schema_path)
     Draft202012Validator.check_schema(schema)
@@ -140,7 +130,6 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
                 for previous in proposal.get("evidence_requests", [])
             )
         ]
-        matches.sort(key=lambda proposal: str(proposal.get("created_at", "")))
         request["attempt_count"] = len(matches) + 1
         previous_signal_ids = set(matches[-1].get("upstream", {}).get("bottleneck_signal_evidence_ids", [])) if matches else set()
         new_signal_ids = sorted(set(project_signal_evidence_ids) - previous_signal_ids)
@@ -399,7 +388,9 @@ def main() -> int:
                 })
         prior_proposals = []
         if args.prior_proposals:
-            prior_proposals = _load_prior_proposals(args.prior_proposals)
+            prior_proposals = _load(args.prior_proposals)
+            if not isinstance(prior_proposals, list) or any(not isinstance(item, dict) for item in prior_proposals):
+                raise NBAError("prior proposals file must contain an array of Decision Proposal objects")
         report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes, prior_proposals=prior_proposals)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
