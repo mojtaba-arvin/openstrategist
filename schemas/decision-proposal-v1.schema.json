@@ -33,8 +33,7 @@
     "decision_record",
     "execution_authorization",
     "measurement_contracts",
-    "prior_outcomes",
-    "evidence_requests"
+    "prior_outcomes"
   ],
   "properties": {
     "schema_version": {
