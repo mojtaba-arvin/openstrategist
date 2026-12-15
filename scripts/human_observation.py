@@ -97,10 +97,17 @@ def validate_observation(value: Any) -> list[str]:
     }
     if support_keys & contradiction_keys:
         messages.append("source_references: the same source object cannot be both supporting and contradicting")
-    if any(item["relationship"] == "contradicts" for item in supporting):
-        messages.append("supporting_references: relationship must not be contradicts")
-    if any(item["relationship"] == "supports" for item in contradicting):
-        messages.append("contradicting_references: relationship must not be supports")
+    for index, reference in enumerate(supporting):
+        if reference["relationship"] != "supports":
+            messages.append(f"supporting_references[{index}]: relationship must be supports")
+    for index, reference in enumerate(contradicting):
+        if reference["relationship"] != "contradicts":
+            messages.append(f"contradicting_references[{index}]: relationship must be contradicts")
+    for collection, items in (("supporting_references", supporting), ("contradicting_references", contradicting)):
+        for index, reference in enumerate(items):
+            observed_at = parsed_times[f"{collection}[{index}].observed_at"]
+            if observed_at < start or observed_at > end:
+                messages.append(f"{collection}[{index}].observed_at: timestamp must fall within observation_window")
     return sorted(messages)
 
 
