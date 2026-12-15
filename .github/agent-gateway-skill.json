@@ -6,9 +6,12 @@
     "repository_config": ".github/agent-gateway.json",
     "repository_field": "gateway_repository",
     "ref_field": "gateway_ref",
-    "ref": "2c05d343d76b5b9e471a19e5457df49227f9c3e4",
+    "ref": "55ec64eb37f031fd6a5fc92a323f0931fbf69e80",
     "path": "skills/github-agent-gateway/SKILL.md",
-    "version_file": "VERSION"
+    "skill_blob_sha": "de32b01524b859c3a81ad9fcbd955c433671c1fa",
+    "version_file": "VERSION",
+    "capability_catalog_path": "templates/agent-capabilities.md",
+    "capability_catalog_blob_sha": "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
   },
-  "version": "0.1.0-dev.39"
+  "version": "0.1.0-rc.5"
 }
