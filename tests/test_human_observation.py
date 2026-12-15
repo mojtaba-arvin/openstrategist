@@ -7,7 +7,7 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
-from scripts.human_observation import SCHEMA_PATH, validate_observation
+from scripts.human_observation import SCHEMA_PATH, to_sbd_signal_payload, validate_observation
 
 
 VALID = {
@@ -16,7 +16,8 @@ VALID = {
     "project_id": "project-openstrategist-demo",
     "objective_id": "objective-evidence-grounded-decision-support-pilot",
     "source_resource_ids": ["github:repository:1484734686"],
-    "author": {"actor_id": "mojtaba-arvin", "role": "registered evidence owner"},
+    "author": {"actor_id": "project-owner", "role": "registered evidence owner"},
+    "capture_method": "human_input",
     "captured_at": "2026-12-15T17:00:00Z",
     "observation_window": {
         "start": "2026-12-08T00:00:00Z",
@@ -36,11 +37,33 @@ VALID = {
         "relationship": "supports"
     }],
     "contradicting_references": [],
-    "alternative_explanations": ["The delay may be caused by an upstream dependency rather than the handoff."],
+    "dimension": "operational",
+    "proposed_constraint": "The named handoff depends on an upstream dependency being available.",
+    "causal_mechanism": "The upstream dependency prevents the handoff from completing within the target window.",
+    "alternative_explanations": [{
+        "explanation": "The delay may be caused by an unrelated capacity constraint.",
+        "distinguishing_evidence": "Compare the handoff under equivalent capacity with the dependency already available."
+    }],
+    "predicted_implication": "Removing the dependency delay should shorten handoff completion time.",
     "falsification_test": {
-        "test": "Compare the same handoff when the upstream dependency is already available.",
-        "disconfirming_result": "No material delay remains after controlling for upstream availability."
+        "measure": "Handoff completion time",
+        "cohort": "All declared workflow runs in the observation window",
+        "baseline": "Measure current median completion time before intervention.",
+        "evaluation_horizon": "One predeclared workflow cohort",
+        "weakens_if": "The handoff remains delayed when the dependency is available.",
+        "strengthens_if": "Completion time improves when dependency availability is controlled.",
+        "owner": None
     },
+    "severity": {"level": "moderate", "rationale": "The delay blocks timely completion of the declared workflow."},
+    "leverage": {"level": "moderate", "rationale": "Resolving the dependency may remove the observed handoff delay."},
+    "reversibility": {"level": "easy_to_reverse", "rationale": "A bounded workflow change can be reverted."},
+    "uncertainty": {"level": "moderate", "rationale": "The report is single-owner and competing explanations remain."},
+    "decision_implication": "Run a bounded falsification test before changing the workflow broadly.",
+    "target_window": {
+        "start": "2026-12-08T00:00:00Z",
+        "end": "2026-12-15T17:00:00Z"
+    },
+    "assumptions_unknowns": ["The observed workflow runs represent the declared pilot cohort."],
     "limitations": ["Single-owner report; independent corroboration has not yet been collected."],
     "privacy_attestation": {
         "contains_secrets": False,
@@ -56,6 +79,15 @@ class HumanObservationContractTests(unittest.TestCase):
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         self.assertEqual(validate_observation(VALID), [])
+
+    def test_maps_validated_report_to_existing_sbd_signal_contract(self):
+        payload = to_sbd_signal_payload(VALID)
+        self.assertEqual(payload["author"], "project-owner")
+        self.assertEqual(payload["capture_method"], "human_input")
+        self.assertEqual(payload["symptom"], VALID["symptom"]["statement"])
+        self.assertEqual(payload["target_window"], VALID["observation_window"])
+        self.assertEqual(payload["alternative_explanations"][0]["explanation"], VALID["alternative_explanations"][0]["explanation"])
+        self.assertEqual(payload["falsification_test"]["measure"], VALID["falsification_test"]["measure"])
 
     def test_rejects_unattributed_or_unreferenced_report(self):
         value = copy.deepcopy(VALID)
