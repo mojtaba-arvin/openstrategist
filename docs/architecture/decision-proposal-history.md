@@ -29,7 +29,7 @@ Terminal request handling is a reasoning outcome, not an execution action. It do
 
 ## Workflow lifecycle
 
-The `openstrategist-evidence-processing.yml` workflow supports a manual run over the accepted repository corpus with `persist_decision_proposals=true`. The workflow:
+The `openstrategist-evidence-processing.yml` workflow supports a manual run over the accepted repository corpus with `persist_decision_proposals=true`. An optional `verification_nonce` is available for an intentional repeat run with otherwise identical inputs. It is validated, recorded in the run name and summary, and does not change the evidence or protocol inputs; it gives the Gateway idempotency layer a distinct, auditable run identity. The workflow:
 
 1. Loads the prior history artifact if present.
 2. Validates the envelope, digest, unique IDs, and each proposal.
