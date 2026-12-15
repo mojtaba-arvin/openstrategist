@@ -140,6 +140,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
                 for previous in proposal.get("evidence_requests", [])
             )
         ]
+        matches.sort(key=lambda proposal: str(proposal.get("created_at", "")))
         request["attempt_count"] = len(matches) + 1
         previous_signal_ids = set(matches[-1].get("upstream", {}).get("bottleneck_signal_evidence_ids", [])) if matches else set()
         new_signal_ids = sorted(set(project_signal_evidence_ids) - previous_signal_ids)
