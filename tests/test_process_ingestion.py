@@ -77,6 +77,11 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertIn("decision_claims", first)
             self.assertEqual(first["summary"]["decision_claim_count"], first["decision_claims"]["summary"]["claim_count"])
             self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "gather-objective-linked-evidence")
+            self.assertIn("no-action", [item["option_id"] for item in first["nba_proposals"][0]["options"]])
+            self.assertFalse(any(item["option_type"] == "intervention" for item in first["nba_proposals"][0]["options"]))
+            self.assertIsNone(second["nba_proposals"][0]["recommended_option_id"])
+            self.assertIn("no-action", [item["option_id"] for item in second["nba_proposals"][0]["options"]])
+            self.assertIsNone(third["nba_proposals"][0]["recommended_option_id"])
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir, root=root)["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
