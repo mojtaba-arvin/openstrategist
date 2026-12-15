@@ -362,8 +362,25 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             reassessment_trigger="Re-run PRA, SBD, and NBA after the approved objective record is added to the registry.",
             terminal_rule="Do not repeat this request unchanged. If no authorized owner declaration is available, retain objective_clarification_required and stop intervention selection.",
         ))
-    if not candidates and objective_ids:
-        selected_objective_id = next(iter(objective_ids)) if len(objective_ids) == 1 else None
+    if not candidates and len(objective_ids) > 1:
+        next_requests.append(_evidence_request(
+            request_type="select-project-objective",
+            project_id=project_id,
+            objective_id=None,
+            reason="The project has multiple active objectives and no objective is selected for this assessment; symptom collection before selection could mix unrelated decision contexts.",
+            minimal_observation="An accountable-owner selection of the single objective to assess, including its target, measurement method, cohort, and evaluation horizon.",
+            priority="high",
+            decision_question="Which one declared objective is the subject of this PRA/SBD/NBA decision?",
+            required_fields=["objective_id", "decision_owner", "decision_context"],
+            source_resource_ids=project_source_ids,
+            assessment_window=request_window,
+            expected_discriminating_result="Exactly one declared objective is selected for this assessment; otherwise the decision remains objective-ambiguous.",
+            decision_impact="Selecting one objective prevents unrelated symptoms and evidence from being combined into a misleading bottleneck hypothesis.",
+            reassessment_trigger="Re-run PRA, SBD, and NBA with the selected objective after the owner decision is recorded.",
+            terminal_rule="Do not collect a new symptom or select an intervention while multiple objectives remain unselected; retain objective_clarification_required.",
+        ))
+    if not candidates and len(objective_ids) == 1:
+        selected_objective_id = next(iter(objective_ids))
         next_requests.append(_evidence_request(
             request_type="capture-objective-linked-bottleneck-signal",
             project_id=project_id,
