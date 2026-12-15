@@ -1,64 +1,103 @@
-# Agent GitHub automation capabilities
+# GitHub Agent Capabilities — Standard Contract
 
-OpenStrategist uses the central GitHub App installation-token provider for trusted cross-repository automation. Ordinary contribution work does not require a repository-specific credential.
+This document describes the canonical Gateway installation for this repository. The exact target files are defined by `templates/target-installation-manifest.json` and are copied from one reviewed immutable Gateway commit.
 
-## Repository-specific contribution rules
+## Routine GitHub collaboration
 
-- Read [Branch and commit policy](../docs/governance/branch-and-commit-policy.md) before creating branches or commits.
-- Human task branches must reference a real Issue and match the exact documented branch regex. Use the Issue number in the branch name.
-- Use the documented commit subject grammar and run:
-  ```sh
-  python3 scripts/policy.py branch "$(git branch --show-current)"
-  python3 scripts/policy.py commit "$(git log -1 --pretty=%B)"
-  python3 -m unittest discover -s tests -v
-  ```
-- The `repository-policy.yml` workflow runs on `pull_request`, uses read-only `contents` and `pull-requests` permissions, validates the branch name and every PR commit message, and runs the policy tests through aggregate `policy-gate`.
-- The active repository ruleset `openstrategist-main-policy-gate` (ID `28818114`) targets `refs/heads/main` and requires the exact `policy-gate` status context. It requires a PR with zero approvals, review-thread resolution, non-fast-forward protection, and deletion protection. Its bypass-actor list is empty.
-- The exact PR #4 head `a70853b355f7a0fd1d5c3121df73a34914c59c18` emitted a successful Repository policy run (run `47612201579`). This is evidence for that PR head only; always verify the exact current PR head.
-- Classic branch-protection details were not readable through the current integration. Do not infer their absence from that API limitation.
-- The PR validation workflow must not receive the Gateway GitHub App private key or installation token.
+Use the connected GitHub integration for ordinary Issue/PR collaboration and other routine operations it supports. These operations do not consume target Actions runners.
 
-## Central GitHub App provider
+## Privileged repository administration
 
-The Gateway GitHub App ID `6081322` has an **All repositories** installation for `mojtaba-arvin`. GH-022 confirmed that OpenStrategist is included and verified the requested permission scopes through protected App-backed qualification.
+Check the live central Gateway capability catalog and exact operation registry before privileged repository-administration mutations. When the user explicitly requests Gateway, or the exact operation is registered and the target is eligible, use the central Gateway Issue Inbox. Do not silently substitute a direct connector/API/CLI mutation.
 
-The protected Gateway workflow is the only runtime that receives the Gateway App private key and mints short-lived installation tokens. It validates the exact repository installation and scopes each token to the requested repository and minimum permissions. OpenStrategist workflows receive evidence and sanitized results only; they never receive the Gateway private key or source tokens.
+Public Gateway Inbox requests are allowed only for independently verified public targets. Never send private, internal, or unknown target identifiers or metadata to a public Gateway. Private targets require an authorized private Gateway instance or an explicitly authorized non-Gateway fallback.
 
-The Gateway execution plane:
-- Verifies the exact target repository is included in the App installation before minting a token.
-- Mints short-lived, least-privilege installation tokens for the requested operation.
-- Keeps private keys and tokens inside protected Gateway workflows and out of Issues, artifacts, and logs.
-- Redacts credential-bearing errors and never prints credentials.
+The central Gateway API supports only registered, typed operations with operation-specific permissions and resource scope. It is not a generic shell, arbitrary REST/GraphQL proxy, or target-local privileged workflow.
 
-### Gateway App and token state must be reported separately
+## Repository-local task-v1 execution
 
-- `APP_REGISTERED`: the GitHub App exists.
-- `APP_INSTALLED`: the App is installed on the intended owner.
-- `INSTALLATION_SCOPE_ALL_REPOSITORIES`: installation selection is All repositories.
-- `PRIVATE_KEY_AVAILABLE_TO_GATEWAY`: the private key is configured only in the central Gateway's protected secret store for its App-token action.
-- `TOKEN_MINTED`: a real installation token was minted successfully.
-- `TOKEN_PERMISSION_SCOPE`: the minted token has only the requested repository and permission scope.
+The canonical target installation contains:
 
-App installation, protected Gateway key availability, and token minting are independently verified states. The active ChatGPT GitHub integration is a separate credential path and must not be described as the owner's GitHub App.
+- `.github/agent-policy.json`
+- `.github/workflows/agent-task.yml`
+- `.github/agent-tasks/inspect.sh`
+- `.github/agent-tasks/test.sh`
+- `.github/agent-tasks/build.sh`
 
-## Credential selection and security
+The policy uses a reviewed immutable Gateway commit SHA, explicit numeric trusted actor IDs, and exactly `inspect`, `test`, and `build`.
 
-1. Prefer the active GitHub integration or a narrowly scoped workflow `GITHUB_TOKEN` for operations they can perform.
-2. Use the central Gateway App only through its registered operations and protected workflows; never copy its credentials into the target repository.
-3. Do not add a PAT or App private key to repository Actions secrets by default. Do not create or depend on `REPO_AUTOMATION_TOKEN` for new bootstraps.
-4. Never expose an App private key, JWT, installation token, or authorization header in source, shell history, arguments, logs, artifacts, comments, telemetry, crash reports, or chat.
-5. Never expose credentials to fork PRs, unreviewed external contributions, or jobs executing PR-controlled code. Do not use `pull_request_target` with an untrusted checkout.
-6. Never use credentials to bypass rulesets, branch protection, required checks, reviews, environment approvals, or release policy. Never force-push or admin-merge.
-7. If the central Gateway provider is unavailable for an operation, continue with the active integration where possible and report the exact blocked capability. Do not ask the owner to paste a private key or token into chat or a normal terminal prompt.
+The target repository's own Actions workflow validates Issue/Issue-comment task envelopes and invokes only the fixed repository-owned script for the selected task type. Generic scripts autodetect supported repository conventions and fail closed when no supported convention is detected. Do not customize the canonical scripts per project.
 
-## Current repository status
+## Security and permissions
 
-- GitHub App registration and All-repositories installation: verified for OpenStrategist through GH-022.
-- Private-key availability to the protected Gateway workflow: verified by successful App-backed qualification.
-- Live installation-token minting and permission scope: verified for OpenStrategist through GH-022; exact permissions are checked per operation.
-- No repository-specific PAT secret is required for ordinary contribution work.
+- Target task jobs have `contents: read` only.
+- Validation and execution receive no repository or Environment secrets.
+- No PAT, GitHub App key, installation token, write token, central secret, private control repository, external runner, MCP server, hosted service, permanent worker, or cross-repository dispatch is used for task-v1.
+- Authenticated identity comes from `github.actor_id`, not task text.
+- The policy, workflow, and scripts stay on the protected default branch and are changed only through the target repository's normal PR governance.
+- Task requests use the strict `agent-task:v1` JSON contract with a full immutable target commit SHA that is already merged into the protected default branch.
 
-<!-- github-agent-gateway:required-operation-routing:start -->
+## Operational availability
+
+Keep the canonical files and policy identical even when Actions are unavailable. Record the observed state:
+
+- `AVAILABLE_VERIFIED`: harmless task completed and exact run/result were read back.
+- `AVAILABLE_LIMITED`: standard integration exists but an evidenced organization/plan limitation prevents full operation.
+- `NOT_ENABLED`: GitHub Actions are disabled in this repository or by organization policy.
+- `NOT_GRANTED`: the requester cannot create the request Issue/comment or a required repository permission is denied.
+- `UNVERIFIED`: canonical files exist but no successful end-to-end run/read-back exists.
+- `NOT_IMPLEMENTED`: one or more canonical files are missing or differ from the standard.
+
+Record the Gateway SHA, canonical file hashes, task request ID, exact workflow run ID, requested target SHA, conclusion, and result read-back. A file or template alone is not proof of availability.
+
+## Task request format
+
+Submit the following as the complete body of a non-PR Issue or Issue comment, replacing only the unique request ID and full target commit SHA:
+
+```text
+agent-task:v1
+{
+  "schema_version": 1,
+  "request_id": "task-20261206-000001",
+  "task_type": "inspect",
+  "ref": "0123456789abcdef0123456789abcdef01234567"
+}
+```
+
+Do not add prose, Markdown fences, shell commands, URLs, actor IDs, or extra fields.
+
+## Current central capability examples
+
+- GH-001 workflow dispatch: exact allowlisted workflow path, typed inputs, Actions:write on the exact target installation, and exact run read-back.
+- GH-005 guarded branch deletion: `rest.refs.delete` requires Contents:write, Administration:read, Pull requests:read, Issues:read, and Actions:read. Provide every required field: `ref` under `heads/`, full `expected_sha` (the expected SHA), full `expected_default_branch_sha`, `lifecycle_disposition` (`DELETE` or explicit `DISCARD`), `lifecycle_evidence` identifying the reviewed ref/SHA and reason, and `confirm_no_linked_issue_work: true`. The Gateway revalidates both SHAs, checks default/protected status, active rulesets, open PR references, linked Issue work, and active workflows, then verifies ref absence. For a superseded branch replayed through a different merged PR, the request may include `replacement_pr_number`; Gateway verifies that PR is merged into the current default branch and that every branch-specific changed path matches its merge tree by type, mode, and blob SHA. For a superseded branch, `replacement_pr_number` may prove that all changed paths were replayed and merged in a separate PR. For unique tree content not proven preserved, `DELETE` requires the paired optional `archive_tag` and `expected_archive_tag_sha` proof; explicit `lifecycle_disposition=DISCARD` instead requires `confirm_unique_content_discard: true` and returns discarded paths. Never combine archive proof with `DISCARD`. GitHub's delete-ref endpoint has no atomic compare-and-delete; SHA checks are preconditions, not an atomic server-side guard.
+- GH-006 repository label definitions: list/create/update/delete through the Gateway with Issues:read/write; distinct from applying/removing an existing Issue/PR label.
+- GH-012 repository metadata: `rest.repository.metadata.get/update` for Description, complete Topics list, and boolean `is_template`; template flag is live E2E verified.
+- GH-014 governance: repository rulesets only; Administration:write; no arbitrary repository settings or Organization/Enterprise governance.
+- GH-017 milestones: repository-scoped list/create/update/delete; close via state update; deletion refuses open assigned Issues and verifies absence.
+- GH-018 Projects v2: Organization-owned Projects only; requires Organization Projects read/write on the exact Organization plus relevant repository read permissions. Personal user-owned Projects are excluded and use a separate maintainer-only provisioner.
+
+The Gateway mints a short-lived, least-privilege App installation token for the exact target. No App private key, JWT, installation token, PAT, local policy, or privileged Environment is copied into the target repository. Report each operation's exact target, permission scope, terminal result, and read-back.
+
+### GH-019 — Repository Environment lifecycle
+
+- Supported operations are typed `rest.environments.list`, `rest.environments.get`, `rest.environments.create`, `rest.environments.update`, and guarded `rest.environments.delete`.
+- List/get require Actions: read and return metadata plus visible protection configuration only. Secret and variable values are never read or returned.
+- Create/update require Actions: read and target-scoped Administration: write. Inputs are bounded reviewer, wait-timer, self-review, bypass, deployment-policy, and branch/tag-pattern fields; update additionally requires exact `updated_at`, visible-configuration SHA-256, and expected policy-name preconditions.
+- Branch/tag types are submitted explicitly. GitHub's policy-list response may expose only IDs and names; when type is omitted on read-back, report it as unverified and do not claim full verification.
+- Delete requires Actions: read, Administration: write, Deployments: read, and Contents: read on the exact target repository installation.
+- Before deletion, inspect the Environment and supply its exact `updated_at` and `config_sha256`, plus both explicit confirmations: `confirm_delete_protection_rules: true` and `confirm_delete_environment_secrets: true`.
+- Deletion removes the Environment, protection rules, deployment-branch restrictions, and all Environment secrets/variables. Never use it to remove an active approval gate; migrate and verify the replacement boundary first.
+- The Gateway scans the target default branch's `.github/workflows/` and `templates/` paths and refuses deletion if the name is referenced or the scan is incomplete. It also refuses while any Deployment records remain.
+- Verify post-delete absence with a GET returning 404. A successful DELETE response alone is not proof of success.
+
+## Optional Python/PyPI release
+
+- Status: `RELEASE_NOT_IMPLEMENTED` until the target-specific release workflow, independent `release-approval` Environment, protected tag rules, single-repository Release App, adversarial checks, and exact publication read-back are verified.
+- Release workflows are not part of standard task-v1 and must be installed only after explicit user authorization.
+- Qualification and approval must bind the exact current protected default-branch SHA; never move or overwrite an existing tag.
+- A template, preview, or successful qualification alone does not prove a published release.
+
+
 ## Required operation routing — do not stop at Connector capability gaps
 
 ### Canonical Gateway lifecycle Skill
@@ -101,4 +140,11 @@ The Gateway Issue Inbox is not a native ChatGPT tool or MCP endpoint. ChatGPT us
 - **Result:** require top-level `status: ok` and `data.qualification.status: GATEWAY_INSTANCE_QUALIFIED`; compare the returned Gateway ID/SHA/Skill version, App ID, target ID, installation ID, and explicit permission map. Every failure or mismatch stops the parent flow.
 - **Safety:** GET-only; no target Issue, ref, commit, PR, workflow run, settings, or merge is created. A public Gateway qualifies public targets only; private/internal/unknown targets require an explicitly configured private Gateway and never fall back to a public Inbox.
 - **Boundary:** qualification is not authorization for a later mutation. The parent still applies its own policy and obtains explicit user intent for high-impact actions.
-<!-- github-agent-gateway:required-operation-routing:end -->
+
+
+### GH-025 — fixed process-pause flag
+
+- **Operations:** `repository.process_pause.get` and `repository.process_pause.set` through the configured Gateway Inbox.
+- **Fixed scope:** only the non-secret `NEW_WORK_PAUSED` boolean; no caller-supplied variable names, arbitrary values, variable listing, or secret access.
+- **Permissions:** Actions:read for get; Actions:write for high-risk set, with explicit owner intent and Gateway manual review.
+- **Verification:** require minimized boolean read-back; do not treat dispatch acceptance as variable-update success.
