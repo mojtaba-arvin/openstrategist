@@ -112,12 +112,11 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         for reference in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
     })
     project_signal_evidence_ids = sorted({
-        record["evidence_id"]
-        for record in validated_ledger["records"]
-        if record["attribution"]["state"] == "project_specific"
-        and record["attribution"]["project_ids"] == [project_id]
-        and record["observation_type"] == "bottleneck.signal"
-        and record["evidence_class"] in {"source_observed", "external_observed", "human_reported"}
+        reference["evidence_id"]
+        for hypothesis in hypotheses
+        for reference in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
+        if reference["attribution_state"] == "project_specific"
+        and reference["evidence_class"] in {"source_observed", "external_observed", "human_reported"}
     })
     prior_proposals = prior_proposals or []
     current_requests = [dict(item) for item in sbd_run["next_evidence_requests"]]
