@@ -7,9 +7,13 @@ on:
     paths:
       - "data/ingestion/github/**"
       - "data/source-candidates/github/**"
+      - "data/decision-proposals/**"
       - "schemas/evidence-bundle.schema.json"
       - "schemas/source-candidate.schema.json"
+      - "schemas/decision-proposal-v1.schema.json"
+      - "schemas/decision-proposal-history-v1.schema.json"
       - "scripts/process_ingestion.py"
+      - "scripts/nba.py"
       - "scripts/audit_evidence_bundle.py"
       - "scripts/evidence_contract.py"
   workflow_dispatch:
@@ -33,6 +37,11 @@ on:
         description: Open a normal pull request to persist the validated complete Evidence Ledger projection
         required: false
         default: false
+        type: boolean
+      persist_decision_proposals:
+        description: Open a normal pull request to persist validated Decision Proposal history for subsequent processing runs
+        required: false
+        default: true
         type: boolean
 
 permissions:
@@ -194,9 +203,9 @@ jobs:
           retention-days: 7
 
   persist-ledger:
-    name: Propose complete canonical Evidence Ledger
+    name: Propose durable Decision Proposal history and optional Evidence Ledger
     needs: process
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_ledger == true && inputs.process_repository_corpus == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.persist_ledger == true && inputs.process_repository_corpus == true) || inputs.persist_decision_proposals == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -215,79 +224,103 @@ jobs:
           name: openstrategist-processing-${{ github.sha }}
           path: ${{ runner.temp }}/openstrategist-processing
 
-      - name: Validate and stage the complete ledger projection
-        id: ledger
-        shell: bash
+      - name: Validate and stage durable decision history
+        env:
+          REPORT_PATH: ${{ runner.temp }}/openstrategist-processing/openstrategist-processing-report.json
+          PERSIST_PROPOSALS: ${{ inputs.persist_decision_proposals }}
+          PERSIST_LEDGER: ${{ inputs.persist_ledger }}
+          PROCESS_REPOSITORY_CORPUS: ${{ inputs.process_repository_corpus }}
         run: |
           set -euo pipefail
-          report="$RUNNER_TEMP/openstrategist-processing/openstrategist-processing-report.json"
-          test -s "$report"
-          mkdir -p data/evidence-ledger
-          jq -e '.evidence_ledger | type == "object"' "$report" >/dev/null
-          jq -S '.evidence_ledger' "$report" > data/evidence-ledger/ledger.json
           python - <<'PY'
           import hashlib
           import json
           import os
           from pathlib import Path
+          from jsonschema import Draft202012Validator, FormatChecker
 
-          path = Path("data/evidence-ledger/ledger.json")
-          ledger = json.loads(path.read_text(encoding="utf-8"))
-          body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
-          actual = hashlib.sha256(
-              json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-          ).hexdigest()
-          if ledger.get("ledger_digest") != actual:
-              raise SystemExit("ERROR: extracted Evidence Ledger digest does not verify")
-          summary = ledger.get("summary") or {}
-          if summary.get("bundle_count") != len(ledger.get("bundles") or []):
-              raise SystemExit("ERROR: Evidence Ledger bundle count does not reconcile")
-          if summary.get("record_count") != len(ledger.get("records") or []):
-              raise SystemExit("ERROR: Evidence Ledger record count does not reconcile")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"ledger_digest={actual}\n")
-              output.write(f"bundle_count={summary['bundle_count']}\n")
-              output.write(f"record_count={summary['record_count']}\n")
-          print(f"Verified complete Evidence Ledger: {summary['bundle_count']} bundles, {summary['record_count']} records, digest {actual}")
+          report = json.loads(Path(os.environ['REPORT_PATH']).read_text(encoding='utf-8'))
+          if os.environ['PERSIST_PROPOSALS'] == 'true':
+              history = report.get('proposal_history')
+              history_schema = json.loads(Path('schemas/decision-proposal-history-v1.schema.json').read_text(encoding='utf-8'))
+              proposal_schema = json.loads(Path('schemas/decision-proposal-v1.schema.json').read_text(encoding='utf-8'))
+              Draft202012Validator.check_schema(history_schema)
+              Draft202012Validator.check_schema(proposal_schema)
+              errors = list(Draft202012Validator(history_schema, format_checker=FormatChecker()).iter_errors(history))
+              if errors:
+                  raise SystemExit(f'ERROR: Decision Proposal history schema validation failed: {errors[0].message}')
+              body = {key: value for key, value in history.items() if key != 'history_digest'}
+              actual = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+              if history.get('history_digest') != actual:
+                  raise SystemExit('ERROR: Decision Proposal history digest mismatch')
+              validator = Draft202012Validator(proposal_schema, format_checker=FormatChecker())
+              identifiers = set()
+              for proposal in history['proposals']:
+                  if list(validator.iter_errors(proposal)):
+                      raise SystemExit('ERROR: invalid Decision Proposal in history')
+                  if proposal['proposal_id'] in identifiers:
+                      raise SystemExit('ERROR: duplicate proposal_id in history')
+                  identifiers.add(proposal['proposal_id'])
+              destination = Path('data/decision-proposals/history.json')
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              destination.write_text(json.dumps(history, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+              print(f'Verified durable Decision Proposal history: {len(identifiers)} proposals, digest {actual}')
+          if os.environ['PERSIST_LEDGER'] == 'true' and os.environ['PROCESS_REPOSITORY_CORPUS'] == 'true':
+              ledger = report.get('evidence_ledger')
+              if not isinstance(ledger, dict):
+                  raise SystemExit('ERROR: processing report has no Evidence Ledger')
+              ledger_body = {key: value for key, value in ledger.items() if key != 'ledger_digest'}
+              ledger_digest = hashlib.sha256(json.dumps(ledger_body, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+              summary = ledger.get('summary') or {}
+              if ledger.get('ledger_digest') != ledger_digest:
+                  raise SystemExit('ERROR: Evidence Ledger digest mismatch')
+              if summary.get('bundle_count') != len(ledger.get('bundles') or []) or summary.get('record_count') != len(ledger.get('records') or []):
+                  raise SystemExit('ERROR: Evidence Ledger summary does not reconcile')
+              destination = Path('data/evidence-ledger/ledger.json')
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              destination.write_text(json.dumps(ledger, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+              print(f'Verified canonical Evidence Ledger: {summary["bundle_count"]} bundles, {summary["record_count"]} records, digest {ledger_digest}')
           PY
 
-      - name: Create a normal PR branch with the canonical ledger
-        id: commit
+      - name: Create a normal PR branch with durable decision history
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          LEDGER_DIGEST: ${{ steps.ledger.outputs.ledger_digest }}
-          BUNDLE_COUNT: ${{ steps.ledger.outputs.bundle_count }}
-          RECORD_COUNT: ${{ steps.ledger.outputs.record_count }}
+          PERSIST_PROPOSALS: ${{ inputs.persist_decision_proposals }}
+          PERSIST_LEDGER: ${{ inputs.persist_ledger }}
+          PROCESS_REPOSITORY_CORPUS: ${{ inputs.process_repository_corpus }}
         shell: bash
         run: |
           set -euo pipefail
-          branch="fix/issue-70-evidence-ledger-projection-$GITHUB_RUN_ID"
+          branch="fix/issue-171-proposal-history-$GITHUB_RUN_ID"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add data/evidence-ledger/ledger.json
+          if [ "$PERSIST_PROPOSALS" = "true" ]; then
+            git add data/decision-proposals/history.json
+          fi
+          if [ "$PERSIST_LEDGER" = "true" ] && [ "$PROCESS_REPOSITORY_CORPUS" = "true" ]; then
+            git add data/evidence-ledger/ledger.json
+          fi
           if git diff --cached --quiet; then
-            echo "The canonical Evidence Ledger already matches the validated projection."
+            echo "No durable proposal-history or ledger changes are required."
             exit 0
           fi
-          git commit -m "fix(ledger): persist complete evidence ledger projection"
+          git commit -m "fix(nba): persist validated decision proposal history"
           git push --set-upstream origin "$branch"
           gh pr create \
             --repo "$GH_REPO" \
             --base main \
             --head "$branch" \
-            --title "fix(ledger): persist complete evidence ledger projection" \
+            --title "fix(nba): persist validated decision proposal history" \
             --body "## Summary
 
-          Persist the full validated Evidence Ledger projection produced by workflow run $GITHUB_RUN_ID.
+          Persist validated Decision Proposal history from workflow run $GITHUB_RUN_ID.
 
-          - Bundles: $BUNDLE_COUNT
-          - Evidence records: $RECORD_COUNT
-          - Ledger SHA-256: `$LEDGER_DIGEST`
-          - Source: the exact checked-out ref and complete accepted repository corpus.
+          - Every proposal is checked against the canonical Decision Proposal schema.
+          - The history envelope is schema-validated and its SHA-256 digest is independently recomputed.
+          - Proposal IDs are unique; no raw provider free text is added.
+          - The normal feature branch/PR path is used; main is never written directly.
 
-          The ledger was extracted from the successful processing artifact, its digest was independently recomputed, and its summary counts were reconciled before this PR was created. This job pushes only a feature branch; it never writes to main directly.
-
-          Refs #70, #71."
-          echo "Created Evidence Ledger PR from $branch"
+          Refs #171, #71."
+          echo "Created durable Decision Proposal history PR from $branch"
