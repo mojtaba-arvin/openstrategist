@@ -568,15 +568,7 @@
           "request_id",
           "reason",
           "minimal_observation",
-          "priority",
-          "decision_question",
-          "project_scope",
-          "source_requirements",
-          "time_window",
-          "expected_discriminating_result",
-          "decision_impact",
-          "reassessment_trigger",
-          "terminal_rule"
+          "priority"
         ],
         "properties": {
           "request_id": {
