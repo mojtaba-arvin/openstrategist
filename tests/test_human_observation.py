@@ -99,9 +99,8 @@ class HumanObservationContractTests(unittest.TestCase):
 
     def test_rejects_unregistered_and_conflicting_source_references(self):
         value = copy.deepcopy(VALID)
-        value["source_resource_ids"].append("github:repository:other")
-        value["supporting_references"][0]["resource_id"] = "github:repository:other"
-        value["contradicting_references"] = [copy.deepcopy(VALID["supporting_references"][0])]
+        value["supporting_references"][0]["resource_id"] = "github:repository:unregistered"
+        value["contradicting_references"] = [copy.deepcopy(value["supporting_references"][0])]
         value["contradicting_references"][0]["relationship"] = "contradicts"
         errors = validate_observation(value)
         self.assertTrue(any("must be declared in source_resource_ids" in error for error in errors))
