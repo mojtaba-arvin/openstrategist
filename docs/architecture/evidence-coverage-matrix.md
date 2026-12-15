@@ -23,6 +23,21 @@
 - Endpoint coverage is `complete_for_declared_scope`, `partial`, or `unavailable`. Pagination truncation, missing permissions, disabled Actions, ambiguous 404 responses, and rate limits must remain visible. A successful repository batch does not imply complete endpoint coverage.
 - Snapshot recency is not equivalent to currentness for every decision. PRA/SBD must evaluate the relevant objective window and freshness rule rather than treating a recent collection timestamp as proof that the underlying state is current.
 
+## Active objective linkage
+
+The active project objective is `objective-evidence-grounded-decision-support-pilot`. Its only registered measurement contract is `policy-gate-success-rate`, a narrow process-integrity indicator for same-repository pull requests targeting protected `main`. The current GitHub snapshots do **not** contain all fields needed to calculate that contract: the PR snapshot omits its base branch and the collector does not collect check-run/status-context membership. Workflow-run snapshots can identify workflow name, event, conclusion, and head SHA, but cannot independently prove that a run corresponds to the required PR cohort or required check context.
+
+| Observation | Active objective/contract relationship | Permitted interpretation |
+|---|---|---|
+| Repository snapshot | No direct indicator mapping. | Immutable project source identity and repository configuration context only. |
+| Issue snapshot | No direct indicator mapping. | Work-tracking lifecycle context only; issue volume/state is not objective progress. |
+| Pull-request snapshot | Partial cohort context for `policy-gate-success-rate`; base branch and required-check context are absent. | Cannot calculate the registered contract or claim policy-gate success from PR lifecycle metadata alone. |
+| Release snapshot | No direct indicator mapping. | Release-process context only; publication is not adoption or outcome. |
+| Commit snapshot | No direct indicator mapping. | Change existence/timing only; no intent or outcome inference. |
+| Workflow-run snapshot | Partial process context for the policy-gate contract; exact required check context and PR cohort linkage are not established by this record alone. | A workflow conclusion is not sufficient to calculate the contract or establish project value. |
+
+No current GitHub snapshot directly measures whether the pilot improved maintainer decisions, customer value, adoption, production reliability, revenue, or wellbeing. Those dimensions remain unknown until a separately declared and attributable source supplies the required observation. This objective mapping is intentionally conservative and must be revised only alongside the objective/measurement contract and tested source-field changes.
+
 ## Five-dimension boundary
 
 The current GitHub collector has **no direct measurement** of Value Progress. It has only indirect engineering/operational process observations and limited repository-continuity context. Product and Sustainability dimensions remain unknown unless supported by separately declared, attributable sources (for example, human-reported research or external-observed product/operational evidence). Do not fill these dimensions using issue counts, stars, commits, releases, or workflow conclusions.
