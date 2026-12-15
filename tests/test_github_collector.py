@@ -179,6 +179,9 @@ class NormalizationTests(unittest.TestCase):
             },
         }
         matrix = (Path(__file__).resolve().parents[1] / "docs/architecture/evidence-coverage-matrix.md").read_text(encoding="utf-8")
+        self.assertIn("objective-evidence-grounded-decision-support-pilot", matrix)
+        self.assertIn("policy-gate-success-rate", matrix)
+        self.assertIn("base branch and required-check context are absent", matrix)
         for kind, item in fixtures.items():
             with self.subTest(kind=kind):
                 _, _, _, payload = sanitize_object(kind, item)
