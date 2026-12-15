@@ -14,7 +14,7 @@ The canonical history artifact is `data/decision-proposals/history.json`, valida
 - The digest is calculated over canonical JSON for the history envelope without the digest field itself.
 - Existing proposals are preserved; newly generated proposal IDs are appended once.
 
-The processing workflow loads this history before running NBA. When persistence is enabled, it proposes the updated artifact through a normal branch and pull request. It does not write directly to `main`.
+The processing workflow loads this history before running NBA. When persistence is enabled, it pushes the updated artifact on a normal branch and attempts to open a pull request. If repository settings prevent the default GitHub Actions token from creating PRs, the workflow reports the pushed branch, commit, and compare URL in its run summary so an authorized GitHub connector or Gateway can open the PR. It never writes directly to `main`.
 
 ## Repeated-request identity
 
@@ -37,7 +37,7 @@ The `openstrategist-evidence-processing.yml` workflow supports a manual run over
 4. Appends newly generated proposals without replacing previous records.
 5. Creates a normal pull request for the updated history file.
 
-The first run seeds the history file; a subsequent run is required to verify that an unchanged evidence request becomes terminal rather than being repeated. The workflow's ordinary push-triggered processing path does not implicitly persist history.
+The first run seeds the history file; a subsequent run is required to verify that an unchanged evidence request becomes terminal rather than being repeated. The workflow's ordinary push-triggered processing path does not implicitly persist history. The persistence job treats a denied Actions-token PR creation as a recoverable handoff, not a failed history write.
 
 ## Evidence and authority boundaries
 

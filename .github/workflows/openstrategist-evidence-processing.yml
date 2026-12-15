@@ -282,7 +282,7 @@ jobs:
               print(f'Verified canonical Evidence Ledger: {summary["bundle_count"]} bundles, {summary["record_count"]} records, digest {ledger_digest}')
           PY
 
-      - name: Create a normal PR branch with durable decision history
+      - name: Push durable history branch and open a PR when permitted
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -308,12 +308,8 @@ jobs:
           fi
           git commit -m "fix(nba): persist validated decision proposal history"
           git push --set-upstream origin "$branch"
-          gh pr create \
-            --repo "$GH_REPO" \
-            --base main \
-            --head "$branch" \
-            --title "fix(nba): persist validated decision proposal history" \
-            --body "## Summary
+          pr_body=$(cat <<EOF
+          ## Summary
 
           Persist validated Decision Proposal history from workflow run $GITHUB_RUN_ID.
 
@@ -322,5 +318,28 @@ jobs:
           - Proposal IDs are unique; no raw provider free text is added.
           - The normal feature branch/PR path is used; main is never written directly.
 
-          Refs #171, #71."
-          echo "Created durable Decision Proposal history PR from $branch"
+          Refs #171, #71.
+          EOF
+          )
+          if pr_output=$(gh pr create \
+            --repo "$GH_REPO" \
+            --base main \
+            --head "$branch" \
+            --title "fix(nba): persist validated decision proposal history" \
+            --body "$pr_body" 2>&1); then
+            printf '%s\n' "$pr_output" >> "$GITHUB_STEP_SUMMARY"
+          elif grep -Eq 'not permitted to create or approve pull requests|createPullRequest' <<< "$pr_output"; then
+            echo "::warning::The repository does not permit the default GitHub Actions token to create pull requests."
+            {
+              echo "## Durable Decision Proposal history branch"
+              echo "The history file was committed and pushed successfully."
+              echo "Branch: $branch"
+              echo "Commit: $(git rev-parse HEAD)"
+              echo "Open PR: https://github.com/$GH_REPO/compare/main...$branch?expand=1"
+              echo "Create the PR with the authorized GitHub connector or Gateway. No direct main write was attempted."
+              printf '%s\n' "$pr_output"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' "$pr_output" >&2
+            exit 1
+          fi
