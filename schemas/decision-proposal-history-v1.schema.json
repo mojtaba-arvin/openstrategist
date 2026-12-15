@@ -16,7 +16,7 @@
     "proposals": {
       "type": "array",
       "items": {
-        "$ref": "decision-proposal-v1.schema.json"
+        "type": "object"
       }
     },
     "history_digest": {
