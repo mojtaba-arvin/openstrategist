@@ -164,6 +164,40 @@ class NBATests(unittest.TestCase):
         self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
         self.assertIsNone(proposal["execution_authorization"])
 
+    def test_end_to_end_contradicted_outcome_keeps_no_action_without_intervention(self):
+        registry = registry_with_objective()
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(signal_bundle(registry)), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        contradicted_outcome = {
+            "outcome_id": "outcome:sha256:" + "f" * 64,
+            "execution_id": "execution:sha256:" + "e" * 64,
+            "classification": "contradicted",
+            "evidence_ids": ["evidence-falsification"],
+            "limitations": ["The predeclared measure moved opposite to the expected direction."],
+        }
+
+        proposal = run_nba(
+            registry, ledger, pra, sbd, PROJECT_ID,
+            prior_outcomes=[contradicted_outcome],
+        )
+        Draft202012Validator(
+            json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(proposal)
+
+        self.assertEqual(len(sbd["candidates"]), 1)
+        self.assertEqual(proposal["comparison_result"], "recommended_falsification_test")
+        self.assertEqual(proposal["prior_outcomes"], [contradicted_outcome])
+        self.assertEqual(proposal["upstream"]["outcome_ids"], [contradicted_outcome["outcome_id"]])
+        self.assertIn("no-action", [item["option_id"] for item in proposal["options"]])
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertIsNone(proposal["decision_record"])
+        self.assertIsNone(proposal["execution_authorization"])
+
     def test_proposal_id_is_stable_for_identical_inputs(self):
         registry = copy.deepcopy(REGISTRY)
         pra, sbd = proposal_inputs(registry, LEDGER)
