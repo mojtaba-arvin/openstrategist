@@ -100,10 +100,10 @@ class HumanObservationContractTests(unittest.TestCase):
     def test_rejects_missing_alternative_or_falsification(self):
         value = copy.deepcopy(VALID)
         value["alternative_explanations"] = []
-        del value["falsification_test"]["disconfirming_result"]
+        del value["falsification_test"]["weakens_if"]
         errors = validate_observation(value)
         self.assertTrue(any("alternative_explanations" in error for error in errors))
-        self.assertTrue(any("disconfirming_result" in error for error in errors))
+        self.assertTrue(any("weakens_if" in error for error in errors))
 
     def test_rejects_raw_content_and_sensitive_data_attestations(self):
         value = copy.deepcopy(VALID)
