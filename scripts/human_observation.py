@@ -1,4 +1,4 @@
-"""Validate minimized, structured human observations before evidence-ledger admission."""
+""""Validate minimized, structured human observations before evidence-ledger admission."""
 from __future__ import annotations
 
 import argparse
@@ -24,7 +24,10 @@ def load_schema() -> dict[str, Any]:
 
 
 def _instant(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("timestamp must include a timezone")
+    return parsed
 
 
 def validate_observation(value: Any) -> list[str]:
@@ -38,12 +41,38 @@ def validate_observation(value: Any) -> list[str]:
         f"{'.'.join(map(str, error.absolute_path)) or '$'}: {error.message}"
         for error in errors
     ]
-    if errors or not isinstance(value, dict):
+    if not isinstance(value, dict):
         return messages
 
+    timestamp_values = []
+    if isinstance(value.get("captured_at"), str):
+        timestamp_values.append(("captured_at", value["captured_at"]))
+    window = value.get("observation_window")
+    if isinstance(window, dict):
+        for field in ("start", "end"):
+            if isinstance(window.get(field), str):
+                timestamp_values.append((f"observation_window.{field}", window[field]))
+    for collection in ("supporting_references", "contradicting_references"):
+        references = value.get(collection)
+        if isinstance(references, list):
+            for index, reference in enumerate(references):
+                if isinstance(reference, dict) and isinstance(reference.get("observed_at"), str):
+                    timestamp_values.append((f"{collection}[{index}].observed_at", reference["observed_at"]))
+
+    parsed_times = {}
+    for path, timestamp in timestamp_values:
+        try:
+            parsed_times[path] = _instant(timestamp)
+        except (TypeError, ValueError):
+            messages.append(f"{path}: must be a valid timezone-aware date-time")
+
+    if errors or any(path not in parsed_times for path, _ in timestamp_values):
+        return sorted(messages)
+
     window = value["observation_window"]
-    start, end = _instant(window["start"]), _instant(window["end"])
-    captured = _instant(value["captured_at"])
+    start = parsed_times["observation_window.start"]
+    end = parsed_times["observation_window.end"]
+    captured = parsed_times["captured_at"]
     if start > end:
         messages.append("observation_window: start must not be later than end")
     if captured < end:
