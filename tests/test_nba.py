@@ -9,7 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
-from scripts.nba import NBAError, PROPOSAL_SCHEMA, _validate, run_nba
+from scripts.nba import NBAError, PROPOSAL_SCHEMA, _load_prior_proposals, _validate, run_nba
 from scripts.pra import run_pra
 from scripts.sbd import run_sbd
 
@@ -108,7 +108,9 @@ class NBATests(unittest.TestCase):
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
         self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
-        self.assertEqual(proposal["evidence_requests"], sbd["next_evidence_requests"])
+        self.assertEqual([item["request_id"] for item in proposal["evidence_requests"]], [item["request_id"] for item in sbd["next_evidence_requests"]])
+        self.assertEqual(proposal["evidence_requests"][0]["disposition"], "new")
+        self.assertEqual(proposal["evidence_requests"][0]["attempt_count"], 1)
         request = proposal["evidence_requests"][0]
         self.assertIn("decision_question", request)
         self.assertTrue(request["source_requirements"][0]["required_fields"])
@@ -225,6 +227,45 @@ class NBATests(unittest.TestCase):
         self.assertIsNone(proposal["decision_record"])
         self.assertIsNone(proposal["execution_authorization"])
 
+
+    def test_prior_proposal_history_loader_accepts_json_array(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "prior-proposals.json"
+            path.write_text(json.dumps([{"project_id": PROJECT_ID, "evidence_requests": []}]), encoding="utf-8")
+            self.assertEqual(_load_prior_proposals(path)[0]["project_id"], PROJECT_ID)
+
+    def test_repeated_evidence_request_terminates_without_new_qualifying_signal(self):
+        registry = registry_with_objective()
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        first = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        second = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID, prior_proposals=[first])
+
+        self.assertEqual(first["evidence_requests"][0]["disposition"], "new")
+        self.assertEqual(second["evidence_requests"][0]["disposition"], "terminal_no_new_qualifying_evidence")
+        self.assertEqual(second["evidence_requests"][0]["attempt_count"], 2)
+        self.assertEqual(second["comparison_result"], "terminal_repeated_evidence_request")
+        self.assertIsNone(second["recommended_option_id"])
+        self.assertFalse(any(item["option_id"] == "gather-objective-linked-evidence" for item in second["options"]))
+        self.assertTrue(any(item["option_id"] == "no-action" for item in second["options"]))
+        self.assertEqual(second["upstream"]["ledger_digest"], first["upstream"]["ledger_digest"])
+
+    def test_rejected_signal_does_not_reset_repeated_evidence_request(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        del bundle["evidence"][0]["payload"]["falsification_test"]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        first = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+        second = run_nba(registry, ledger, pra, sbd, PROJECT_ID, prior_proposals=[first])
+
+        self.assertEqual(sbd["candidates"], [])
+        self.assertEqual(first["upstream"]["bottleneck_signal_evidence_ids"], [])
+        self.assertEqual(second["evidence_requests"][0]["disposition"], "terminal_no_new_qualifying_evidence")
+        self.assertEqual(second["comparison_result"], "terminal_repeated_evidence_request")
 
     def test_independent_source_support_does_not_promote_a_proposed_hypothesis(self):
         registry = registry_with_objective()
