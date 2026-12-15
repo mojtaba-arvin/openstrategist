@@ -108,6 +108,12 @@ class NBATests(unittest.TestCase):
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
         self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
+        self.assertEqual(proposal["evidence_requests"], sbd["next_evidence_requests"])
+        request = proposal["evidence_requests"][0]
+        self.assertIn("decision_question", request)
+        self.assertTrue(request["source_requirements"][0]["required_fields"])
+        gather = next(item for item in proposal["options"] if item["option_id"] == "gather-objective-linked-evidence")
+        self.assertIn(request["request_id"], gather["expected_outcome"])
         self.assertTrue(any(item["option_type"] == "no_action" for item in proposal["options"]))
         self.assertIsNone(proposal["decision_owner"])
         self.assertIsNone(proposal["evaluation_plan"]["evidence_owner"])

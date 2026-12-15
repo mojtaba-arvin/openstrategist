@@ -237,6 +237,65 @@ def _compare(candidates: list[dict[str, Any]]) -> dict[str, Any]:
     return {"result": "insufficient_evidence_to_rank", "dominance_edges": [], "rationale": "Available qualitative dimensions do not establish a dominance relation; no weighted or aggregate score is calculated."}
 
 
+def _evidence_request(
+    *,
+    request_type: str,
+    project_id: str,
+    objective_id: str | None,
+    reason: str,
+    minimal_observation: str,
+    priority: str,
+    decision_question: str,
+    required_fields: list[str],
+    source_resource_ids: list[str],
+    assessment_window: dict[str, Any],
+    expected_discriminating_result: str,
+    decision_impact: str,
+    reassessment_trigger: str,
+    terminal_rule: str,
+) -> dict[str, Any]:
+    identity = {
+        "request_type": request_type,
+        "project_id": project_id,
+        "objective_id": objective_id,
+        "source_resource_ids": sorted(set(source_resource_ids)),
+        "required_fields": sorted(set(required_fields)),
+    }
+    request_id = "evidence-request:sha256:" + digest(identity)
+    return {
+        "request_id": request_id,
+        "reason": reason,
+        "minimal_observation": minimal_observation,
+        "priority": priority,
+        "decision_question": decision_question,
+        "project_scope": {
+            "project_id": project_id,
+            "objective_id": objective_id,
+            "source_resource_ids": sorted(set(source_resource_ids)),
+        },
+        "source_requirements": [{
+            "provider": "human",
+            "resource_type": "structured_project_observation",
+            "actor": "Declared decision/evidence owner; otherwise the accountable project maintainer.",
+            "required_fields": sorted(set(required_fields)),
+            "access_mode": "explicit_human_report",
+            "privacy_boundary": (
+                "Submit only the structured observation and its source references. "
+                "Do not ingest raw GitHub Issue/PR bodies or comments; any provider-side semantic capture "
+                "requires a separately reviewed privacy and retention contract."
+            ),
+        }],
+        "time_window": {
+            "start": assessment_window.get("start"),
+            "end": assessment_window.get("end"),
+        },
+        "expected_discriminating_result": expected_discriminating_result,
+        "decision_impact": decision_impact,
+        "reassessment_trigger": reassessment_trigger,
+        "terminal_rule": terminal_rule,
+    }
+
+
 def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], project_id: str) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
@@ -274,27 +333,87 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             rejected.append({"evidence_id": record["evidence_id"], "reason": str(exc)})
 
     next_requests = []
+    project_source_ids = sorted({
+        record["source"]["resource_id"]
+        for record in validated_ledger["records"]
+        if record["attribution"]["state"] == "project_specific"
+        and record["attribution"]["project_ids"] == [project_id]
+    })
+    request_window = pra_run["inputs"]["assessment_window"]
+    signal_fields = [
+        "objective_id", "dimension", "symptom", "proposed_constraint", "causal_mechanism",
+        "alternative_explanations", "falsification_test", "supporting_evidence_ids",
+        "contradicting_evidence_ids",
+    ]
     if not objective_ids:
-        next_requests.append({
-            "request_id": "declare-project-objective",
-            "reason": "The project has no declared objective or measurable target; no bottleneck can be decision-relevant without one.",
-            "minimal_observation": "A human-declared objective with target, measurement method, population/cohort, and evaluation horizon.",
-            "priority": "high",
-        })
-    if not candidates and objective_ids:
-        next_requests.append({
-            "request_id": "capture-objective-linked-bottleneck-signal",
-            "reason": "No eligible objective-linked signal passed attribution and falsifiability checks.",
-            "minimal_observation": "A project-specific symptom observation linked to a declared objective, with at least one alternative explanation and a falsification test.",
-            "priority": "medium",
-        })
+        next_requests.append(_evidence_request(
+            request_type="declare-project-objective",
+            project_id=project_id,
+            objective_id=None,
+            reason="The project has no declared objective or measurable target; no bottleneck can be decision-relevant without one.",
+            minimal_observation="A human-declared objective with target, measurement method, population/cohort, and evaluation horizon.",
+            priority="high",
+            decision_question="Which declared project objective and measurable target should this assessment evaluate?",
+            required_fields=["objective_id", "statement", "target", "measurement_method", "population_or_cohort", "evaluation_horizon", "decision_owner"],
+            source_resource_ids=project_source_ids,
+            assessment_window=request_window,
+            expected_discriminating_result="A single owner-approved objective and measurement context are available; otherwise the assessment remains objective-ambiguous.",
+            decision_impact="Without this declaration, PRA gaps cannot be tied to a decision and SBD must not rank bottlenecks or propose interventions.",
+            reassessment_trigger="Re-run PRA, SBD, and NBA after the approved objective record is added to the registry.",
+            terminal_rule="Do not repeat this request unchanged. If no authorized owner declaration is available, retain objective_clarification_required and stop intervention selection.",
+        ))
+    if not candidates and len(objective_ids) > 1:
+        next_requests.append(_evidence_request(
+            request_type="select-project-objective",
+            project_id=project_id,
+            objective_id=None,
+            reason="The project has multiple active objectives and no objective is selected for this assessment; symptom collection before selection could mix unrelated decision contexts.",
+            minimal_observation="An accountable-owner selection of the single objective to assess, including its target, measurement method, cohort, and evaluation horizon.",
+            priority="high",
+            decision_question="Which one declared objective is the subject of this PRA/SBD/NBA decision?",
+            required_fields=["objective_id", "decision_owner", "decision_context"],
+            source_resource_ids=project_source_ids,
+            assessment_window=request_window,
+            expected_discriminating_result="Exactly one declared objective is selected for this assessment; otherwise the decision remains objective-ambiguous.",
+            decision_impact="Selecting one objective prevents unrelated symptoms and evidence from being combined into a misleading bottleneck hypothesis.",
+            reassessment_trigger="Re-run PRA, SBD, and NBA with the selected objective after the owner decision is recorded.",
+            terminal_rule="Do not collect a new symptom or select an intervention while multiple objectives remain unselected; retain objective_clarification_required.",
+        ))
+    if not candidates and len(objective_ids) == 1:
+        selected_objective_id = next(iter(objective_ids))
+        next_requests.append(_evidence_request(
+            request_type="capture-objective-linked-bottleneck-signal",
+            project_id=project_id,
+            objective_id=selected_objective_id,
+            reason="No eligible objective-linked signal passed attribution and falsifiability checks. Existing GitHub snapshots are metadata and cannot be promoted into a causal bottleneck signal.",
+            minimal_observation="A current project-specific symptom, its link to the declared objective, at least one competing explanation, source references, and a falsification test.",
+            priority="medium",
+            decision_question="What directly observed, current symptom is preventing progress toward the selected objective, and what alternative explanation would distinguish its cause?",
+            required_fields=signal_fields,
+            source_resource_ids=project_source_ids,
+            assessment_window=request_window,
+            expected_discriminating_result="The observation identifies a measurable symptom and at least one alternative with a source-backed result that would strengthen or weaken each explanation.",
+            decision_impact="A qualifying observation may permit SBD to evaluate a falsifiable hypothesis; without it, NBA must retain evidence gathering/defer/no-action and must not propose an intervention.",
+            reassessment_trigger="Re-run PRA, SBD, and NBA only after the structured observation and referenced source evidence are appended to the canonical Evidence Ledger.",
+            terminal_rule="The request identity is stable for the same project/objective/source/field set. If an identical attempt yields no new qualifying evidence, terminate as insufficient evidence rather than issuing another equivalent collection request.",
+        ))
     if rejected:
-        next_requests.append({
-            "request_id": "repair-rejected-bottleneck-signals",
-            "reason": "Some candidate signals were rejected because they lacked required structure or project-specific evidence attribution.",
-            "minimal_observation": "Corrected signal records with immutable evidence IDs, objective references, and supporting/contradicting source evidence.",
-            "priority": "medium",
-        })
+        next_requests.append(_evidence_request(
+            request_type="repair-rejected-bottleneck-signals",
+            project_id=project_id,
+            objective_id=next(iter(objective_ids)) if len(objective_ids) == 1 else None,
+            reason="One or more candidate signals were rejected because required structure, freshness, or project-specific evidence attribution was missing.",
+            minimal_observation="Corrected signal records whose evidence IDs resolve to current, explicitly project-specific source observations and whose required hypothesis fields validate.",
+            priority="medium",
+            decision_question="Can each rejected signal be repaired with current source evidence and explicit project/objective attribution without changing its underlying meaning?",
+            required_fields=["evidence_id", "objective_id", "supporting_evidence_ids", "contradicting_evidence_ids", *signal_fields],
+            source_resource_ids=project_source_ids,
+            assessment_window=request_window,
+            expected_discriminating_result="Every repaired signal either passes the complete attribution/freshness/falsifiability screen or remains explicitly rejected with a field-level reason.",
+            decision_impact="Only repaired, eligible records may enter the candidate set; rejected records cannot support a hypothesis or intervention.",
+            reassessment_trigger="Re-run SBD after corrected immutable evidence records are appended; do not mutate prior evidence identities.",
+            terminal_rule="Do not retry a rejected record without new source evidence or a corrected immutable record. Preserve the rejection reason and stop unchanged retries.",
+        ))
 
     inputs = {
         "project_id": project_id, "pra_run_id": pra_run["run_id"],

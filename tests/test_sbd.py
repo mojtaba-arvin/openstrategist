@@ -106,7 +106,13 @@ class SBDTests(unittest.TestCase):
         Draft202012Validator(json.loads(SBD_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
         self.assertEqual(report["candidates"], [])
         self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
-        self.assertTrue(any(item["request_id"] == "declare-project-objective" for item in report["next_evidence_requests"]))
+        request = report["next_evidence_requests"][0]
+        self.assertTrue(request["request_id"].startswith("evidence-request:sha256:"))
+        self.assertEqual(request["project_scope"]["project_id"], PROJECT_ID)
+        self.assertIn("objective_id", request["source_requirements"][0]["required_fields"])
+        self.assertIn("decision_question", request)
+        self.assertIn("terminal_rule", request)
+        self.assertIn("start", request["time_window"])
 
     def test_human_reported_project_specific_signal_creates_falsifiable_hypothesis(self):
         registry = registry_with_objective()
@@ -288,6 +294,10 @@ class SBDTests(unittest.TestCase):
         ledger, pra, report = run_with_bundle(registry, bundle)
         self.assertEqual(report["candidates"], [])
         self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+        request = report["next_evidence_requests"][0]
+        self.assertIn("cannot be promoted into a causal bottleneck signal", request["reason"])
+        self.assertIn("structured observation", request["reassessment_trigger"])
+        self.assertIn("identical attempt", request["terminal_rule"])
 
 
 if __name__ == "__main__":

@@ -176,7 +176,17 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         )
     elif not hypotheses:
         requests = sbd_run["next_evidence_requests"]
-        request_text = " ".join(item["minimal_observation"] for item in requests) or "Collect project-specific evidence linked to the declared objective."
+        request_text = "\n".join(
+            f"{item['request_id']}: {item['decision_question']} "
+            + "Required source/fields: " + "; ".join(
+                f"{source['provider']}:{source['resource_type']} [{', '.join(source['required_fields'])}]"
+                for source in item["source_requirements"]
+            )
+            + f". Expected discriminating result: {item['expected_discriminating_result']} "
+            + f"Reassess when: {item['reassessment_trigger']} "
+            + f"Terminal rule: {item['terminal_rule']}"
+            for item in requests
+        ) or "No specific evidence request is available; preserve the evidence gap."
         option = _option(
             "gather-objective-linked-evidence", "gather_evidence", "Gather objective-linked evidence",
             "SBD produced no defensible bottleneck hypothesis; evidence gathering is safer than inventing an intervention.",
@@ -279,6 +289,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
         "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids},
+        "evidence_requests": sbd_run["next_evidence_requests"],
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
         "expected_mechanism": expected_mechanism, "target_outcome": target_outcome,
