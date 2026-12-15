@@ -30,10 +30,12 @@
 - [ADR-0008: Zero-touch GitHub App evidence intake](architecture/decisions/ADR-0008-zero-touch-github-app-intake.md)
 - [ADR-0009: OpenStrategist owns downstream evidence processing](architecture/decisions/ADR-0009-openstrategist-processing-ownership.md)
 - [ADR-0010: Bounded unattended self-owned pilot autonomy](architecture/decisions/ADR-0010-unattended-self-owned-pilot-autonomy.md)
+- [ADR-0011: Pilot evidence-to-outcome repair](architecture/decisions/ADR-0011-pilot-evidence-decision-outcome-loop.md)
 
 ## Collectors
 - [OpenStrategist Collector App registration](integrations/openstrategist-collector-app.md) (manifest: [openstrategist-collector-app-manifest.json](integrations/openstrategist-collector-app-manifest.json))
 - [GitHub evidence collector](collectors/github-evidence-collector.md)
+- [GitHub evidence coverage matrix](architecture/evidence-coverage-matrix.md)
 
 ## Protocols
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
