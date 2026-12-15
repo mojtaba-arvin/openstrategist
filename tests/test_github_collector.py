@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.evidence_contract import validate_bundle
+from scripts.audit_evidence_bundle import audit_payload
 from scripts.evidence_ledger import build_ledger
 from scripts.github_collector import (
     collect_project,
@@ -133,6 +134,60 @@ class NormalizationTests(unittest.TestCase):
         self.assertNotIn("body", payload)
         self.assertNotIn("user", payload)
         self.assertEqual(payload["labels"], ["bug"])
+
+
+    def test_coverage_matrix_matches_every_normalized_field_and_privacy_allowlist(self):
+        fixtures = {
+            "repository": {
+                "id": 1, "name": "repo", "full_name": "owner/repo", "visibility": "public",
+                "default_branch": "main", "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-02T00:00:00Z", "pushed_at": "2026-12-03T00:00:00Z",
+                "archived": False, "fork": False, "stargazers_count": 1, "forks_count": 2,
+                "open_issues_count": 3, "language": "Python", "description": "excluded",
+                "owner": {"login": "excluded"}, "topics": ["excluded"],
+            },
+            "issue": {
+                "id": 2, "number": 7, "state": "open", "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-02T00:00:00Z", "closed_at": None,
+                "labels": [{"name": "bug"}], "title": "excluded", "body": "excluded",
+                "user": {"login": "excluded"}, "assignees": [{"login": "excluded"}],
+            },
+            "pull_request": {
+                "id": 3, "number": 8, "state": "closed", "draft": False,
+                "merged_at": "2026-12-03T00:00:00Z", "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-03T00:00:00Z", "closed_at": "2026-12-03T00:00:00Z",
+                "title": "excluded", "body": "excluded", "user": {"login": "excluded"},
+                "head": {"ref": "excluded"}, "base": {"ref": "excluded"},
+            },
+            "release": {
+                "id": 4, "tag_name": "v1.0.0", "draft": False, "prerelease": False,
+                "created_at": "2026-12-01T00:00:00Z", "published_at": "2026-12-02T00:00:00Z",
+                "name": "excluded", "body": "excluded", "assets": [{"name": "excluded"}],
+            },
+            "commit": {
+                "sha": "a" * 40, "commit": {
+                    "author": {"date": "2026-12-02T00:00:00Z", "name": "excluded", "email": "excluded"},
+                    "message": "excluded",
+                },
+            },
+            "workflow_run": {
+                "id": 5, "name": "policy-gate", "event": "pull_request", "status": "completed",
+                "conclusion": "success", "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-02T00:00:00Z", "run_started_at": "2026-12-01T00:01:00Z",
+                "head_sha": "b" * 40, "display_title": "excluded", "logs_url": "excluded",
+                "actor": {"login": "excluded"},
+            },
+        }
+        matrix = (Path(__file__).resolve().parents[1] / "docs/architecture/evidence-coverage-matrix.md").read_text(encoding="utf-8")
+        for kind, item in fixtures.items():
+            with self.subTest(kind=kind):
+                _, _, _, payload = sanitize_object(kind, item)
+                self.assertTrue(payload)
+                self.assertEqual(audit_payload(payload), [])
+                for field in payload:
+                    self.assertIn(f"`{field}`", matrix)
+                for forbidden in ("body", "title", "user", "message", "email", "logs_url", "actor"):
+                    self.assertNotIn(forbidden, payload)
 
     def test_sparse_api_fields_remain_unknown_without_fabrication(self):
         kind, object_id, occurred_at, payload = sanitize_object("issue", {"id": 102})
