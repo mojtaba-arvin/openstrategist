@@ -99,6 +99,8 @@ For each selected repository, the collector attempts:
 
 It does not collect issue/PR bodies or comments, commit messages or patches, source code, workflow logs, artifacts, check annotations, user profiles, or secrets. Payloads are intentionally minimized; the collector records operational metadata and timestamps rather than free-text content.
 
+See the [GitHub evidence coverage matrix](../architecture/evidence-coverage-matrix.md) for the exact normalized fields, potential PRA relevance, attribution/freshness limits, and decision-use boundaries.
+
 ## Coverage, pagination, and errors
 
 Coverage is recorded per repository and endpoint:
