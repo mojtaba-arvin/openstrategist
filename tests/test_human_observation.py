@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import copy
+import json
 import unittest
-from datetime import datetime, timezone
 
 from jsonschema import Draft202012Validator
 
@@ -27,11 +27,11 @@ VALID = {
         "observed_effect": "The owner reports a measurable delay in the declared objective window."
     },
     "supporting_references": [{
-        "provider": "internal_process",
-        "resource_type": "workflow",
-        "resource_id": "workflow-handoff",
-        "object_type": "observation",
-        "object_id": "handoff-001",
+        "provider": "github",
+        "resource_type": "repository",
+        "resource_id": "github:repository:1484734686",
+        "object_type": "pull_request",
+        "object_id": "196",
         "observed_at": "2026-12-15T16:00:00Z",
         "relationship": "supports"
     }],
@@ -53,7 +53,6 @@ VALID = {
 
 class HumanObservationContractTests(unittest.TestCase):
     def test_schema_is_valid_and_minimal_observation_conforms(self):
-        import json
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         self.assertEqual(validate_observation(VALID), [])
@@ -89,6 +88,23 @@ class HumanObservationContractTests(unittest.TestCase):
         errors = validate_observation(value)
         self.assertTrue(any("captured_at" in error for error in errors))
         self.assertTrue(any("statement" in error for error in errors))
+
+    def test_rejects_inverted_window_and_capture_before_window_end(self):
+        value = copy.deepcopy(VALID)
+        value["observation_window"]["start"] = "2026-12-16T00:00:00Z"
+        value["captured_at"] = "2026-12-14T00:00:00Z"
+        errors = validate_observation(value)
+        self.assertTrue(any("start must not be later than end" in error for error in errors))
+        self.assertTrue(any("capture must not precede" in error for error in errors))
+
+    def test_rejects_unregistered_and_conflicting_source_references(self):
+        value = copy.deepcopy(VALID)
+        value["supporting_references"][0]["resource_id"] = "github:repository:other"
+        value["contradicting_references"] = [copy.deepcopy(VALID["supporting_references"][0])]
+        value["contradicting_references"][0]["relationship"] = "contradicts"
+        errors = validate_observation(value)
+        self.assertTrue(any("must be declared in source_resource_ids" in error for error in errors))
+        self.assertTrue(any("cannot be both supporting and contradicting" in error for error in errors))
 
 
 if __name__ == "__main__":
