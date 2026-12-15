@@ -11,7 +11,7 @@
 
 ## GitHub automation credentials
 
-Before GitHub operations that need API/CLI access beyond the active integration, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md).
+Before GitHub operations that need API/CLI access beyond the active integration, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md). For target-specific operational evidence and the GH-001 reserved-input supplement, also read [`.github/agent-capability-status.md`](.github/agent-capability-status.md); it supplements but never overrides the canonical Gateway contract.
 
 - Prefer the active GitHub integration or a workflow-provided `GITHUB_TOKEN` for operations it is authorized to perform.
 - For authorized cross-repository automation and privileged GitHub operations, use the configured Gateway Issue Inbox and its registered operations. Do not rely on implementation paths in private repositories or embed private provider source in this public repository.
