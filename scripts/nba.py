@@ -88,7 +88,7 @@ def _unambiguous_contract_owner(contracts: list[dict[str, Any]], field: str) -> 
     return next(iter(unique)) if len(unique) == 1 else None
 
 
-def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     _validate(sbd_run, SBD_SCHEMA, "SBD run")
@@ -111,6 +111,36 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         for hypothesis in hypotheses
         for reference in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
     })
+    project_signal_evidence_ids = sorted({
+        record["evidence_id"]
+        for record in validated_ledger["records"]
+        if record["attribution"]["state"] == "project_specific"
+        and record["attribution"]["project_ids"] == [project_id]
+        and record["observation_type"] == "bottleneck.signal"
+        and record["evidence_class"] in {"source_observed", "external_observed", "human_reported"}
+    })
+    prior_proposals = prior_proposals or []
+    current_requests = [dict(item) for item in sbd_run["next_evidence_requests"]]
+    for request in current_requests:
+        matches = [
+            proposal for proposal in prior_proposals
+            if isinstance(proposal, dict)
+            and proposal.get("project_id") == project_id
+            and any(
+                isinstance(previous, dict) and previous.get("request_id") == request["request_id"]
+                for previous in proposal.get("evidence_requests", [])
+            )
+        ]
+        request["attempt_count"] = len(matches) + 1
+        previous_signal_ids = set(matches[-1].get("upstream", {}).get("bottleneck_signal_evidence_ids", [])) if matches else set()
+        new_signal_ids = sorted(set(project_signal_evidence_ids) - previous_signal_ids)
+        if not matches:
+            request["disposition"] = "new"
+        elif new_signal_ids:
+            request["disposition"] = "new_qualifying_evidence"
+        else:
+            request["disposition"] = "terminal_no_new_qualifying_evidence"
+        request["new_qualifying_evidence_ids"] = new_signal_ids
     hypothesis_objectives = {item["objective_id"] for item in hypotheses}
     if len(objectives) == 1:
         objective = objectives[0]
@@ -175,7 +205,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             if not objectives else "Multiple project objectives exist but none is selected for this decision; no intervention recommendation is justified."
         )
     elif not hypotheses:
-        requests = sbd_run["next_evidence_requests"]
+        requests = current_requests
         request_text = "\n".join(
             f"{item['request_id']}: {item['decision_question']} "
             + "Required source/fields: " + "; ".join(
@@ -187,24 +217,34 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             + f"Terminal rule: {item['terminal_rule']}"
             for item in requests
         ) or "No specific evidence request is available; preserve the evidence gap."
-        option = _option(
-            "gather-objective-linked-evidence", "gather_evidence", "Gather objective-linked evidence",
-            "SBD produced no defensible bottleneck hypothesis; evidence gathering is safer than inventing an intervention.",
-            expected_mechanism="A bounded observation linked to the declared objective can distinguish whether a material gap or constraint exists.",
-            evidence_basis=evidence_ids,
-            expected_outcome=request_text,
-            leading_indicators=["Evidence bundle records the source, scope, coverage, provenance, and objective attribution."],
-            lagging_indicators=["No outcome indicator is available until the objective owner declares one."],
-            time_to_signal="After a source and cohort are explicitly selected for collection.",
-            uncertainty="High; the absence of a bottleneck hypothesis is not evidence that no constraint exists.",
-        )
-        options.append(option)
-        recommended_option_id = option["option_id"]
-        leading = option["leading_indicators"]
-        lagging = option["lagging_indicators"]
-        expected_mechanism = option["expected_mechanism"]
-        comparison_result = "recommended_evidence_gathering"
-        problem_statement = "The objective exists, but SBD found no eligible objective-linked bottleneck signal; the next step is evidence gathering, not intervention."
+        terminal_requests = [item for item in requests if item["disposition"] == "terminal_no_new_qualifying_evidence"]
+        actionable_requests = [item for item in requests if item["disposition"] != "terminal_no_new_qualifying_evidence"]
+        if terminal_requests and not actionable_requests:
+            comparison_result = "terminal_repeated_evidence_request"
+            problem_statement = "The same evidence request has already been attempted and no new qualifying project-specific bottleneck signal has arrived. Stop automatic re-collection; preserve insufficient evidence and defer/no-action."
+            recommended_option_id = None
+            expected_mechanism = "No new collection is initiated. A human may supply a genuinely new structured observation or change the declared objective/source scope."
+            leading = ["A new immutable, project-attributed bottleneck.signal record is added before reassessment."]
+            lagging = ["No outcome is claimed; the current result remains insufficient evidence."]
+        else:
+            option = _option(
+                "gather-objective-linked-evidence", "gather_evidence", "Gather objective-linked evidence",
+                "SBD produced no defensible bottleneck hypothesis; evidence gathering is safer than inventing an intervention.",
+                expected_mechanism="A bounded observation linked to the declared objective can distinguish whether a material gap or constraint exists.",
+                evidence_basis=evidence_ids,
+                expected_outcome=request_text,
+                leading_indicators=["Evidence bundle records the source, scope, coverage, provenance, and objective attribution."],
+                lagging_indicators=["No outcome indicator is available until the objective owner declares one."],
+                time_to_signal="After a source and cohort are explicitly selected for collection.",
+                uncertainty="High; the absence of a bottleneck hypothesis is not evidence that no constraint exists.",
+            )
+            options.append(option)
+            recommended_option_id = option["option_id"]
+            leading = option["leading_indicators"]
+            lagging = option["lagging_indicators"]
+            expected_mechanism = option["expected_mechanism"]
+            comparison_result = "recommended_evidence_gathering"
+            problem_statement = "The objective exists, but SBD found no eligible objective-linked bottleneck signal; the next step is evidence gathering, not intervention."
     else:
         for hypothesis in hypotheses:
             test = hypothesis["falsification_test"]
@@ -288,8 +328,8 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "assessment_window": assessment_window, "constraints": project_constraints,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
-        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids},
-        "evidence_requests": sbd_run["next_evidence_requests"],
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids},
+        "evidence_requests": current_requests,
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
         "expected_mechanism": expected_mechanism, "target_outcome": target_outcome,
@@ -330,6 +370,7 @@ def main() -> int:
     parser.add_argument("--sbd-run", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--prior-outcomes", type=Path, help="Optional outcome-evaluation report used as historical feedback.")
+    parser.add_argument("--prior-proposals", type=Path, help="Optional JSON array of prior Decision Proposals used to terminate repeated evidence requests.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -346,7 +387,12 @@ def main() -> int:
                     "classification": item["classification"], "evidence_ids": evidence_ids,
                     "limitations": item["limitations"],
                 })
-        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes)
+        prior_proposals = []
+        if args.prior_proposals:
+            prior_proposals = _load(args.prior_proposals)
+            if not isinstance(prior_proposals, list) or any(not isinstance(item, dict) for item in prior_proposals):
+                raise NBAError("prior proposals file must contain an array of Decision Proposal objects")
+        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes, prior_proposals=prior_proposals)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, NBAError, ValueError) as exc:
