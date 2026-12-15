@@ -75,6 +75,10 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertIn("inspect", status)
         self.assertIn("test", status)
         self.assertIn("build", status)
+        self.assertIn("gateway_source_issue_number", status)
+        self.assertIn("gateway_requester_id", status)
+        self.assertIn("gateway_requester_login", status)
+        self.assertIn("must not include any Gateway-injected reserved input name", status)
 
 
 if __name__ == "__main__":
