@@ -17,7 +17,7 @@ The current pilot replay reports `no_defensible_hypothesis` and NBA recommends `
 
 The active registry contains a `policy-gate-success-rate` measurement contract whose evaluation window ended on 2026-12-14T12:17:00Z. This contract measures a narrow repository-governance leading indicator; it is not, by itself, a current project symptom or proof of a strategic bottleneck. Do not silently extend its window, invent a new baseline, or treat its single-sample value as a general project outcome.
 
-The corpus also contains unattributed or non-objective-linked records. Record count and successful ingestion are not measures of semantic coverage or decision usefulness.
+The collector already reads repository metadata, issue metadata (excluding pull requests), pull-request metadata, releases, commits, and workflow-run metadata. It deliberately excludes issue/PR bodies and comments, commit messages and patches, source code, workflow logs, artifacts, check annotations, user profiles, and secrets. This privacy-minimized scope is a real limitation for semantic diagnosis: metadata can expose workflow/process signals but often cannot explain the underlying symptom or competing causes. The corpus also contains unattributed or non-objective-linked records. Record count and successful ingestion are not measures of semantic coverage or decision usefulness.
 
 ## Decision
 
