@@ -297,7 +297,7 @@ class SBDTests(unittest.TestCase):
         request = report["next_evidence_requests"][0]
         self.assertIn("cannot be promoted into a causal bottleneck signal", request["reason"])
         self.assertIn("structured observation", request["reassessment_trigger"])
-        self.assertIn("unchanged", request["terminal_rule"])
+        self.assertIn("identical attempt", request["terminal_rule"])
 
 
 if __name__ == "__main__":
