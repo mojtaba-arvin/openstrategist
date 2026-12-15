@@ -243,6 +243,24 @@ class NBATests(unittest.TestCase):
         self.assertTrue(any(item["option_id"] == "no-action" for item in second["options"]))
         self.assertEqual(second["upstream"]["ledger_digest"], first["upstream"]["ledger_digest"])
 
+    def test_rejected_signal_does_not_reset_repeated_evidence_request(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        del bundle["evidence"][0]["payload"]["falsification_test"]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        first = run_nba(registry, ledger, pra, sbd, PROJECT_ID)
+        second = run_nba(registry, ledger, pra, sbd, PROJECT_ID, prior_proposals=[first])
+
+        self.assertEqual(sbd["candidates"], [])
+        self.assertEqual(first["upstream"]["bottleneck_signal_evidence_ids"], [])
+        self.assertEqual(second["evidence_requests"][0]["disposition"], "terminal_no_new_qualifying_evidence")
+        self.assertEqual(second["comparison_result"], "terminal_repeated_evidence_request")
+
     def test_independent_source_support_does_not_promote_a_proposed_hypothesis(self):
         registry = registry_with_objective()
         independent = next(
