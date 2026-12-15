@@ -7,15 +7,16 @@ This document is the canonical contributor contract for OpenStrategist. The exec
 Every human-authored task branch must reference a real Issue in this repository and use this exact pattern:
 
 ```regex
-^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$
+^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$
 ```
 
-Allowed prefixes: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`, `build`, `chore`, `audit`, `quality`. The only non-task human branch exception is the default branch `main`.
+Allowed prefixes: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`, `build`, `chore`, `audit`, `quality`, `work`. The canonical issue-execution claim branch is `work/issue-N-execution`; other work branches use the appropriate task-type prefix. The only non-task human branch exception is the default branch `main`.
 
 Examples:
 - `feat/issue-12-add-strategy-evaluator`
 - `fix/issue-13-handle-empty-input`
 - `docs/issue-14-explain-local-setup`
+- `work/issue-171-execution`
 
 Do not use agent/session/date identifiers, uppercase, underscores, arbitrary prefixes, or branches without a real Issue. GitHub-generated bot refs are not valid human branch names; this repository currently has no bot-ref exception.
 
