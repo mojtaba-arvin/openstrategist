@@ -1,5 +1,5 @@
 name: OpenStrategist evidence processing
-run-name: OpenStrategist evidence processing / ${{ inputs.gateway_request_id }}
+run-name: OpenStrategist evidence processing / ${{ inputs.gateway_request_id }} / ${{ inputs.verification_nonce }}
 
 on:
   push:
@@ -20,6 +20,11 @@ on:
     inputs:
       gateway_request_id:
         description: Correlation ID supplied by the central Gateway
+        required: false
+        default: ""
+        type: string
+      verification_nonce:
+        description: Unique label for an intentional repeat run with unchanged inputs; it does not change processing data
         required: false
         default: ""
         type: string
@@ -62,6 +67,23 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+
+      - name: Record manual dispatch correlation
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GATEWAY_REQUEST_ID: ${{ inputs.gateway_request_id }}
+          VERIFICATION_NONCE: ${{ inputs.verification_nonce }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$VERIFICATION_NONCE" && ! "$VERIFICATION_NONCE" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; then
+            echo "::error::verification_nonce must be 1-64 letters, digits, dots, underscores, or hyphens"
+            exit 1
+          fi
+          {
+            echo "## Manual processing dispatch"
+            echo "Gateway request ID: ${GATEWAY_REQUEST_ID:-none}"
+            echo "Verification nonce: ${VERIFICATION_NONCE:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Python
         uses: actions/setup-python@v5
