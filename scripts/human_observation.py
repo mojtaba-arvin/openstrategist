@@ -111,6 +111,34 @@ def validate_observation(value: Any) -> list[str]:
     return sorted(messages)
 
 
+
+def to_sbd_signal_payload(value: dict[str, Any]) -> dict[str, Any]:
+    """Map a validated report to the existing SBD human-signal payload contract."""
+    errors = validate_observation(value)
+    if errors:
+        raise HumanObservationError("; ".join(errors))
+    return {
+        "author": value["author"]["actor_id"],
+        "capture_method": value["capture_method"],
+        "objective_id": value["objective_id"],
+        "dimension": value["dimension"],
+        "symptom": value["symptom"]["statement"],
+        "proposed_constraint": value["proposed_constraint"],
+        "causal_mechanism": value["causal_mechanism"],
+        "alternative_explanations": value["alternative_explanations"],
+        "predicted_implication": value["predicted_implication"],
+        "falsification_test": value["falsification_test"],
+        "severity": value["severity"],
+        "leverage": value["leverage"],
+        "reversibility": value["reversibility"],
+        "uncertainty": value["uncertainty"],
+        "decision_implication": value["decision_implication"],
+        "target_window": value["target_window"],
+        "assumptions_unknowns": value["assumptions_unknowns"],
+        "supporting_evidence_ids": value.get("supporting_evidence_ids", []),
+        "contradicting_evidence_ids": value.get("contradicting_evidence_ids", []),
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path)
