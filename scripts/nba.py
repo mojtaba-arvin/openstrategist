@@ -163,6 +163,16 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     measurement_contracts = objective.get("measurement_contracts", []) if objective else []
     decision_owner = _unambiguous_contract_owner(measurement_contracts, "decision_owner")
     evidence_owner = _unambiguous_contract_owner(measurement_contracts, "evidence_owner")
+    if evidence_owner:
+        request_actor = evidence_owner
+    elif decision_owner:
+        request_actor = f"Decision owner {decision_owner} must assign an evidence owner before collection."
+    else:
+        request_actor = "Accountable project maintainer must be declared before collection."
+    for request in current_requests:
+        for source_requirement in request.get("source_requirements", []):
+            if source_requirement.get("access_mode") == "explicit_human_report":
+                source_requirement["actor"] = request_actor
     project_constraints = sorted({
         constraint
         for snapshot in project["context_snapshots"]

@@ -119,6 +119,7 @@ class NBATests(unittest.TestCase):
         self.assertTrue(any(item["option_type"] == "no_action" for item in proposal["options"]))
         self.assertIsNone(proposal["decision_owner"])
         self.assertIsNone(proposal["evaluation_plan"]["evidence_owner"])
+        self.assertEqual(proposal["evidence_requests"][0]["source_requirements"][0]["actor"], "Accountable project maintainer must be declared before collection.")
         self.assertIn("Accountable project owner must be identified.", proposal["dependencies"])
 
     def test_registered_measurement_contract_owners_are_propagated(self):
@@ -127,10 +128,28 @@ class NBATests(unittest.TestCase):
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         self.assertEqual(proposal["decision_owner"], "mojtaba-arvin")
         self.assertEqual(proposal["evaluation_plan"]["evidence_owner"], "mojtaba-arvin")
+        self.assertEqual(proposal["evidence_requests"][0]["source_requirements"][0]["actor"], "mojtaba-arvin")
         self.assertNotIn("Accountable project owner must be identified.", proposal["dependencies"])
         self.assertIn("Any consequential action requires separate scoped authorization.", proposal["dependencies"])
         self.assertIsNone(proposal["decision_record"])
         self.assertIsNone(proposal["execution_authorization"])
+
+
+    def test_decision_owner_must_assign_missing_evidence_owner(self):
+        registry = copy.deepcopy(REGISTRY)
+        objective = registry["projects"][0]["objectives"][0]
+        conflicting = copy.deepcopy(objective["measurement_contracts"][0])
+        conflicting["indicator_id"] = "policy-gate-success-rate-secondary"
+        conflicting["evidence_owner"] = "another-evidence-owner"
+        objective["measurement_contracts"].append(conflicting)
+        pra, sbd = proposal_inputs(registry, LEDGER)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        self.assertEqual(proposal["decision_owner"], "mojtaba-arvin")
+        self.assertIsNone(proposal["evaluation_plan"]["evidence_owner"])
+        self.assertEqual(
+            proposal["evidence_requests"][0]["source_requirements"][0]["actor"],
+            "Decision owner mojtaba-arvin must assign an evidence owner before collection.",
+        )
 
     def test_conflicting_measurement_contract_owners_remain_unassigned(self):
         registry = copy.deepcopy(REGISTRY)
