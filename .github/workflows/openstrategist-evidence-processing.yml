@@ -327,7 +327,7 @@ jobs:
             --head "$branch" \
             --title "fix(nba): persist validated decision proposal history" \
             --body "$pr_body" 2>&1); then
-            printf '%s\\n' "$pr_output" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$pr_output" >> "$GITHUB_STEP_SUMMARY"
           elif grep -Eq 'not permitted to create or approve pull requests|createPullRequest' <<< "$pr_output"; then
             echo "::warning::The repository does not permit the default GitHub Actions token to create pull requests."
             {
@@ -337,9 +337,9 @@ jobs:
               echo "Commit: $(git rev-parse HEAD)"
               echo "Open PR: https://github.com/$GH_REPO/compare/main...$branch?expand=1"
               echo "Create the PR with the authorized GitHub connector or Gateway. No direct main write was attempted."
-              printf '%s\\n' "$pr_output"
+              printf '%s\n' "$pr_output"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            printf '%s\\n' "$pr_output" >&2
+            printf '%s\n' "$pr_output" >&2
             exit 1
           fi
