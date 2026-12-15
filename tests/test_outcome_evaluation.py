@@ -198,8 +198,15 @@ class OutcomeEvaluationTests(unittest.TestCase):
 
     def test_opposite_direction_is_contradicted(self):
         report = self.evaluate(post_value=10.0)
-        self.assertEqual(report["outcomes"][0]["classification"], "contradicted")
-        self.assertIn("post-1", report["outcomes"][0]["contradicting_evidence_ids"])
+        outcome = report["outcomes"][0]
+        self.assertEqual(outcome["classification"], "contradicted")
+        self.assertIn("post-1", outcome["contradicting_evidence_ids"])
+        self.assertEqual(report["hypothesis_feedback"], [{
+            "hypothesis_id": "sbd-hypothesis:sha256:" + "3" * 64,
+            "suggested_status": "weakened",
+            "reason": "Outcome classification: contradicted. Historical hypothesis status is not rewritten.",
+            "requires_human_review": True,
+        }])
 
     def test_rolled_back_or_failed_execution_is_not_attributable(self):
         report = self.evaluate(disposition="rolled_back")
