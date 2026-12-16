@@ -157,7 +157,8 @@ class NormalizationTests(unittest.TestCase):
                 "merged_at": "2026-12-03T00:00:00Z", "created_at": "2026-12-01T00:00:00Z",
                 "updated_at": "2026-12-03T00:00:00Z", "closed_at": "2026-12-03T00:00:00Z",
                 "title": "excluded", "body": "excluded", "user": {"login": "excluded"},
-                "head": {"ref": "excluded"}, "base": {"ref": "excluded"},
+                "head": {"ref": "excluded", "sha": "a" * 40, "repo": {"id": 123}},
+                "base": {"ref": "main", "repo": {"id": 123}},
             },
             "release": {
                 "id": 4, "tag_name": "v1.0.0", "draft": False, "prerelease": False,
