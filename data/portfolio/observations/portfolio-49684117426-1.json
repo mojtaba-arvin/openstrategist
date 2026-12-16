@@ -1,0 +1,54 @@
+{
+  "inventory": {
+    "eligible_repository_count": 28,
+    "manifest_changed": false,
+    "manifest_sha256": "c3c3ac6ef7817dc8a738c006cc2d61f20b0c84060baa915ee797cdff82497d9e",
+    "observed_public_owner_repository_ids": [
+      "340950715",
+      "347276413",
+      "347305683",
+      "347334669",
+      "401090791",
+      "936558439",
+      "977586249",
+      "989410278",
+      "1453802933",
+      "1459775151",
+      "1461659929",
+      "1462722944",
+      "1463542177",
+      "1463819374",
+      "1465399843",
+      "1466261132",
+      "1467434739",
+      "1467436189",
+      "1467436971",
+      "1468247139",
+      "1477360575",
+      "1478773767",
+      "1482064690",
+      "1482236899",
+      "1484734686",
+      "1485549376",
+      "1486049318",
+      "1495828454"
+    ]
+  },
+  "observation_id": "portfolio-49684117426-1",
+  "observed_at": "2026-12-16T00:33:38.744576Z",
+  "owner": {
+    "github_user_id": 6056661,
+    "login": "mojtaba-arvin"
+  },
+  "pagination": {
+    "complete": true,
+    "pages": 1
+  },
+  "schema_version": "1.0",
+  "source": {
+    "connection_id": "github-app-installation:189590100",
+    "discovery_method": "gateway_app_installation",
+    "installation_id": "189590100",
+    "provider": "github"
+  }
+}
