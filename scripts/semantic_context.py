@@ -232,6 +232,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
         if (
             reference["status"] != "resolved"
             or evidence["freshness_state"] in {"not_assessed", "stale", "unknown", "mixed"}
+            or (reference["relationship"] == "contradicts" and "contradictory_evidence_requires_review" in reason_codes)
         ):
             source_requirements.append({
                 "provider": reference["provider"],
@@ -254,18 +255,26 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
             "relationship": "supports",
             "reason_codes": sorted(set(reason_codes)),
         }]
+    questions = []
+    if "evidence_reference_incomplete" in reason_codes:
+        questions.append("Confirm the Evidence Ledger ID for every objective-linked source locator, or explicitly exclude the locator.")
+    if any(code.startswith("freshness_") for code in reason_codes):
+        questions.append("Define an owner-approved objective-specific freshness window and assess the currentness of each linked record.")
+    if "contradictory_evidence_requires_review" in reason_codes:
+        questions.append("Review the supporting and contradicting records together and document the decision-relevant distinction.")
+    if "evidence_attribution_incomplete" in reason_codes:
+        questions.append("Resolve project and objective attribution for every referenced source record.")
+    if "personal_data_redacted" in reason_codes:
+        questions.append("Review the redacted structured context and confirm that the remaining fields still express the intended objective.")
     request = {
         "project_id": snapshot["project_id"],
         "objective_id": snapshot["objective_id"],
-        "question": (
-            "Confirm every objective-linked source reference has an explicit Evidence Ledger ID, "
-            "and assess freshness using an owner-approved objective-specific window."
-        ),
+        "question": " ".join(questions),
         "source_requirements": source_requirements,
         "time_window": snapshot["observation_window"],
         "expected_discriminating_result": (
             "Each supporting and contradicting locator resolves to exactly one project-attributed "
-            "Evidence Ledger record, and each record has an assessed freshness state."
+            "Evidence Ledger record; freshness is assessed; contradictions remain explicitly classified."
         ),
         "decision_impact": (
             "Until these gaps are resolved, this semantic context remains partial and cannot "
@@ -373,6 +382,10 @@ def extract_semantic_context(
             "weakens_if": clean(falsification.get("weakens_if"), "falsification_test.weakens_if"),
             "owner_role": observation.get("author", {}).get("role"),
         }
+        severity = _sanitize_level(observation.get("severity"), "severity", privacy)
+        leverage = _sanitize_level(observation.get("leverage"), "leverage", privacy)
+        reversibility = _sanitize_level(observation.get("reversibility"), "reversibility", privacy)
+        uncertainty = _sanitize_level(observation.get("uncertainty"), "uncertainty", privacy)
         if privacy["secret_detected"]:
             rejected.append({
                 "observation_id": observation_id,
@@ -407,14 +420,8 @@ def extract_semantic_context(
             and _record_attribution(record, project_id) == "project_specific"
         ]
         observation_evidence_id = observation_records[0]["evidence_id"] if len(observation_records) == 1 else None
-        freshness_states = [
-            _record_freshness(record) for record in resolved_records
-        ]
-        freshness_state = _aggregate_freshness(freshness_states)
-        attribution_states = [
-            _record_attribution(record, project_id) for record in resolved_records
-        ]
-        attribution_state = _aggregate_attribution(attribution_states)
+        freshness_state = _aggregate_freshness([item["freshness_state"] for item in reference_results])
+        attribution_state = _aggregate_attribution([item["attribution_state"] for item in reference_results])
         contradiction_state = "present" if contradicting_refs or contradicting_resolved else "none_reported"
         all_refs = supporting_refs + contradicting_refs
         reference_complete = all(item["status"] == "resolved" for item in all_refs)
@@ -447,6 +454,8 @@ def extract_semantic_context(
             reason_codes.append("freshness_not_assessed" if freshness_state == "not_assessed" else "freshness_not_fresh")
         if attribution_state not in {"project_specific", "shared"}:
             reason_codes.append("evidence_attribution_incomplete")
+        if contradiction_state == "present":
+            reason_codes.append("contradictory_evidence_requires_review")
         if privacy["personal_data_redacted_count"]:
             reason_codes.append("personal_data_redacted")
         status = "accepted" if not reason_codes else "partial"
@@ -505,10 +514,10 @@ def extract_semantic_context(
                 "causal_mechanism": causal_mechanism,
                 "predicted_implication": predicted_implication,
                 "decision_implication": decision_implication,
-                "severity": _sanitize_level(observation.get("severity"), "severity", privacy),
-                "leverage": _sanitize_level(observation.get("leverage"), "leverage", privacy),
-                "reversibility": _sanitize_level(observation.get("reversibility"), "reversibility", privacy),
-                "uncertainty": _sanitize_level(observation.get("uncertainty"), "uncertainty", privacy),
+                "severity": severity,
+                "leverage": leverage,
+                "reversibility": reversibility,
+                "uncertainty": uncertainty,
                 "alternative_explanations": alternatives,
                 "falsification_test": falsification_test,
                 "assumptions_unknowns": assumptions_unknowns,
