@@ -324,7 +324,6 @@ def extract_semantic_context(
         for item in evidence_ledger.get("records", [])
         if isinstance(item, dict) and isinstance(item.get("evidence_id"), str)
     }
-    projects = {item["project_id"]: item for item in project_registry.get("projects", [])}
     snapshots: list[dict[str, Any]] = []
     evidence_requests: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
@@ -345,8 +344,7 @@ def extract_semantic_context(
         observation_id = observation.get("observation_id", path.stem)
         project_id = observation.get("project_id")
         objective_id = observation.get("objective_id")
-        secret_fields = _secret_fields(observation)
-        if secret_fields:
+        if _secret_fields(observation):
             rejected.append({
                 "observation_id": observation_id,
                 "project_id": project_id,
@@ -456,11 +454,6 @@ def extract_semantic_context(
             else "missing"
         )
 
-        project = projects[project_id]
-        objective = next(
-            item for item in project.get("objectives", [])
-            if item.get("objective_id") == objective_id
-        )
         reason_codes = []
         if not reference_complete or not declared_complete or not observation_provenance_complete:
             reason_codes.append("evidence_reference_incomplete")
