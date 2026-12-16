@@ -5,6 +5,7 @@ import copy
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.semantic_context import extract_semantic_context
@@ -242,6 +243,12 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertEqual(snapshot["evidence"]["contradiction_state"], "present")
         self.assertEqual(snapshot["evidence"]["resolved_contradicting_evidence_ids"], ["github:sha256:contradiction"])
         self.assertIn("contradictory_evidence_requires_review", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
+
+
+    def test_schema_references_resolve_locally_without_network(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):
+            report = self._extract(observation_fixture())
+        self.assertEqual(report["summary"]["partial_snapshot_count"], 1)
 
     def test_privacy_audit_enumerates_all_included_and_excluded_fields(self):
         result = self._extract(observation_fixture())
