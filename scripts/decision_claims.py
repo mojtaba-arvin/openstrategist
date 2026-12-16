@@ -187,7 +187,7 @@ def _bundle_logical_identity(bundle: dict[str, Any]) -> dict[str, Any]:
     ]
     return {
         "project_id": bundle.get("project_id"),
-        "evidence_ids": sorted(item.get("evidence_id") for item in bundle.get("evidence", [])),
+        "evidence_ids": sorted(bundle.get("evidence_ids", [item.get("evidence_id") for item in bundle.get("evidence", [])])),
         "coverage": sorted(coverage, key=canonical_json),
     }
 
