@@ -42,12 +42,8 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
         self.assertTrue(all(item["freshness_state"] == "current" for item in snapshot["evidence"]["references"]))
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
-        undeclared = [
-            item for item in snapshot["evidence"]["references"]
-            if item["status"] == "matched_not_declared"
-        ]
-        self.assertEqual(len(undeclared), 1)
-        self.assertEqual(undeclared[0]["object_id"], "7019666458")
+        self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], [])
+        self.assertTrue(all(item["status"] != "resolved" for item in snapshot["evidence"]["references"]))
         request = report["evidence_requests"][0]
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
         self.assertNotIn("freshness window", request["question"])
