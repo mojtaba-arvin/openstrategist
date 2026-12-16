@@ -49,7 +49,7 @@ class IngestionProcessingTests(unittest.TestCase):
             )
             (candidate_dir / "123.json").write_text(json.dumps(candidate), encoding="utf-8")
             first = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
-            self.assertEqual(first, build_projection(evidence_dir, candidate_dir, root=root))
+            self.assertEqual(first, build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z"))
             self.assertEqual(first["summary"]["bundle_count"], 1)
             self.assertEqual(first["summary"]["evidence_count"], 1)
             self.assertEqual(first["summary"]["candidate_count"], 1)
@@ -67,11 +67,11 @@ class IngestionProcessingTests(unittest.TestCase):
             history_path = root / "data" / "decision-proposals" / "history.json"
             history_path.parent.mkdir(parents=True, exist_ok=True)
             history_path.write_text(json.dumps(first["proposal_history"]), encoding="utf-8")
-            second = build_projection(evidence_dir, candidate_dir, root=root)
+            second = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
             self.assertEqual(second["nba_proposals"][0]["comparison_result"], "terminal_repeated_evidence_request")
             self.assertEqual(len(second["proposal_history"]["proposals"]), 2)
             history_path.write_text(json.dumps(second["proposal_history"]), encoding="utf-8")
-            third = build_projection(evidence_dir, candidate_dir, root=root)
+            third = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
             self.assertEqual(third["nba_proposals"][0]["comparison_result"], "terminal_repeated_evidence_request")
             self.assertEqual(len(third["proposal_history"]["proposals"]), 2)
             self.assertIn("decision_claims", first)
@@ -82,7 +82,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertIsNone(second["nba_proposals"][0]["recommended_option_id"])
             self.assertIn("no-action", [item["option_id"] for item in second["nba_proposals"][0]["options"]])
             self.assertIsNone(third["nba_proposals"][0]["recommended_option_id"])
-            self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir, root=root)["evidence_ledger"])
+            self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")["evidence_ledger"])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
