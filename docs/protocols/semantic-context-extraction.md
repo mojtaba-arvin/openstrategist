@@ -8,7 +8,7 @@ The only accepted input is the versioned observation contract in schemas/human-o
 
 ## Extraction and provenance
 
-The extractor validates the observation against the human-observation schema and project registry, then resolves each declared evidence ID and source locator against the canonical Evidence Ledger. It keeps declared IDs distinct from exact-locator matches that were not declared by the owner. It does not silently promote a locator match into an owner-declared supporting or contradicting ID.
+The extractor validates the observation against the human-observation schema and project registry, then resolves each declared evidence ID and source locator against the canonical Evidence Ledger. A reference resource ID may be the canonical registry ID or its provider-immutable ID; the latter is mapped only when it uniquely matches a source declared by the observation. It keeps declared IDs distinct from exact-locator matches that were not declared by the owner. It does not silently promote a locator match into an owner-declared supporting or contradicting ID.
 
 Each reference records its resolution method, status, project attribution, and freshness state. Ambiguous, unmatched, unattributed, stale, and not-assessed records remain explicit. A partial observation generates a versioned objective-specific evidence request; unchanged requests are not repeated as new evidence. Only a complete snapshot can produce a registry addition, and the snapshot remains a human-declared context record rather than a causal finding.
 
@@ -20,7 +20,7 @@ The snapshot excludes author identity, owner identifiers, raw issue bodies, comm
 
 ## Invocation and tests
 
-The extraction function is scripts.semantic_context.extract_semantic_context(root, project_registry, evidence_ledger). It returns a report conforming to the semantic-context extraction, snapshot, and evidence-request schemas. It does not append to the Evidence Ledger, alter the project registry, infer a bottleneck, authorize an action, or persist the report automatically.
+The extraction function is scripts.semantic_context.extract_semantic_context(root, project_registry, evidence_ledger). It returns a report conforming to the semantic-context extraction, snapshot, and evidence-request schemas. It does not append to the Evidence Ledger, persist changes to the source project registry, infer a bottleneck, authorize an action, or persist the report automatically. A complete snapshot may add its minimal summary only to the in-memory registry copy used by that projection; partial snapshots are never added.
 
 Run the complete contract tests with:
 
