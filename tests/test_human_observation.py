@@ -126,7 +126,9 @@ class HumanObservationContractTests(unittest.TestCase):
 
     def test_registry_preflight_rejects_ambiguous_registered_evidence_owners(self):
         registry = self._registry()
-        registry["projects"][0]["objectives"][0]["evidence_owner"] = "another-owner"
+        project = next(item for item in registry["projects"] if item["project_id"] == VALID["project_id"])
+        objective = next(item for item in project["objectives"] if item["objective_id"] == VALID["objective_id"])
+        objective["evidence_owner"] = "another-owner"
         errors = validate_observation_against_registry(VALID, registry)
         self.assertTrue(any("exactly one unambiguous" in error for error in errors))
 
