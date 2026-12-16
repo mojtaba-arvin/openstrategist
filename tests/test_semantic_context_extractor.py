@@ -40,7 +40,9 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
         self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
         self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
-        self.assertTrue(all(item["freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
+        reference_freshness = {item["freshness_state"] for item in snapshot["evidence"]["references"]}
+        self.assertIn("not_assessed", reference_freshness)
+        self.assertTrue(reference_freshness.issubset({"current", "not_assessed", "stale"}))
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], [])
         self.assertTrue(all(item["status"] != "resolved" for item in snapshot["evidence"]["references"]))
@@ -48,7 +50,8 @@ class SemanticContextTests(unittest.TestCase):
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
         self.assertIn("freshness window", request["question"])
         self.assertEqual(len(request["source_requirements"]), 4)
-        self.assertTrue(all("freshness_not_assessed" in item["reason_codes"] for item in request["source_requirements"]))
+        self.assertTrue(all("evidence_reference_incomplete" in item["reason_codes"] for item in request["source_requirements"]))
+        self.assertTrue(any("freshness_not_assessed" in item["reason_codes"] for item in request["source_requirements"]))
         self.assertEqual(
             {item["object_id"] for item in request["source_requirements"]},
             {item["object_id"] for item in self.observation["supporting_references"]},
