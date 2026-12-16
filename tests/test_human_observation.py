@@ -108,7 +108,7 @@ class HumanObservationContractTests(unittest.TestCase):
     def test_registry_preflight_rejects_unregistered_source(self):
         value = copy.deepcopy(VALID)
         value["source_resource_ids"] = ["github:repository:999999999"]
-        value["supporting_references"][0]["resource_id"] = "999999999"
+        value["supporting_references"][0]["resource_id"] = "github:repository:999999999"
         errors = validate_observation_against_registry(value, self._registry())
         self.assertTrue(any("unknown registered source" in error for error in errors))
 
@@ -126,7 +126,7 @@ class HumanObservationContractTests(unittest.TestCase):
 
     def test_registry_preflight_rejects_ambiguous_registered_evidence_owners(self):
         registry = self._registry()
-        registry["projects"][0]["objectives"][0]["measurement_contracts"][0]["evidence_owner"] = "another-owner"
+        registry["projects"][0]["objectives"][0]["evidence_owner"] = "another-owner"
         errors = validate_observation_against_registry(VALID, registry)
         self.assertTrue(any("exactly one unambiguous" in error for error in errors))
 
