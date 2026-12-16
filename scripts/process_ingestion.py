@@ -176,7 +176,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     existing_ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
-    semantic_context = extract_semantic_context(root, project_registry, evidence_ledger)
+    semantic_context = extract_semantic_context(root, project_registry, evidence_ledger, assessment_at)
     for addition in semantic_context["registry_additions"]:
         project = next(item for item in project_registry["projects"] if item["project_id"] == addition["project_id"])
         existing_ids = {item["snapshot_id"] for item in project.get("context_snapshots", [])}
