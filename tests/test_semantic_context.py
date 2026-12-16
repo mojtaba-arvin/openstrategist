@@ -97,7 +97,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
             (target / "owner-observation.json").write_text(
                 json.dumps(value, ensure_ascii=False), encoding="utf-8"
             )
-            return extract_semantic_context(root, PROJECT_REGISTRY, evidence_ledger)
+            return extract_semantic_context(root, PROJECT_REGISTRY, evidence_ledger, value["captured_at"])
 
     def test_real_owner_observation_preserves_partial_provenance_and_requests_evidence(self):
         observation = observation_fixture()
