@@ -71,9 +71,10 @@ jobs:
         run: |
           set -euo pipefail
           smoke_root="$RUNNER_TEMP/openstrategist-local-first-smoke"
-          mkdir -p "$smoke_root/data/projects" "$smoke_root/data/portfolio"
+          mkdir -p "$smoke_root/data/projects" "$smoke_root/data/portfolio" "$smoke_root/policies/autonomy/v1"
           cp data/projects/registry.json "$smoke_root/data/projects/registry.json"
           cp data/portfolio/manifest.json "$smoke_root/data/portfolio/manifest.json"
+          cp policies/autonomy/v1/self-owned-pilot.json "$smoke_root/policies/autonomy/v1/self-owned-pilot.json"
           python3 - "$smoke_root/data/projects/registry.json" <<'PY'
           import json, sys
           path = sys.argv[1]
