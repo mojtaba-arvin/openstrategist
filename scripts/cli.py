@@ -74,14 +74,10 @@ def initialize_project(
     if len(set(repositories)) != len(repositories):
         raise ValueError("duplicate source repositories are not allowed")
 
-    owner, _ = client.get_json("https://api.github.com/user")
-    if not isinstance(owner, dict) or not isinstance(owner.get("id"), int) or not owner.get("login"):
-        raise ValueError("GitHub /user did not return a verified account identity")
-
     registry_path = root / "data" / "projects" / "registry.json"
     registry = read_json(registry_path)
-    if registry["owner"]["github_user_id"] != owner["id"]:
-        raise ValueError("authenticated GitHub account does not match the project registry owner")
+    owner_id = registry["owner"]["github_user_id"]
+    owner_login: str | None = None
     if any(item["project_id"] == project_id for item in registry["projects"]):
         raise ValueError(f"project_id already exists: {project_id}")
 
@@ -92,18 +88,27 @@ def initialize_project(
     for repository in repositories:
         metadata, _ = client.get_json(f"https://api.github.com/repos/{repository}")
         actual_owner = metadata.get("owner") if isinstance(metadata.get("owner"), dict) else {}
-        if actual_owner.get("id") != owner["id"]:
+        if actual_owner.get("id") != owner_id:
             raise ValueError(
-                f"{repository}: source owner differs from the verified registry owner; "
+                f"{repository}: source owner ID differs from the project registry owner; "
                 "cross-owner attribution is not supported by the current local registry contract"
             )
+        actual_login = actual_owner.get("login")
+        if not isinstance(actual_login, str) or not actual_login:
+            raise ValueError(f"{repository}: GitHub metadata omitted the source owner's login")
+        if owner_login is None:
+            owner_login = actual_login
+        elif owner_login.casefold() != actual_login.casefold():
+            raise ValueError("selected repositories resolve to different owner logins for the same owner ID")
         immutable_id = str(metadata.get("id", ""))
         if not immutable_id.isdigit() or int(immutable_id) < 1:
             raise ValueError(f"{repository}: GitHub metadata omitted an immutable repository ID")
         source_id = f"github:repository:{immutable_id}"
         existing = source_resources.get(source_id)
-        if existing and existing["owner"]["provider_id"] != owner["id"]:
+        if existing and existing["owner"]["provider_id"] != owner_id:
             raise ValueError(f"{repository}: immutable source identity conflicts with the registry")
+        if existing:
+            existing["owner"]["login"] = actual_login
         if not existing:
             source_resources[source_id] = {
                 "source_resource_id": source_id,
@@ -111,7 +116,7 @@ def initialize_project(
                 "resource_type": "repository",
                 "immutable_id": immutable_id,
                 "locator": metadata.get("full_name", repository),
-                "owner": {"provider_id": owner["id"], "login": actual_owner["login"]},
+                "owner": {"provider_id": owner_id, "login": actual_login},
                 "visibility": metadata.get("visibility") or ("private" if metadata.get("private") else "public"),
                 "default_branch": metadata.get("default_branch"),
                 "lifecycle_state": "active" if not metadata.get("archived") and not metadata.get("disabled") else "archived",
@@ -153,6 +158,9 @@ def initialize_project(
         repository_ids.append(immutable_id)
 
     updated = copy.deepcopy(registry)
+    if owner_login is None:
+        raise ValueError("no source owner could be verified")
+    updated["owner"]["login"] = owner_login
     updated["projects"].append({
         "project_id": project_id,
         "name": name.strip(),
@@ -170,7 +178,7 @@ def initialize_project(
 
     mapping = {
         "schema_version": "1.0",
-        "owner": {"github_user_id": owner["id"], "login": owner["login"]},
+        "owner": {"github_user_id": owner_id, "login": owner_login},
         "projects": [{"project_id": project_id, "repositories": repositories}],
     }
     validate_mapping(mapping)
