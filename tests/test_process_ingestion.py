@@ -48,7 +48,7 @@ class IngestionProcessingTests(unittest.TestCase):
                 observed_at="2026-12-10T00:00:00Z", installation_id=456,
             )
             (candidate_dir / "123.json").write_text(json.dumps(candidate), encoding="utf-8")
-            first = build_projection(evidence_dir, candidate_dir, root=root)
+            first = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
             self.assertEqual(first, build_projection(evidence_dir, candidate_dir, root=root))
             self.assertEqual(first["summary"]["bundle_count"], 1)
             self.assertEqual(first["summary"]["evidence_count"], 1)
