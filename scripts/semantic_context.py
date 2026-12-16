@@ -7,7 +7,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator, FormatChecker
+
 from scripts.human_observation import validate_observation, validate_observation_against_registry
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 SECRET_PATTERNS = (
@@ -581,7 +585,7 @@ def extract_semantic_context(
         "evidence_request_count": len(evidence_requests),
         "raw_source_text_persisted": False,
     }
-    return {
+    report = {
         "schema_version": "1.0",
         "snapshots": snapshots,
         "evidence_requests": evidence_requests,
@@ -589,3 +593,17 @@ def extract_semantic_context(
         "registry_additions": registry_additions,
         "summary": summary,
     }
+    format_checker = FormatChecker()
+    for filename, values in (
+        ("semantic-context-snapshot-v1.schema.json", snapshots),
+        ("semantic-context-evidence-request-v1.schema.json", evidence_requests),
+    ):
+        schema = json.loads((ROOT / "schemas" / filename).read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema, format_checker=format_checker)
+        for value in values:
+            validator.validate(value)
+    report_schema = json.loads(
+        (ROOT / "schemas" / "semantic-context-extraction-v1.schema.json").read_text(encoding="utf-8")
+    )
+    Draft202012Validator(report_schema, format_checker=format_checker).validate(report)
+    return report
