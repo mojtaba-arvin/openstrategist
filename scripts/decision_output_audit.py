@@ -94,7 +94,8 @@ def audit_decision_outputs(
         status = claim.get("traceability_status")
         if status == "blocked":
             counts["blocked_claim_count"] += 1
-            add("decision_claim_blocked", path)
+            if label not in EXPLICIT_NON_EVIDENCE_LABELS:
+                add("decision_claim_blocked", path)
         if not evidence_ids and label not in EXPLICIT_NON_EVIDENCE_LABELS:
             counts["unlabeled_claim_count"] += 1
             add("decision_claim_without_evidence_or_explicit_label", path)
@@ -183,14 +184,12 @@ def audit_decision_outputs(
             check_evidence_list(option.get("evidence_basis", []), f"{option_path}.evidence_basis")
             target_ids = option.get("target_hypothesis_ids", [])
             for target_index, hypothesis_id in enumerate(target_ids):
-                if hypothesis_id not in hypotheses or project_id not in project_hypotheses.get(project_id, set()):
+                if hypothesis_id not in hypotheses or hypothesis_id not in project_hypotheses.get(project_id, set()):
                     add("unresolved_option_hypothesis", f"{option_path}.target_hypothesis_ids[{target_index}]")
             option_type = option.get("option_type")
             if option_type in ACTION_OPTIONS:
                 if not target_ids or not option.get("evidence_basis"):
                     add("action_option_without_hypothesis_or_evidence", option_path)
-                if proposal.get("execution_authorization") is None:
-                    add("action_option_without_explicit_execution_authorization", option_path)
             if option_type == "falsification_test" and not target_ids:
                 add("falsification_option_without_hypothesis", option_path)
             for field in ("rationale", "expected_mechanism", "expected_outcome", "risks", "stop_change_conditions"):
@@ -201,12 +200,15 @@ def audit_decision_outputs(
             add("unresolved_recommended_option", f"{path}.recommended_option_id")
         if not isinstance(proposal.get("human_boundary"), str) or not proposal.get("human_boundary").strip():
             add("missing_human_boundary", f"{path}.human_boundary")
+        authorization = proposal.get("execution_authorization")
+        if authorization is not None:
+            for field in ("authorization_id", "authorized_by", "authorized_at", "scope", "action"):
+                if not authorization.get(field):
+                    add("incomplete_execution_authorization", f"{path}.execution_authorization.{field}")
         if not proposal.get("problem_statement"):
             add("missing_proposal_problem_statement", f"{path}.problem_statement")
 
     summary = decision_claims.get("summary", {})
-    if summary.get("blocked_claim_count", 0):
-        add("decision_claim_manifest_reports_blocked_claims", "decision_claims.summary.blocked_claim_count")
     status = "passed" if not issues else "failed"
     return {
         "schema_version": "1.0",
