@@ -1,12 +1,14 @@
 """Privacy, provenance, freshness, and deterministic semantic-context extraction tests."""
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from scripts.semantic_context import extract_semantic_context
+from scripts.project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 OBSERVATION_PATH = ROOT / "data" / "human-observations" / "openstrategist-owner-observation-20261216.json"
@@ -122,6 +124,23 @@ class SemanticContextExtractionTests(unittest.TestCase):
         observation = observation_fixture()
         ledger = ledger_fixture(observation)
         self.assertEqual(self._extract(observation, ledger), self._extract(observation, ledger))
+
+    def test_complete_fresh_observation_can_be_added_to_projection_registry(self):
+        observation = observation_fixture()
+        observation["supporting_references"] = observation["supporting_references"][:3]
+        ledger = ledger_fixture(observation)
+        for record in ledger["records"]:
+            if record["evidence_class"] == "source_observed":
+                record["attribution"]["freshness_state"] = "fresh"
+        result = self._extract(observation, ledger)
+        self.assertEqual(result["snapshots"][0]["status"], "accepted")
+        self.assertEqual(result["snapshots"][0]["evidence"]["completeness_state"], "complete")
+        self.assertEqual(result["snapshots"][0]["evidence"]["freshness_state"], "fresh")
+        self.assertEqual(len(result["registry_additions"]), 1)
+        registry = copy.deepcopy(PROJECT_REGISTRY)
+        project = next(item for item in registry["projects"] if item["project_id"] == observation["project_id"])
+        project["context_snapshots"].append(result["registry_additions"][0]["snapshot"])
+        validate_registry(registry)
 
     def test_personal_data_is_redacted_without_redacting_iso_dates(self):
         observation = observation_fixture()
