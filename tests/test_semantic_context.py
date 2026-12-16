@@ -64,7 +64,7 @@ def ledger_fixture(observation):
         "payload": {"updated_at": "2026-12-16T02:18:13Z"},
     })
     records.append({
-        "evidence_id": "human:sha256:owner-observation-record",
+        "evidence_id": "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
         "evidence_class": "human_reported",
         "source": {
             "provider": "github",
