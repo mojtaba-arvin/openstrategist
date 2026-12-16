@@ -33,7 +33,7 @@ class SemanticContextTests(unittest.TestCase):
                 "observed_at": "2026-12-16T02:18:13Z",
             },
             "input_evidence_id": "github:sha256:" + "a" * 64,
-            "text": "The release is blocked by an upstream dependency.",
+            "text": "The task is blocked by an upstream dependency.",
         }
         self.ledger = {
             "records": [{
@@ -56,7 +56,7 @@ class SemanticContextTests(unittest.TestCase):
         return extract_semantic_context(value, self.registry, self.ledger)
 
     def test_extracts_one_category_without_echoing_text(self):
-        raw = "The release is blocked by an upstream dependency."
+        raw = "The task is blocked by an upstream dependency."
         result = self.run_extract(raw)
         self.assertEqual(result["disposition"], "matched")
         self.assertEqual(result["category"], "dependency_blocked")
@@ -133,8 +133,8 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "invalid_project_registry")
 
     def test_output_digest_is_deterministic(self):
-        first = self.run_extract("The release is blocked by an upstream dependency.")
-        second = self.run_extract("The release is blocked by an upstream dependency.")
+        first = self.run_extract("The task is blocked by an upstream dependency.")
+        second = self.run_extract("The task is blocked by an upstream dependency.")
         self.assertEqual(first, second)
         expected = hashlib.sha256(canonical_json({
             key: value for key, value in first.items() if key != "output_digest"
