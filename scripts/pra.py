@@ -250,6 +250,10 @@ def run_pra(
     validate_registry(registry)
     _validate_schema(portfolio_manifest, ROOT / "schemas" / "portfolio-manifest-v1.schema.json", "portfolio manifest")
     validated_ledger = build_ledger([], project_registry=registry, existing_ledger=ledger)
+    freshness_by_id = {
+        item["evidence_id"]: assess_record_freshness(item, generated_at)
+        for item in validated_ledger["records"]
+    }
 
     registry_digest = digest(registry)
     ledger_digest = validated_ledger["ledger_digest"]
@@ -268,7 +272,7 @@ def run_pra(
     }
     run_id = "pra:sha256:" + digest(run_inputs)
     assessments = [
-        _project_assessment(project, registry, validated_ledger, generated_at)
+        _project_assessment(project, registry, validated_ledger, freshness_by_id)
         for project in sorted(registry["projects"], key=lambda item: item["project_id"])
         if project["status"] in {"active", "provisional", "paused"}
     ]
