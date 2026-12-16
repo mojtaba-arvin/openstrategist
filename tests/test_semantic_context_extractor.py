@@ -37,17 +37,18 @@ class SemanticContextTests(unittest.TestCase):
         snapshot = report["snapshots"][0]
         self.assertEqual(snapshot["status"], "partial")
         self.assertEqual(snapshot["evidence"]["completeness_state"], "partial")
-        self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
         self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
         self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
-        self.assertTrue(all(item["freshness_state"] == "current" for item in snapshot["evidence"]["references"]))
+        self.assertTrue(all(item["freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], [])
         self.assertTrue(all(item["status"] != "resolved" for item in snapshot["evidence"]["references"]))
         request = report["evidence_requests"][0]
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
-        self.assertNotIn("freshness window", request["question"])
+        self.assertIn("freshness window", request["question"])
         self.assertEqual(len(request["source_requirements"]), 4)
+        self.assertTrue(all("freshness_not_assessed" in item["reason_codes"] for item in request["source_requirements"]))
         self.assertEqual(
             {item["object_id"] for item in request["source_requirements"]},
             {item["object_id"] for item in self.observation["supporting_references"]},
@@ -88,7 +89,7 @@ class SemanticContextTests(unittest.TestCase):
         self.assertFalse(audit["secret_detected"])
         self.assertIn("raw_issue_body", audit["excluded_fields"])
         self.assertIn("comments", audit["excluded_fields"])
-        self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["status"], "partial")
 
