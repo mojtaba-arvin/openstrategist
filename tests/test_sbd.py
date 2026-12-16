@@ -278,17 +278,16 @@ class SBDTests(unittest.TestCase):
         )
         _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]))
         self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
-        self.assertEqual(report["comparison"]["dominance_edges"], [])
-        self.assertIn("freshness", report["comparison"]["rationale"].lower())
-        rankable = copy.deepcopy(report["candidates"])
-        for candidate in rankable:
+        self.assertEqual(report["comparison"]["result"], "partial_order")
+        self.assertEqual(len(report["comparison"]["dominance_edges"]), 1)
+        stale = copy.deepcopy(report["candidates"])
+        for candidate in stale:
             for evidence in candidate["supporting_evidence"] + candidate["contradicting_evidence"]:
-                evidence["freshness_state"] = "current"
-        current_comparison = _compare(rankable)
-        self.assertEqual(current_comparison["result"], "partial_order")
-        self.assertEqual(len(current_comparison["dominance_edges"]), 1)
-        misattributed = copy.deepcopy(rankable)
+                evidence["freshness_state"] = "stale"
+        stale_comparison = _compare(stale)
+        self.assertEqual(stale_comparison["result"], "insufficient_evidence_to_rank")
+        self.assertIn("freshness", stale_comparison["rationale"].lower())
+        misattributed = copy.deepcopy(report["candidates"])
         misattributed[0]["supporting_evidence"][0]["attribution_state"] = "shared"
         blocked = _compare(misattributed)
         self.assertEqual(blocked["result"], "insufficient_evidence_to_rank")
