@@ -29,6 +29,10 @@ PHONE_PATTERN = re.compile(r"(?<!\w)(?!(?:19|20)\d{2}-\d{2}-\d{2}\b)(?:\+\d{1,3}
 IP_PATTERN = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 
 EXCLUDED_FIELDS = [
+    "schema_version",
+    "privacy_attestation.contains_secrets",
+    "privacy_attestation.contains_personal_data",
+    "privacy_attestation.contains_raw_source_text",
     "author.actor_id",
     "falsification_test.owner",
     "capture_method",
