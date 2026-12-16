@@ -33,6 +33,9 @@
 - [ADR-0010: Bounded unattended self-owned pilot autonomy](architecture/decisions/ADR-0010-unattended-self-owned-pilot-autonomy.md)
 - [ADR-0011: Pilot evidence-to-outcome repair](architecture/decisions/ADR-0011-pilot-evidence-decision-outcome-loop.md)
 
+## Getting started
+- [Local-first installation and first run](local-first.md)
+
 ## Collectors
 - [OpenStrategist Collector App registration](integrations/openstrategist-collector-app.md) (manifest: [openstrategist-collector-app-manifest.json](integrations/openstrategist-collector-app-manifest.json))
 - [GitHub evidence collector](collectors/github-evidence-collector.md)
