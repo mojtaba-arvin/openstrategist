@@ -265,7 +265,7 @@ class SBDTests(unittest.TestCase):
                 self.assertEqual(report["candidates"], [])
                 self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
 
-    def test_two_comparable_candidates_are_not_ranked_without_freshness_policy(self):
+    def test_two_comparable_candidates_are_not_ranked_when_freshness_is_unassessed(self):
         registry = registry_with_objective()
         first = signal_payload()
         second = signal_payload(
@@ -295,7 +295,7 @@ class SBDTests(unittest.TestCase):
         self.assertIn("attribution", blocked["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
 
-    def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
+    def test_old_signal_evidence_is_stale_and_not_ranked(self):
         registry = registry_with_objective()
         signals = [signal_payload(), signal_payload(
             symptom="A second cohort cannot complete setup.",
@@ -311,14 +311,10 @@ class SBDTests(unittest.TestCase):
         bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
 
         _, _, report = run_with_bundle(registry, bundle)
-        self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
-        self.assertIn("freshness", report["comparison"]["rationale"].lower())
-        self.assertTrue(all(
-            evidence["freshness_state"] == "not_assessed"
-            for candidate in report["candidates"]
-            for evidence in candidate["supporting_evidence"]
-        ))
+        self.assertEqual(report["candidates"], [])
+        self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+        self.assertEqual(len(report["rejected_signals"]), 2)
+        self.assertTrue(all("freshness is stale" in item["reason"] for item in report["rejected_signals"]))
 
     def test_incomplete_signal_is_rejected_and_does_not_become_a_candidate(self):
         registry = registry_with_objective()
