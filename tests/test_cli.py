@@ -15,13 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeGitHubClient:
-    def __init__(self, *, owner_id: int = 6056661, repository_owner_id: int = 6056661):
-        self.owner_id = owner_id
+    def __init__(self, *, repository_owner_id: int = 6056661):
         self.repository_owner_id = repository_owner_id
 
     def get_json(self, url: str):
         if url.endswith("/user"):
-            return {"id": self.owner_id, "login": "mojtaba-arvin"}, {}
+            raise AssertionError("local-first initialization must not require user-profile scope")
         return {
             "id": 99887766,
             "full_name": "mojtaba-arvin/example-service",
