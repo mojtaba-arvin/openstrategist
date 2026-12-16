@@ -92,11 +92,7 @@ jobs:
               json.dump(registry, target, ensure_ascii=False, indent=2, sort_keys=True)
               target.write("\n")
           PY
-          openstrategist --root "$smoke_root" init \\
-            --project-id project-local-first-smoke \\
-            --name "Local First Smoke" \\
-            --objective "Verify bounded evidence collection and traceable local decision processing." \\
-            --repository mojtaba-arvin/openstrategist
+          openstrategist --root "$smoke_root" init --project-id project-local-first-smoke --name "Local First Smoke" --objective "Verify bounded evidence collection and traceable local decision processing." --repository mojtaba-arvin/openstrategist
           openstrategist --root "$smoke_root" collect --project-id project-local-first-smoke --max-pages-per-endpoint 1
           openstrategist --root "$smoke_root" validate
           assessment_at="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
