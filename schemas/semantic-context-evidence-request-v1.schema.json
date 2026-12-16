@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstrategist.dev/schemas/semantic-context-evidence-request-v1.schema.json",
+  "title": "OpenStrategist Semantic Context Evidence Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "project_id",
+    "objective_id",
+    "question",
+    "source_requirements",
+    "time_window",
+    "expected_discriminating_result",
+    "decision_impact",
+    "reassessment_trigger",
+    "terminal_rule",
+    "owner_role"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^semantic-context-evidence-request:sha256:[a-f0-9]{64}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "objective_id": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "resource_type",
+          "resource_id",
+          "object_type",
+          "object_id",
+          "observed_at",
+          "relationship",
+          "reason_codes"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "object_type": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "relationship": {
+            "enum": [
+              "supports",
+              "contradicts"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "time_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "expected_discriminating_result": {
+      "type": "string"
+    },
+    "decision_impact": {
+      "type": "string"
+    },
+    "reassessment_trigger": {
+      "type": "string"
+    },
+    "terminal_rule": {
+      "type": "string"
+    },
+    "owner_role": {
+      "type": "string"
+    }
+  }
+}
