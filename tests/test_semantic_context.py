@@ -243,6 +243,28 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertEqual(snapshot["evidence"]["resolved_contradicting_evidence_ids"], ["github:sha256:contradiction"])
         self.assertIn("contradictory_evidence_requires_review", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
 
+    def test_privacy_audit_enumerates_all_included_and_excluded_fields(self):
+        result = self._extract(observation_fixture())
+        audit = result["snapshots"][0]["privacy_audit"]
+        included = set(audit["included_fields"])
+        excluded = set(audit["excluded_fields"])
+        expected_included = {
+            "author.role", "privacy_attestation.purpose", "source_resource_ids",
+            "dimension", "severity", "leverage", "reversibility", "uncertainty",
+            "assumptions_unknowns", "limitations", "falsification_test.measure",
+            "falsification_test.baseline", "falsification_test.cohort",
+            "falsification_test.evaluation_horizon", "falsification_test.strengthens_if",
+            "falsification_test.weakens_if",
+        }
+        expected_excluded = {
+            "author.actor_id", "falsification_test.owner", "raw_issue_body",
+            "raw_pull_request_body", "review_text", "workflow_artifacts",
+            "check_annotations", "raw_source_text",
+        }
+        self.assertTrue(expected_included.issubset(included))
+        self.assertTrue(expected_excluded.issubset(excluded))
+        self.assertTrue(included.isdisjoint(excluded))
+
 
 if __name__ == "__main__":
     unittest.main()
