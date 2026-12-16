@@ -9,7 +9,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.human_observation import validate_observation, validate_observation_against_registry
+try:
+    from scripts.human_observation import validate_observation, validate_observation_against_registry
+except ModuleNotFoundError:
+    from human_observation import validate_observation, validate_observation_against_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
