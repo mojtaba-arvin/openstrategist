@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
 
 try:
     from scripts.human_observation import validate_observation, validate_observation_against_registry
@@ -602,6 +603,7 @@ def extract_semantic_context(
         "summary": summary,
     }
     format_checker = FormatChecker()
+    schema_resources = []
     for filename, values in (
         ("semantic-context-snapshot-v1.schema.json", snapshots),
         ("semantic-context-evidence-request-v1.schema.json", evidence_requests),
@@ -610,8 +612,15 @@ def extract_semantic_context(
         validator = Draft202012Validator(schema, format_checker=format_checker)
         for value in values:
             validator.validate(value)
+        if schema.get("$id"):
+            schema_resources.append((schema["$id"], Resource.from_contents(schema)))
     report_schema = json.loads(
         (ROOT / "schemas" / "semantic-context-extraction-v1.schema.json").read_text(encoding="utf-8")
     )
-    Draft202012Validator(report_schema, format_checker=format_checker).validate(report)
+    local_registry = Registry().with_resources(schema_resources)
+    Draft202012Validator(
+        report_schema,
+        registry=local_registry,
+        format_checker=format_checker,
+    ).validate(report)
     return report
