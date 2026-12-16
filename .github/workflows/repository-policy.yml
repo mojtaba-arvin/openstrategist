@@ -80,13 +80,17 @@ jobs:
           with open(path, encoding="utf-8") as source:
               registry = json.load(source)
           source_id = "github:repository:1484734686"
+          project_id = "project-openstrategist-demo"
+          registry["projects"] = [
+              item for item in registry["projects"] if item["project_id"] != project_id
+          ]
           registry["associations"] = [
               item for item in registry["associations"]
-              if item["source_resource_id"] != source_id
+              if item["project_id"] != project_id and item["source_resource_id"] != source_id
           ]
           with open(path, "w", encoding="utf-8") as target:
               json.dump(registry, target, ensure_ascii=False, indent=2, sort_keys=True)
-              target.write("\\n")
+              target.write("\n")
           PY
           openstrategist --root "$smoke_root" init \\
             --project-id project-local-first-smoke \\
