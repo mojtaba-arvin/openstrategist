@@ -6,6 +6,8 @@ It is not a repository activity dashboard or a universal project-health score. A
 
 ## Documentation
 
+- [Local-first installation and first run](docs/local-first.md)
+
 Start with the [documentation index](docs/README.md), especially:
 
 - [Product objective and pilot success criteria](docs/strategy/product-objective-and-pilot-success.md)
