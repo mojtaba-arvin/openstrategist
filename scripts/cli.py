@@ -252,18 +252,27 @@ def run_local(root: Path, assessment_at: str | None) -> Path:
         "summary": summary,
         "pra": [
             {
-                "project_id": item.get("project_id"),
-                "assessment_id": item.get("assessment_id"),
-                "coverage": item.get("coverage"),
-                "uncertainty": item.get("uncertainty"),
+                "project_id": item.get("subject", {}).get("project_id"),
+                "dimensions": [
+                    {
+                        "dimension": dimension.get("dimension"),
+                        "support_label": dimension.get("support_label"),
+                        "evidence_count": len(dimension.get("evidence_ids", [])),
+                        "coverage_states": dimension.get("coverage_states", []),
+                        "freshness_state": dimension.get("freshness_state"),
+                        "uncertainty": dimension.get("confidence_rationale"),
+                    }
+                    for dimension in item.get("dimensions", [])
+                ],
             }
             for item in projection["pra_run"].get("assessments", [])
         ],
         "sbd": [
             {
                 "project_id": item.get("inputs", {}).get("project_id"),
-                "outcome": item.get("outcome"),
                 "candidate_count": len(item.get("candidates", [])),
+                "hypothesis_ids": [candidate.get("hypothesis_id") for candidate in item.get("candidates", [])],
+                "evidence_request_count": len(item.get("next_evidence_requests", [])),
             }
             for item in projection.get("sbd_runs", [])
         ],
@@ -271,7 +280,7 @@ def run_local(root: Path, assessment_at: str | None) -> Path:
             {
                 "project_id": item.get("project_id"),
                 "proposal_id": item.get("proposal_id"),
-                "recommended_option": item.get("recommended_option"),
+                "recommended_option_id": item.get("recommended_option_id"),
                 "evidence_request_count": len(item.get("evidence_requests", [])),
             }
             for item in projection.get("nba_proposals", [])
