@@ -23,6 +23,8 @@ class FreshnessPolicyTests(unittest.TestCase):
         self.assertEqual(threshold_days(self.record(evidence_class="human_reported")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.issue.snapshot")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.pull_request.snapshot")), 30)
+        self.assertEqual(threshold_days(self.record(observation_type="pull_request.merged")), 30)
+        self.assertEqual(threshold_days(self.record(observation_type="issue.opened")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.workflow_run.snapshot")), 14)
         self.assertEqual(threshold_days(self.record(observation_type="github.commit.snapshot")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.release.snapshot")), 90)
