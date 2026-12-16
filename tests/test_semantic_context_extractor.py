@@ -28,16 +28,20 @@ class SemanticContextTests(unittest.TestCase):
             (observation_dir / "owner-observation.json").write_text(
                 json.dumps(observation, ensure_ascii=False), encoding="utf-8"
             )
-            return extract_semantic_context(root, self.registry, self.ledger)
+            return extract_semantic_context(root, self.registry, self.ledger, observation["captured_at"])
 
     def test_current_owner_observation_emits_partial_snapshot_and_specific_request(self):
-        report = extract_semantic_context(ROOT, self.registry, self.ledger)
+        report = extract_semantic_context(ROOT, self.registry, self.ledger, self.observation["captured_at"])
         self.assertEqual(report["summary"]["partial_snapshot_count"], 1)
         self.assertEqual(report["summary"]["evidence_request_count"], 1)
         snapshot = report["snapshots"][0]
         self.assertEqual(snapshot["status"], "partial")
         self.assertEqual(snapshot["evidence"]["completeness_state"], "partial")
-        self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
+        self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
+        self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
+        self.assertTrue(all(item["freshness_state"] == "current" for item in snapshot["evidence"]["references"]))
+        self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         undeclared = [
             item for item in snapshot["evidence"]["references"]
             if item["status"] == "matched_not_declared"
@@ -46,7 +50,9 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(undeclared[0]["object_id"], "7019666458")
         request = report["evidence_requests"][0]
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
-        self.assertIn("freshness window", request["question"])
+        self.assertNotIn("freshness window", request["question"])
+        self.assertEqual(len(request["source_requirements"]), 1)
+        self.assertEqual(request["source_requirements"][0]["object_id"], "7019666458")
         self.assertFalse(report["summary"]["raw_source_text_persisted"])
         self.assertEqual(report["registry_additions"], [])
 
@@ -67,7 +73,7 @@ class SemanticContextTests(unittest.TestCase):
 
     def test_secret_material_rejects_observation_without_echoing(self):
         observation = copy.deepcopy(self.observation)
-        secret = "ghp_abcdefghijklmnopqrstuvwxyz123456"
+        secret = "ghp_" + "a" * 32
         observation["symptom"]["statement"] += " token=" + secret
         report = self._run_temporary_observation(observation)
         self.assertEqual(report["summary"]["rejected_observation_count"], 1)
