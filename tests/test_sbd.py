@@ -265,7 +265,7 @@ class SBDTests(unittest.TestCase):
                 self.assertEqual(report["candidates"], [])
                 self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
 
-    def test_two_comparable_candidates_are_not_ranked_without_freshness_policy(self):
+    def test_two_comparable_candidates_are_not_ranked_when_freshness_is_unassessed(self):
         registry = registry_with_objective()
         first = signal_payload()
         second = signal_payload(
@@ -295,7 +295,7 @@ class SBDTests(unittest.TestCase):
         self.assertIn("attribution", blocked["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
 
-    def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
+    def test_old_signal_evidence_is_stale_and_not_ranked(self):
         registry = registry_with_objective()
         signals = [signal_payload(), signal_payload(
             symptom="A second cohort cannot complete setup.",
@@ -315,7 +315,7 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
         self.assertIn("freshness", report["comparison"]["rationale"].lower())
         self.assertTrue(all(
-            evidence["freshness_state"] == "not_assessed"
+            evidence["freshness_state"] == "stale"
             for candidate in report["candidates"]
             for evidence in candidate["supporting_evidence"]
         ))
