@@ -225,7 +225,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
             "observed_at": observation["captured_at"],
             "relationship": "contradicts",
         }]
-        observation["contradicting_evidence_ids"] = ["github:sha256:contradiction"]
+        observation["contradicting_evidence_ids"] = ["github:sha256:" + "c" * 64]
         ledger = ledger_fixture(observation)
         ledger["records"].append({
             "evidence_id": "github:sha256:contradiction",
