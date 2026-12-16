@@ -25,6 +25,8 @@ def audit_decision_outputs(
     }
     hypotheses: dict[str, dict[str, Any]] = {}
     project_hypotheses: dict[str, set[str]] = {}
+    sbd_project_ids: set[str] = set()
+    nba_project_ids: set[str] = set()
     counts = {
         "pra_dimension_count": 0,
         "decision_claim_count": 0,
@@ -104,6 +106,8 @@ def audit_decision_outputs(
 
     for run_index, sbd_run in enumerate(sbd_runs):
         project_id = sbd_run.get("inputs", {}).get("project_id")
+        if isinstance(project_id, str):
+            sbd_project_ids.add(project_id)
         for candidate_index, candidate in enumerate(sbd_run.get("candidates", [])):
             counts["sbd_candidate_count"] += 1
             path = f"sbd_runs[{run_index}].candidates[{candidate_index}]"
@@ -169,6 +173,8 @@ def audit_decision_outputs(
         counts["nba_proposal_count"] += 1
         path = f"nba_proposals[{proposal_index}]"
         project_id = proposal.get("project_id")
+        if isinstance(project_id, str):
+            nba_project_ids.add(project_id)
         upstream = proposal.get("upstream", {})
         check_evidence_list(upstream.get("evidence_ids", []), f"{path}.upstream.evidence_ids")
         check_evidence_list(upstream.get("bottleneck_signal_evidence_ids", []), f"{path}.upstream.bottleneck_signal_evidence_ids")
@@ -218,7 +224,11 @@ def audit_decision_outputs(
         if not proposal.get("problem_statement"):
             add("missing_proposal_problem_statement", f"{path}.problem_statement")
 
+    for project_id in sorted(sbd_project_ids - nba_project_ids):
+        add("nba_proposal_missing_for_sbd_project", f"sbd_runs.project_id:{project_id}")
     summary = decision_claims.get("summary", {})
+    if summary.get("blocked_claim_count", 0) != counts["blocked_claim_count"]:
+        add("blocked_claim_summary_mismatch", "decision_claims.summary.blocked_claim_count")
     status = "passed" if not issues else "failed"
     return {
         "schema_version": "1.0",
