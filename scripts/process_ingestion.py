@@ -35,6 +35,14 @@ try:
     from scripts.decision_output_audit import audit_decision_outputs
 except ModuleNotFoundError:
     from decision_output_audit import audit_decision_outputs
+try:
+    from scripts.semantic_context import extract_semantic_context
+except ModuleNotFoundError:
+    from semantic_context import extract_semantic_context
+try:
+    from scripts.project_registry import validate_registry
+except ModuleNotFoundError:
+    from project_registry import validate_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
@@ -163,12 +171,22 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "candidate_ids": sorted(candidate_ids),
         "assessment_at": assessment_at,
     }
-    input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
     project_registry_path = root / "data" / "projects" / "registry.json"
     project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
     existing_ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
+    semantic_context = extract_semantic_context(root, project_registry, evidence_ledger)
+    for addition in semantic_context["registry_additions"]:
+        project = next(item for item in project_registry["projects"] if item["project_id"] == addition["project_id"])
+        existing_ids = {item["snapshot_id"] for item in project.get("context_snapshots", [])}
+        if addition["snapshot"]["snapshot_id"] not in existing_ids:
+            project.setdefault("context_snapshots", []).append(addition["snapshot"])
+    if semantic_context["registry_additions"]:
+        validate_registry(project_registry)
+    inputs["semantic_context_snapshot_ids"] = sorted(item["snapshot_id"] for item in semantic_context["snapshots"])
+    inputs["semantic_context_evidence_request_ids"] = sorted(item["request_id"] for item in semantic_context["evidence_requests"])
+    input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
     portfolio_manifest = load_json(root / "data" / "portfolio" / "manifest.json")
     generated_at = assessment_at
     pra_run = run_pra(project_registry, evidence_ledger, portfolio_manifest, generated_at=generated_at)
@@ -230,6 +248,10 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "decision_output_audit_status": decision_output_audit["status"],
             "decision_output_audit_issue_count": len(decision_output_audit["issues"]),
             "decision_output_audit_reference_count": decision_output_audit["summary"]["evidence_reference_count"],
+            "semantic_context_snapshot_count": semantic_context["summary"]["accepted_snapshot_count"] + semantic_context["summary"]["partial_snapshot_count"],
+            "semantic_context_partial_snapshot_count": semantic_context["summary"]["partial_snapshot_count"],
+            "semantic_context_rejected_observation_count": semantic_context["summary"]["rejected_observation_count"],
+            "semantic_context_evidence_request_count": semantic_context["summary"]["evidence_request_count"],
         },
         "evidence_ledger": evidence_ledger,
         "pra_run": pra_run,
@@ -238,6 +260,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "proposal_history": proposal_history,
         "decision_claims": decision_claims,
         "decision_output_audit": decision_output_audit,
+        "semantic_context": semantic_context,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
