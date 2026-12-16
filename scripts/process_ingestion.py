@@ -2,7 +2,7 @@
 """Validate accepted ingestion inputs and build a deterministic inventory projection."""
 from __future__ import annotations
 import argparse, hashlib, json, os, sys
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -95,7 +95,11 @@ def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[
         paths = [path for path in paths if "checkpoints" not in path.relative_to(directory).parts]
     return paths
 
-def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = ROOT) -> dict[str, Any]:
+def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = ROOT, assessment_at: str | None = None) -> dict[str, Any]:
+    assessment_at = assessment_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    parsed_assessment_at = datetime.fromisoformat(assessment_at.replace("Z", "+00:00"))
+    if parsed_assessment_at.tzinfo is None:
+        raise ValueError("assessment_at must include a timezone")
     bundle_paths = collect_json(evidence_dir, exclude_checkpoints=True)
     candidate_paths = collect_json(candidate_dir)
     bundle_schema, candidate_schema = load_json(BUNDLE_SCHEMA), load_json(CANDIDATE_SCHEMA)
@@ -153,6 +157,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "projection_version": PROJECTION_VERSION,
         "bundle_ids": sorted(bundle_ids),
         "candidate_ids": sorted(candidate_ids),
+        "assessment_at": assessment_at,
     }
     input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
     project_registry_path = root / "data" / "projects" / "registry.json"
@@ -161,27 +166,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
     portfolio_manifest = load_json(root / "data" / "portfolio" / "manifest.json")
-    assessment_timestamps = [
-        item["created_at"] for item in evidence_ledger["bundles"]
-    ] + [
-        item["recorded_at"] for item in evidence_ledger["records"]
-    ]
-    observation_dir = root / "data" / "portfolio" / "observations"
-    for observation_path in collect_json(observation_dir):
-        observation = load_json(observation_path)
-        if isinstance(observation.get("observed_at"), str):
-            assessment_timestamps.append(observation["observed_at"])
-    if not assessment_timestamps:
-        assessment_timestamps = [
-            item["last_changed_at"] for item in portfolio_manifest.get("repositories", [])
-            if isinstance(item.get("last_changed_at"), str)
-        ]
-    if not assessment_timestamps:
-        raise ValueError("PRA requires a timestamped evidence, inventory, or portfolio observation")
-    generated_at = max(
-        assessment_timestamps,
-        key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")),
-    )
+    generated_at = assessment_at
     pra_run = run_pra(project_registry, evidence_ledger, portfolio_manifest, generated_at=generated_at)
     sbd_runs = [
         run_sbd(project_registry, evidence_ledger, pra_run, project["project_id"])
@@ -249,9 +234,10 @@ def main() -> int:
     parser.add_argument("--candidate-dir", type=Path, default=ROOT / "data" / "source-candidates" / "github")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--assessment-at", help="Timezone-aware ISO-8601 timestamp; pin this value to replay a projection deterministically.")
     args = parser.parse_args()
     try:
-        projection = build_projection(args.evidence_dir, args.candidate_dir, root=args.root)
+        projection = build_projection(args.evidence_dir, args.candidate_dir, root=args.root, assessment_at=args.assessment_at)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(projection, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
