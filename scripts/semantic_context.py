@@ -317,7 +317,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
         "source_requirements": source_requirements,
         "time_window": snapshot["observation_window"],
         "expected_discriminating_result": (
-            "Each supporting and contradicting locator resolves to exactly one project-attributed "
+            "Each retained supporting and contradicting locator has an owner-declared Evidence ID that resolves to exactly one project-attributed "
             "Evidence Ledger record and is current under the shared versioned freshness policy; contradictions remain explicitly classified."
         ),
         "decision_impact": (
