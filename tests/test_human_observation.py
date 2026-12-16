@@ -128,7 +128,10 @@ class HumanObservationContractTests(unittest.TestCase):
         registry = self._registry()
         project = next(item for item in registry["projects"] if item["project_id"] == VALID["project_id"])
         objective = next(item for item in project["objectives"] if item["objective_id"] == VALID["objective_id"])
-        objective["evidence_owner"] = "another-owner"
+        conflicting_contract = copy.deepcopy(objective["measurement_contracts"][0])
+        conflicting_contract["indicator_id"] = "conflicting-evidence-owner"
+        conflicting_contract["evidence_owner"] = "another-owner"
+        objective["measurement_contracts"].append(conflicting_contract)
         errors = validate_observation_against_registry(VALID, registry)
         self.assertTrue(any("exactly one unambiguous" in error for error in errors))
 
