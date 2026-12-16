@@ -32,6 +32,13 @@ class FreshnessPolicyTests(unittest.TestCase):
         self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:00Z")["state"], "current")
         self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:01Z")["state"], "stale")
 
+    def test_human_report_uses_explicit_capture_time_when_occurrence_time_is_absent(self):
+        record = self.record(evidence_class="human_reported", observation_type="bottleneck.signal", occurred_at=None)
+        record["observed_at"] = "2026-12-01T00:00:00Z"
+        result = assess_record_freshness(record, "2026-12-02T00:00:00Z")
+        self.assertEqual(result["state"], "current")
+        self.assertEqual(result["timestamp_basis"], "observed_at")
+
     def test_unknown_type_missing_time_and_future_time_are_not_assessed(self):
         self.assertEqual(assess_record_freshness(self.record(observation_type="github.repository.snapshot"), "2026-12-02T00:00:00Z")["state"], "not_assessed")
         self.assertEqual(assess_record_freshness(self.record(occurred_at=None), "2026-12-02T00:00:00Z")["state"], "not_assessed")
