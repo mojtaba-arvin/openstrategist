@@ -1,9 +1,14 @@
 """End-to-end decision-output traceability audit tests."""
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
+from jsonschema import Draft202012Validator
 from scripts.decision_output_audit import audit_decision_outputs
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def fixture():
@@ -116,6 +121,54 @@ class DecisionOutputAuditTests(unittest.TestCase):
         self.assertEqual(result["issues"], [])
         self.assertEqual(result["summary"]["sbd_candidate_count"], 1)
         self.assertGreater(result["summary"]["evidence_reference_count"], 0)
+
+    def test_audit_output_matches_versioned_schema(self):
+        result = self.audit(fixture())
+        schema = json.loads((ROOT / "schemas" / "decision-output-audit-v1.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator(schema).validate(result)
+
+    def test_no_hypothesis_allows_evidence_gathering_but_requires_no_action(self):
+        data = fixture()
+        data["sbd_runs"][0]["candidates"] = []
+        proposal = data["nba_proposals"][0]
+        proposal["options"] = [
+            {
+                "option_id": "gather-evidence",
+                "option_type": "gather_evidence",
+                "target_hypothesis_ids": [],
+                "evidence_basis": ["evidence-1"],
+                "rationale": "Resolve the objective-linked evidence gap.",
+                "expected_mechanism": "Collect a discriminating observation.",
+                "expected_outcome": "Determine whether a hypothesis is supportable.",
+                "risks": ["The evidence may remain inconclusive."],
+                "stop_change_conditions": ["Stop if the source cannot be attributed."],
+            },
+            {
+                "option_id": "defer",
+                "option_type": "defer",
+                "target_hypothesis_ids": [],
+                "evidence_basis": [],
+                "rationale": "Wait for valid evidence.",
+                "expected_mechanism": "Avoid premature commitment.",
+                "expected_outcome": "Reassess after new evidence.",
+                "risks": ["The current uncertainty remains."],
+                "stop_change_conditions": ["Reassess when new evidence arrives."],
+            },
+            {
+                "option_id": "no-action",
+                "option_type": "no_action",
+                "target_hypothesis_ids": [],
+                "evidence_basis": [],
+                "rationale": "Preserve the status quo.",
+                "expected_mechanism": "No intervention occurs.",
+                "expected_outcome": "No change is attributed to the proposal.",
+                "risks": ["The current uncertainty remains."],
+                "stop_change_conditions": ["Reassess when new evidence arrives."],
+            },
+        ]
+        proposal["recommended_option_id"] = "gather-evidence"
+        result = self.audit(data)
+        self.assertEqual(result["status"], "passed", result["issues"])
 
     def test_missing_pra_and_sbd_evidence_references_fail(self):
         data = fixture()
