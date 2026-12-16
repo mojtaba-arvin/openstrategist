@@ -246,10 +246,22 @@ class DecisionClaimTests(unittest.TestCase):
         with self.assertRaisesRegex(DecisionClaimError, "journal schema or digest"):
             self.build(ledger=ledger)
 
-    def test_bundle_digest_mismatch_blocks_claim(self):
+    def test_timestamp_only_recapture_matches_the_ledger_immutable_bundle_identity(self):
+        recaptured = copy.deepcopy(self.bundle)
+        recaptured["created_at"] = "2026-12-13T13:59:00Z"
+        recaptured["coverage"][0]["observed_from"] = "2026-12-13T13:59:00Z"
+        recaptured["coverage"][0]["observed_to"] = "2026-12-13T13:59:00Z"
+        recaptured["evidence"][0]["observed_at"] = "2026-12-13T13:59:00Z"
+        recaptured["evidence"][0]["recorded_at"] = "2026-12-13T13:59:01Z"
+        path = write_json(self.root / "recaptured.json", recaptured)
+        claim = self.build(bundle_path=path)["claims"][0]
+        self.assertEqual(claim["traceability_status"], "captured")
+        self.assertFalse(any("bundle_digest_mismatch" in item for item in claim["blockers"]))
+
+    def test_bundle_semantic_mismatch_still_blocks_claim(self):
         changed = copy.deepcopy(self.bundle)
-        changed["created_at"] = "2026-12-13T13:59:00Z"
-        path = write_json(self.root / "changed.json", changed)
+        changed["coverage"][0]["cursor"] = "different-page-cursor"
+        path = write_json(self.root / "changed-coverage.json", changed)
         claim = self.build(bundle_path=path)["claims"][0]
         self.assertEqual(claim["traceability_status"], "blocked")
         self.assertTrue(any("bundle_digest_mismatch" in item for item in claim["blockers"]))
