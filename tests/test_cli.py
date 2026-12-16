@@ -21,11 +21,11 @@ class FakeGitHubClient:
 
     def get_json(self, url: str):
         if url.endswith("/user"):
-            return {"id": self.owner_id, "login": "test-owner"}, {}
+            return {"id": self.owner_id, "login": "mojtaba-arvin"}, {}
         return {
             "id": 99887766,
-            "full_name": "test-owner/example-service",
-            "owner": {"id": self.repository_owner_id, "login": "test-owner"},
+            "full_name": "mojtaba-arvin/example-service",
+            "owner": {"id": self.repository_owner_id, "login": "mojtaba-arvin"},
             "visibility": "private",
             "private": True,
             "default_branch": "main",
@@ -50,14 +50,14 @@ class LocalFirstCliTests(unittest.TestCase):
                 project_id="project-example-service",
                 name="Example Service",
                 objective="Reduce verified deployment failures.",
-                repositories=["test-owner/example-service"],
+                repositories=["mojtaba-arvin/example-service"],
                 client=FakeGitHubClient(),
             )
             registry = read_json(root / "data" / "projects" / "registry.json")
             mapping = read_json(mapping_path)
             self.assertTrue(config.is_file())
             self.assertEqual(mapping["owner"]["github_user_id"], 6056661)
-            self.assertEqual(mapping["projects"][0]["repositories"], ["test-owner/example-service"])
+            self.assertEqual(mapping["projects"][0]["repositories"], ["mojtaba-arvin/example-service"])
             self.assertEqual(validate_mapping(mapping)[0]["project_id"], "project-example-service")
             project = next(item for item in registry["projects"] if item["project_id"] == "project-example-service")
             self.assertEqual(project["objectives"][0]["statement"], "Reduce verified deployment failures.")
@@ -90,7 +90,7 @@ class LocalFirstCliTests(unittest.TestCase):
                     project_id="project-openstrategist-demo",
                     name="Duplicate",
                     objective="Do not overwrite existing project.",
-                    repositories=["test-owner/example-service"],
+                    repositories=["mojtaba-arvin/example-service"],
                     client=FakeGitHubClient(),
                 )
 
