@@ -57,8 +57,8 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(report["registry_additions"], [])
 
     def test_extraction_is_deterministic_for_frozen_inputs(self):
-        first = extract_semantic_context(ROOT, self.registry, self.ledger)
-        second = extract_semantic_context(ROOT, self.registry, self.ledger)
+        first = extract_semantic_context(ROOT, self.registry, self.ledger, self.observation["captured_at"])
+        second = extract_semantic_context(ROOT, self.registry, self.ledger, self.observation["captured_at"])
         self.assertEqual(first, second)
         self.assertEqual(first["snapshots"][0]["snapshot_id"], second["snapshots"][0]["snapshot_id"])
 
@@ -82,14 +82,15 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(report["snapshots"], [])
 
     def test_partial_snapshot_preserves_privacy_and_evidence_boundaries(self):
-        report = extract_semantic_context(ROOT, self.registry, self.ledger)
+        report = extract_semantic_context(ROOT, self.registry, self.ledger, self.observation["captured_at"])
         snapshot = report["snapshots"][0]
         audit = snapshot["privacy_audit"]
         self.assertFalse(audit["raw_source_text_persisted"])
         self.assertFalse(audit["secret_detected"])
         self.assertIn("raw_issue_body", audit["excluded_fields"])
         self.assertIn("comments", audit["excluded_fields"])
-        self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
+        self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["status"], "partial")
 
 
