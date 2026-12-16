@@ -18,7 +18,7 @@ SECRET_PATTERNS = (
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]{20,}"),
 )
 EMAIL_PATTERN = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
-PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+\d{1,3}[\s.-]?)?\(?\d{2,4}\)?(?:[\s.-]\d{2,4}){2,3}(?!\w)")
+PHONE_PATTERN = re.compile(r"(?<!\w)(?!(?:19|20)\d{2}-\d{2}-\d{2}\b)(?:\+\d{1,3}[\s.-]?)?\(?\d{2,4}\)?(?:[\s.-]\d{2,4}){2,3}(?!\w)")
 IP_PATTERN = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 
 EXCLUDED_FIELDS = [
@@ -63,6 +63,20 @@ def _record_key(record: dict[str, Any]) -> tuple[str, str, str, str, str]:
         str(source.get("object_type", "")),
         str(source.get("object_id", "")),
     )
+
+
+def _secret_fields(value: Any, path: str = "$") -> list[str]:
+    found = []
+    if isinstance(value, str):
+        if any(pattern.search(value) for pattern in SECRET_PATTERNS):
+            found.append(path)
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            found.extend(_secret_fields(child, f"{path}.{key}"))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(_secret_fields(child, f"{path}[{index}]"))
+    return found
 
 
 def _sanitize_text(value: Any, path: str, privacy: dict[str, Any]) -> str | None:
@@ -327,6 +341,15 @@ def extract_semantic_context(
         observation_id = observation.get("observation_id", path.stem)
         project_id = observation.get("project_id")
         objective_id = observation.get("objective_id")
+        secret_fields = _secret_fields(observation)
+        if secret_fields:
+            rejected.append({
+                "observation_id": observation_id,
+                "project_id": project_id,
+                "objective_id": objective_id,
+                "reason_codes": ["secret_pattern_detected"],
+            })
+            continue
         schema_errors = validate_observation(observation)
         registry_errors = validate_observation_against_registry(observation, project_registry)
         if schema_errors or registry_errors:
@@ -395,24 +418,19 @@ def extract_semantic_context(
             })
             continue
 
-        supporting_refs, supporting_resolved, supporting_unmatched, support_states = _resolve_references(
+        supporting_refs, supporting_resolved, supporting_unmatched, _ = _resolve_references(
             observation.get("supporting_references", []),
             observation.get("supporting_evidence_ids", []),
             records,
             project_id,
         )
-        contradicting_refs, contradicting_resolved, contradicting_unmatched, contradict_states = _resolve_references(
+        contradicting_refs, contradicting_resolved, contradicting_unmatched, _ = _resolve_references(
             observation.get("contradicting_references", []),
             observation.get("contradicting_evidence_ids", []),
             records,
             project_id,
         )
         reference_results = supporting_refs + contradicting_refs
-        resolved_records = [
-            records[evidence_id]
-            for evidence_id in supporting_resolved + contradicting_resolved
-            if evidence_id in records
-        ]
         observation_records = [
             record for record in records.values()
             if record.get("evidence_class") == "human_reported"
@@ -438,14 +456,6 @@ def extract_semantic_context(
         objective = next(
             item for item in project.get("objectives", [])
             if item.get("objective_id") == objective_id
-        )
-        evidence_owner = next(
-            (
-                contract.get("evidence_owner")
-                for contract in objective.get("measurement_contracts", [])
-                if contract.get("evidence_owner")
-            ),
-            "project_owner",
         )
         reason_codes = []
         if not reference_complete or not declared_complete or not observation_provenance_complete:
