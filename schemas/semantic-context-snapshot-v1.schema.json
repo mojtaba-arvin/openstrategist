@@ -242,7 +242,11 @@
         "completeness_state",
         "freshness_state",
         "attribution_state",
-        "contradiction_state"
+        "contradiction_state",
+        "freshness_policy_version",
+        "assessment_at",
+        "observation_report_freshness_state",
+        "observation_report_freshness_assessment"
       ],
       "properties": {
         "observation_evidence_id": {
@@ -296,7 +300,7 @@
         },
         "freshness_state": {
           "enum": [
-            "fresh",
+            "current",
             "stale",
             "not_assessed",
             "unknown",
@@ -317,6 +321,24 @@
             "present",
             "none_reported"
           ]
+        },
+        "freshness_policy_version": {
+          "const": "1"
+        },
+        "assessment_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observation_report_freshness_state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed",
+            "unknown"
+          ]
+        },
+        "observation_report_freshness_assessment": {
+          "$ref": "#/$defs/freshness_assessment"
         }
       }
     },
@@ -445,7 +467,9 @@
         "resolution_method",
         "status",
         "attribution_state",
-        "freshness_state"
+        "freshness_state",
+        "ledger_freshness_state",
+        "freshness_assessment"
       ],
       "properties": {
         "provider": {
@@ -513,11 +537,56 @@
         },
         "freshness_state": {
           "enum": [
-            "fresh",
+            "current",
             "stale",
             "not_assessed",
             "unknown"
           ]
+        },
+        "ledger_freshness_state": {
+          "type": "string"
+        },
+        "freshness_assessment": {
+          "$ref": "#/$defs/freshness_assessment"
+        }
+      }
+    },
+    "freshness_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_version",
+        "state",
+        "reason",
+        "threshold_days"
+      ],
+      "properties": {
+        "policy_version": {
+          "const": "1"
+        },
+        "state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "threshold_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "timestamp_basis": {
+          "type": "string"
+        },
+        "age_days": {
+          "type": "number",
+          "minimum": 0
         }
       }
     }
