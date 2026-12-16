@@ -130,6 +130,11 @@ jobs:
               raise SystemExit("NBA exposed an intervention option without a defensible hypothesis")
           if report["summary"]["decision_claims_blocked"] != 0:
               raise SystemExit("smoke output contains blocked decision claims")
+          audit = report.get("decision_output_audit", {})
+          if audit.get("status") != "passed" or audit.get("issues"):
+              raise SystemExit("end-to-end decision output audit did not pass")
+          if report["summary"].get("decision_output_audit_issue_count") != 0:
+              raise SystemExit("projection summary reports decision output audit issues")
           if (root / "data/executions/ledger.json").exists():
               raise SystemExit("read-only local-first smoke must not create execution records")
           print(json.dumps({
