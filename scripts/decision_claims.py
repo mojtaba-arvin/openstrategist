@@ -12,10 +12,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.evidence_ledger import digest, evidence_record_digest
-    from scripts.freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
+    from scripts.freshness import assess_record_freshness
 except ModuleNotFoundError:
     from evidence_ledger import digest, evidence_record_digest
-    from freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
+    from freshness import assess_record_freshness
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
