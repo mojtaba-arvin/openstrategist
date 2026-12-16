@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -264,6 +264,10 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
         return "issue", object_id, item.get("updated_at") or item.get("created_at"), payload
     if kind == "pull_request":
         object_id = str(item.get("id", ""))
+        head = item.get("head") if isinstance(item.get("head"), dict) else {}
+        base = item.get("base") if isinstance(item.get("base"), dict) else {}
+        head_repo = head.get("repo") if isinstance(head.get("repo"), dict) else {}
+        base_repo = base.get("repo") if isinstance(base.get("repo"), dict) else {}
         payload = {
             "number": item.get("number"),
             "state": item.get("state"),
@@ -273,6 +277,10 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
             "updated_at": item.get("updated_at"),
             "closed_at": item.get("closed_at"),
             "merged_at": item.get("merged_at"),
+            "base_ref": base.get("ref"),
+            "base_repository_id": base_repo.get("id"),
+            "head_sha": head.get("sha"),
+            "head_repository_id": head_repo.get("id"),
         }
         return "pull_request", object_id, item.get("merged_at") or item.get("updated_at") or item.get("created_at"), payload
     if kind == "release":
@@ -305,6 +313,33 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
             "head_sha": item.get("head_sha"),
         }
         return "workflow_run", object_id, item.get("run_started_at") or item.get("created_at"), payload
+    if kind == "check_run":
+        object_id = str(item.get("id", ""))
+        check_suite = item.get("check_suite") if isinstance(item.get("check_suite"), dict) else {}
+        app = item.get("app") if isinstance(item.get("app"), dict) else {}
+        payload = {
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "status": item.get("status"),
+            "conclusion": item.get("conclusion"),
+            "started_at": item.get("started_at"),
+            "completed_at": item.get("completed_at"),
+            "head_sha": item.get("head_sha"),
+            "check_suite_id": check_suite.get("id"),
+            "app_slug": app.get("slug"),
+        }
+        return "check_run", object_id, item.get("completed_at") or item.get("started_at") or item.get("created_at"), payload
+    if kind == "commit_status":
+        object_id = str(item.get("id", ""))
+        payload = {
+            "id": item.get("id"),
+            "context": item.get("context"),
+            "state": item.get("state"),
+            "created_at": item.get("created_at"),
+            "updated_at": item.get("updated_at"),
+            "sha": item.get("sha"),
+        }
+        return "commit_status", object_id, item.get("updated_at") or item.get("created_at"), payload
     raise ValueError(f"unsupported GitHub evidence kind: {kind}")
 
 
@@ -375,6 +410,37 @@ def deduplicate_evidence(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(unique.values())
 
 
+def _parse_utc(value: str | None) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def _eligible_pr_head(
+    item: dict[str, Any], *, repository_id: str, default_branch: str,
+    observed_at: str, max_age_days: int,
+) -> bool:
+    head = item.get("head") if isinstance(item.get("head"), dict) else {}
+    base = item.get("base") if isinstance(item.get("base"), dict) else {}
+    head_repo = head.get("repo") if isinstance(head.get("repo"), dict) else {}
+    base_repo = base.get("repo") if isinstance(base.get("repo"), dict) else {}
+    head_sha = head.get("sha")
+    if str(head_repo.get("id", "")) != repository_id:
+        return False
+    if str(base_repo.get("id", "")) != repository_id or base.get("ref") != default_branch:
+        return False
+    if not isinstance(head_sha, str) or not re.fullmatch(r"[a-f0-9]{40}", head_sha):
+        return False
+    updated_at = _parse_utc(item.get("updated_at") or item.get("created_at"))
+    observed = _parse_utc(observed_at)
+    if updated_at is None or observed is None:
+        return False
+    return updated_at >= observed - timedelta(days=max_age_days)
+
+
 def collect_project(
     client: GitHubClient,
     project: dict[str, Any],
@@ -383,7 +449,10 @@ def collect_project(
     capture_method: str = "cli",
     expected_repository_id: str | None = None,
     require_public: bool = False,
+    max_pr_checks: int = 5,
 ) -> dict[str, Any]:
+    if not 1 <= max_pr_checks <= 25:
+        raise ValueError("max_pr_checks must be between 1 and 25")
     observed_at = utc_now()
     evidence: list[dict[str, Any]] = []
     coverage: list[dict[str, Any]] = []
@@ -469,6 +538,8 @@ def collect_project(
         if repository_evidence:
             evidence.append(repository_evidence)
 
+        eligible_pull_requests: list[dict[str, Any]] = []
+        pull_request_list_state: tuple[str, str | None, str | None, str] | None = None
         for endpoint, kind, items_key in endpoints:
             scope = "workflow_runs" if endpoint == "actions/runs" else (
                 "pull_requests" if endpoint == "pulls" else endpoint
@@ -494,6 +565,8 @@ def collect_project(
                         status="unavailable", reason=str(exc), cursor=None,
                     ),
                 })
+                if endpoint == "pulls":
+                    pull_request_list_state = ("unavailable", str(exc), None, url)
                 continue
             coverage.append({
                 "source_ref": source_ref(repository, repository_id),
@@ -508,6 +581,16 @@ def collect_project(
                     status=status, reason=reason, cursor=cursor,
                 ),
             })
+            if endpoint == "pulls":
+                pull_request_list_state = (status, reason, cursor, url)
+                eligible_pull_requests = [
+                    item for item in items
+                    if _eligible_pr_head(
+                        item, repository_id=repository_id,
+                        default_branch=str(repo.get("default_branch") or ""),
+                        observed_at=observed_at, max_age_days=30,
+                    )
+                ]
             for item in items:
                 if endpoint == "issues" and "pull_request" in item:
                     continue
@@ -518,6 +601,90 @@ def collect_project(
                 )
                 if record:
                     evidence.append(record)
+
+        selected_pull_requests = sorted(
+            eligible_pull_requests,
+            key=lambda item: item.get("updated_at") or item.get("created_at") or "",
+            reverse=True,
+        )[:max_pr_checks]
+        pull_state, pull_reason, pull_cursor, pull_url = pull_request_list_state or (
+            "unavailable", "pull request endpoint was not observed", None, f"{base}/pulls?per_page=100&state=all"
+        )
+        check_coverage_status = (
+            "unavailable" if pull_state == "unavailable"
+            else "partial" if pull_state != "complete_for_declared_scope" or len(eligible_pull_requests) > max_pr_checks
+            else "complete_for_declared_scope"
+        )
+        check_coverage_reason = pull_reason
+        if not eligible_pull_requests and check_coverage_status == "complete_for_declared_scope":
+            check_coverage_reason = "no recent same-repository pull requests target the default branch"
+        if len(eligible_pull_requests) > max_pr_checks:
+            cap_reason = f"max-pr-checks limit ({max_pr_checks}) reached"
+            check_coverage_reason = f"{check_coverage_reason}; {cap_reason}" if check_coverage_reason else cap_reason
+        coverage_scope = f"pull_request_check_coverage:max_pr_checks={max_pr_checks}"
+        coverage.append({
+            "source_ref": source_ref(repository, repository_id),
+            "scope": coverage_scope,
+            "status": check_coverage_status,
+            "reason": check_coverage_reason,
+            "observed_from": observed_at,
+            "observed_to": observed_at,
+            "cursor": pull_cursor,
+            **query_provenance(
+                repository_id, coverage_scope, pull_url, max_pages=max_pages,
+                status=check_coverage_status, reason=check_coverage_reason, cursor=pull_cursor,
+            ),
+        })
+
+        for pull_request in selected_pull_requests:
+            number = pull_request.get("number")
+            head = pull_request.get("head") if isinstance(pull_request.get("head"), dict) else {}
+            head_sha = head.get("sha")
+            for endpoint, kind, items_key, scope_name in (
+                ("check-runs", "check_run", "check_runs", "check_runs"),
+                ("statuses", "commit_status", None, "commit_statuses"),
+            ):
+                request_url = f"{base}/commits/{head_sha}/{endpoint}?per_page=100"
+                scope = f"{scope_name}:pull/{number}:head/{head_sha}"
+                try:
+                    items, status, reason, cursor = client.get_paginated(
+                        request_url, items_key=items_key, max_pages=1
+                    )
+                except (GitHubAPIError, RuntimeError) as exc:
+                    status, reason, cursor, items = "unavailable", str(exc), None, []
+                matching_items = []
+                mismatched_head = False
+                for item in items:
+                    item_sha = item.get("head_sha") if kind == "check_run" else item.get("sha")
+                    if item_sha and item_sha != head_sha:
+                        mismatched_head = True
+                        continue
+                    matching_items.append(item)
+                if mismatched_head:
+                    status = "partial"
+                    mismatch_reason = "one or more returned records did not match the requested pull-request head SHA"
+                    reason = f"{reason}; {mismatch_reason}" if reason else mismatch_reason
+                coverage.append({
+                    "source_ref": source_ref(repository, repository_id),
+                    "scope": scope,
+                    "status": status,
+                    "reason": reason,
+                    "observed_from": observed_at,
+                    "observed_to": observed_at,
+                    "cursor": cursor,
+                    **query_provenance(
+                        repository_id, scope, request_url, max_pages=1,
+                        status=status, reason=reason, cursor=cursor,
+                    ),
+                })
+                for item in matching_items:
+                    record = make_evidence(
+                        repository_id, kind, item, project_id=project["project_id"],
+                        observed_at=observed_at, recorded_at=observed_at, capture_method=capture_method,
+                        coverage_status=status, coverage_reason=reason,
+                    )
+                    if record:
+                        evidence.append(record)
 
     evidence = deduplicate_evidence(evidence)
     recorded_at = utc_now()
@@ -578,9 +745,12 @@ def main() -> int:
     parser.add_argument("--candidate-output", type=Path, help="Write the provisional source-candidate manifest")
     parser.add_argument("--output-dir", required=True, type=Path, help="Local output directory")
     parser.add_argument("--max-pages-per-endpoint", type=int, default=DEFAULT_MAX_PAGES)
+    parser.add_argument("--max-pr-checks", type=int, default=5)
     args = parser.parse_args()
     if not 1 <= args.max_pages_per_endpoint <= 100:
         parser.error("--max-pages-per-endpoint must be between 1 and 100")
+    if not 1 <= args.max_pr_checks <= 25:
+        parser.error("--max-pr-checks must be between 1 and 25")
     try:
         if args.repository:
             if not args.repository_id or not args.repository_id.isdigit() or not args.project_id:
@@ -625,6 +795,7 @@ def main() -> int:
             bundles = [collect_project(
                 client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method,
                 expected_repository_id=args.repository_id, require_public=True,
+                max_pr_checks=args.max_pr_checks,
             )]
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
@@ -633,7 +804,7 @@ def main() -> int:
         bundles = [
             collect_project(
                 client, project, max_pages=args.max_pages_per_endpoint, capture_method=capture_method,
-                require_public=True,
+                require_public=True, max_pr_checks=args.max_pr_checks,
             )
             for project in mapping_projects or []
         ]

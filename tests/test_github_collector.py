@@ -157,7 +157,8 @@ class NormalizationTests(unittest.TestCase):
                 "merged_at": "2026-12-03T00:00:00Z", "created_at": "2026-12-01T00:00:00Z",
                 "updated_at": "2026-12-03T00:00:00Z", "closed_at": "2026-12-03T00:00:00Z",
                 "title": "excluded", "body": "excluded", "user": {"login": "excluded"},
-                "head": {"ref": "excluded"}, "base": {"ref": "excluded"},
+                "head": {"ref": "excluded", "sha": "a" * 40, "repo": {"id": 123}},
+                "base": {"ref": "main", "repo": {"id": 123}},
             },
             "release": {
                 "id": 4, "tag_name": "v1.0.0", "draft": False, "prerelease": False,
@@ -177,11 +178,25 @@ class NormalizationTests(unittest.TestCase):
                 "head_sha": "b" * 40, "display_title": "excluded", "logs_url": "excluded",
                 "actor": {"login": "excluded"},
             },
+            "check_run": {
+                "id": 6, "name": "policy-gate", "status": "completed", "conclusion": "success",
+                "started_at": "2026-12-01T00:01:00Z", "completed_at": "2026-12-01T00:02:00Z",
+                "head_sha": "c" * 40, "check_suite": {"id": 7}, "app": {"slug": "github-actions"},
+                "details_url": "excluded", "external_id": "excluded", "output": {"summary": "excluded"},
+            },
+            "commit_status": {
+                "id": 8, "context": "policy-gate", "state": "success",
+                "created_at": "2026-12-01T00:01:00Z", "updated_at": "2026-12-01T00:02:00Z",
+                "sha": "d" * 40, "description": "excluded", "target_url": "excluded",
+                "creator": {"login": "excluded"},
+            },
         }
         matrix = (Path(__file__).resolve().parents[1] / "docs/architecture/evidence-coverage-matrix.md").read_text(encoding="utf-8")
         self.assertIn("objective-evidence-grounded-decision-support-pilot", matrix)
         self.assertIn("policy-gate-success-rate", matrix)
-        self.assertIn("base branch and required-check context are absent", matrix)
+        self.assertIn("PR-head check runs", matrix)
+        self.assertIn("PR-head commit statuses", matrix)
+        self.assertIn("Missing or partial check coverage remains unknown, never success.", matrix)
         for kind, item in fixtures.items():
             with self.subTest(kind=kind):
                 _, _, _, payload = sanitize_object(kind, item)
@@ -278,6 +293,116 @@ class FakeClient:
                       "updated_at": "2026-12-02T00:01:00Z", "head_sha": "abc123"}],
                     "complete_for_declared_scope", None, "page=1")
         raise AssertionError(url)
+
+
+class CheckEvidenceClient(FakeClient):
+    HEAD_SHA = "a" * 40
+
+    def get_paginated(self, url, *, items_key=None, max_pages=10):
+        if "/issues?" in url:
+            return ([], "complete_for_declared_scope", None, "page=1")
+        if "/pulls?" in url:
+            return ([
+                {
+                    "id": 21, "number": 226, "state": "closed", "draft": False,
+                    "merged_at": "2026-12-16T11:12:26Z", "created_at": "2026-12-16T10:43:00Z",
+                    "updated_at": "2026-12-16T11:12:26Z",
+                    "head": {"sha": self.HEAD_SHA, "repo": {"id": 123}},
+                    "base": {"ref": "main", "repo": {"id": 123}},
+                },
+                {
+                    "id": 22, "number": 227, "state": "closed", "draft": False,
+                    "merged_at": "2026-12-16T10:00:00Z", "created_at": "2026-12-16T09:00:00Z",
+                    "updated_at": "2026-12-16T10:00:00Z",
+                    "head": {"sha": "b" * 40, "repo": {"id": 999}},
+                    "base": {"ref": "main", "repo": {"id": 123}},
+                },
+                {
+                    "id": 23, "number": 228, "state": "closed", "draft": False,
+                    "merged_at": "2026-12-16T09:00:00Z", "created_at": "2026-12-16T08:00:00Z",
+                    "updated_at": "2026-12-16T09:00:00Z",
+                    "head": {"sha": "c" * 40, "repo": {"id": 123}},
+                    "base": {"ref": "develop", "repo": {"id": 123}},
+                },
+            ], "complete_for_declared_scope", None, "page=1")
+        if "/check-runs?" in url:
+            return ([
+                {
+                    "id": 301, "name": "policy-tests", "status": "completed", "conclusion": "success",
+                    "started_at": "2026-12-16T10:45:00Z", "completed_at": "2026-12-16T10:48:00Z",
+                    "head_sha": self.HEAD_SHA, "check_suite": {"id": 401}, "app": {"slug": "github-actions"},
+                    "details_url": "excluded", "output": {"summary": "excluded"},
+                },
+                {
+                    "id": 302, "name": "policy-gate", "status": "completed", "conclusion": "success",
+                    "started_at": "2026-12-16T10:48:00Z", "completed_at": "2026-12-16T10:49:00Z",
+                    "head_sha": self.HEAD_SHA, "check_suite": {"id": 402}, "app": {"slug": "github-actions"},
+                },
+                {
+                    "id": 303, "name": "wrong-head", "status": "completed", "conclusion": "success",
+                    "started_at": "2026-12-16T10:48:00Z", "completed_at": "2026-12-16T10:49:00Z",
+                    "head_sha": "b" * 40, "check_suite": {"id": 403}, "app": {"slug": "github-actions"},
+                },
+            ], "complete_for_declared_scope", None, "page=1")
+        if "/statuses?" in url:
+            return ([{
+                "id": 501, "context": "policy-gate", "state": "success",
+                "created_at": "2026-12-16T10:48:00Z", "updated_at": "2026-12-16T10:49:00Z",
+                "sha": self.HEAD_SHA, "description": "excluded", "target_url": "excluded",
+                "creator": {"login": "excluded"},
+            }], "complete_for_declared_scope", None, "page=1")
+        if "/releases?" in url or "/commits?" in url or "/actions/runs?" in url:
+            return ([], "complete_for_declared_scope", None, "page=1")
+        raise AssertionError(url)
+
+
+class CheckEvidenceCollectionTests(unittest.TestCase):
+    def test_collects_exact_same_repo_default_branch_pr_head_checks_and_statuses(self):
+        bundle = collect_project(
+            CheckEvidenceClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+            max_pr_checks=5,
+        )
+        check_records = [x for x in bundle["evidence"] if x["source"]["object_type"] == "check_run"]
+        status_records = [x for x in bundle["evidence"] if x["source"]["object_type"] == "commit_status"]
+        self.assertEqual({x["source"]["object_id"] for x in check_records}, {"301", "302"})
+        self.assertEqual({x["source"]["object_id"] for x in status_records}, {"501"})
+        self.assertTrue(all(x["payload"]["head_sha"] == CheckEvidenceClient.HEAD_SHA for x in check_records))
+        self.assertTrue(all(x["payload"]["sha"] == CheckEvidenceClient.HEAD_SHA for x in status_records))
+        policy_gate = next(x for x in check_records if x["payload"]["name"] == "policy-gate")
+        self.assertEqual(policy_gate["payload"]["conclusion"], "success")
+        self.assertNotIn("details_url", policy_gate["payload"])
+        self.assertNotIn("output", policy_gate["payload"])
+        self.assertNotIn("description", status_records[0]["payload"])
+        self.assertNotIn("target_url", status_records[0]["payload"])
+        scopes = [x["scope"] for x in bundle["coverage"]]
+        self.assertTrue(any(x.startswith("check_runs:pull/226:head/") for x in scopes))
+        self.assertTrue(any(x.startswith("commit_statuses:pull/226:head/") for x in scopes))
+        self.assertTrue(any(x == "pull_request_check_coverage:max_pr_checks=5" for x in scopes))
+        self.assertEqual(validate_bundle(bundle), [])
+
+    def test_check_run_rate_limit_is_recorded_without_failing_other_scopes(self):
+        class RateLimitedCheckClient(CheckEvidenceClient):
+            def get_paginated(self, url, *, items_key=None, max_pages=10):
+                if "/check-runs?" in url:
+                    raise GitHubAPIError(403, "HTTP 403 (GitHub API rate limit exhausted)")
+                return super().get_paginated(url, items_key=items_key, max_pages=max_pages)
+
+        bundle = collect_project(
+            RateLimitedCheckClient(),
+            {"project_id": "project-alpha", "repositories": ["owner/sample"]},
+            max_pages=1,
+            capture_method="cli",
+        )
+        self.assertFalse(any(x["source"]["object_type"] == "check_run" for x in bundle["evidence"]))
+        self.assertTrue(any(
+            x["scope"].startswith("check_runs:pull/226") and x["status"] == "unavailable"
+            for x in bundle["coverage"]
+        ))
+        self.assertTrue(any(x["source"]["object_type"] == "commit_status" for x in bundle["evidence"]))
+        self.assertEqual(validate_bundle(bundle), [])
 
 
 class PaginationClient(GitHubClient):
