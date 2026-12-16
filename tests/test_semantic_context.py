@@ -178,6 +178,32 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertEqual(snapshot["status"], "partial")
         self.assertTrue(any("freshness_not_fresh" in item["reason_codes"] for item in result["evidence_requests"][0]["source_requirements"]))
 
+    def test_missing_source_locator_stays_unresolved(self):
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        ledger["records"] = [
+            record for record in ledger["records"]
+            if record["source"].get("object_id") != "7019666458"
+        ]
+        result = self._extract(observation, ledger)
+        snapshot = result["snapshots"][0]
+        fourth = next(item for item in snapshot["evidence"]["references"] if item["object_id"] == "7019666458")
+        self.assertEqual(fourth["status"], "unresolved")
+        self.assertNotIn("github:sha256:815918eebcc0b4a1b1b2c3d4e5f678901234567890abcdef1234567890abcdef", snapshot["evidence"]["resolved_supporting_evidence_ids"])
+
+    def test_ambiguous_source_locator_is_not_auto_selected(self):
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        fourth = next(record for record in ledger["records"] if record["source"].get("object_id") == "7019666458")
+        duplicate = copy.deepcopy(fourth)
+        duplicate["evidence_id"] = "github:sha256:duplicate-fourth-locator"
+        ledger["records"].append(duplicate)
+        result = self._extract(observation, ledger)
+        snapshot = result["snapshots"][0]
+        fourth_reference = next(item for item in snapshot["evidence"]["references"] if item["object_id"] == "7019666458")
+        self.assertEqual(fourth_reference["status"], "ambiguous")
+        self.assertIsNone(fourth_reference["resolved_evidence_id"])
+
     def test_unattributed_evidence_is_not_projected_as_support(self):
         observation = observation_fixture()
         ledger = ledger_fixture(observation)
