@@ -38,6 +38,13 @@ def assess_record_freshness(record: dict[str, Any], assessment_at: str) -> dict[
     if days is None:
         return {"state": "not_assessed", "reason": "no_policy_for_observation_type", "threshold_days": None}
     occurred_at = record.get("occurred_at")
+    timestamp_basis = "occurred_at"
+    if record.get("evidence_class") == "human_reported" and not occurred_at:
+        # For a human report, observed_at is the explicit intake/capture instant.
+        # It is a valid timestamp for freshness of the report itself, not proof
+        # that the underlying symptom began at that instant.
+        occurred_at = record.get("observed_at")
+        timestamp_basis = "observed_at"
     if not isinstance(occurred_at, str) or not occurred_at:
         return {"state": "not_assessed", "reason": "source_timestamp_missing", "threshold_days": days}
     try:
@@ -53,6 +60,7 @@ def assess_record_freshness(record: dict[str, Any], assessment_at: str) -> dict[
         "state": "current" if age_days <= days else "stale",
         "reason": "within_threshold" if age_days <= days else "threshold_exceeded",
         "threshold_days": days,
+        "timestamp_basis": timestamp_basis,
         "age_days": round(age_days, 6),
     }
 
