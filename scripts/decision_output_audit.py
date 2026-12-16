@@ -198,6 +198,16 @@ def audit_decision_outputs(
         recommended = proposal.get("recommended_option_id")
         if recommended is not None and recommended not in option_ids:
             add("unresolved_recommended_option", f"{path}.recommended_option_id")
+        if not project_hypotheses.get(project_id):
+            option_types = {option.get("option_type") for option in options}
+            if "no_action" not in option_types:
+                add("no_action_option_missing_without_hypothesis", f"{path}.options")
+            if option_types.intersection(ACTION_OPTIONS | {"falsification_test"}):
+                add("action_option_present_without_hypothesis", f"{path}.options")
+            if recommended is not None:
+                selected = next((option for option in options if option.get("option_id") == recommended), None)
+                if selected and selected.get("option_type") not in SAFE_NO_HYPOTHESIS_OPTIONS:
+                    add("unsafe_recommendation_without_hypothesis", f"{path}.recommended_option_id")
         if not isinstance(proposal.get("human_boundary"), str) or not proposal.get("human_boundary").strip():
             add("missing_human_boundary", f"{path}.human_boundary")
         authorization = proposal.get("execution_authorization")
