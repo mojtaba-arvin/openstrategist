@@ -133,6 +133,8 @@ def _candidate(
             raise SBDError(f"signal references unknown evidence: {evidence_id}")
         if linked["evidence_class"] not in ALLOWED_CLASSES or linked["attribution"]["state"] != "project_specific" or linked["attribution"]["project_ids"] != [project_id]:
             raise SBDError(f"signal evidence is not project-specific source evidence: {evidence_id}")
+        if linked["attribution"]["freshness_state"] != "current":
+            raise SBDError(f"signal evidence is not current under freshness policy v{FRESHNESS_POLICY_VERSION}: {evidence_id}")
 
     support_claims = payload.get("supporting_evidence_claims", {})
     contradict_claims = payload.get("contradicting_evidence_claims", {})
