@@ -246,7 +246,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
 
 
     def test_schema_references_resolve_locally_without_network(self):
-        with patch("urllib.request.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):
+        with patch("jsonschema.validators.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):
             report = self._extract(observation_fixture())
         self.assertEqual(report["summary"]["partial_snapshot_count"], 1)
 
