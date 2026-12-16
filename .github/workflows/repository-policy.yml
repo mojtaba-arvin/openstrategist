@@ -121,8 +121,13 @@ jobs:
               raise SystemExit("NBA output omitted the initialized project")
           if not any(option.get("option_type") == "no_action" for option in nba.get("options", [])):
               raise SystemExit("NBA omitted the explicit no-action option without a defensible hypothesis")
-          if nba.get("recommended_option_id") not in (None, "no-action", "defer-until-trigger"):
-              raise SystemExit("NBA recommended an intervention without a defensible hypothesis")
+          recommended_id = nba.get("recommended_option_id")
+          if recommended_id:
+              recommended = next((option for option in nba.get("options", []) if option.get("option_id") == recommended_id), None)
+              if recommended is None or recommended.get("option_type") not in {"gather_evidence", "no_action", "defer"}:
+                  raise SystemExit("NBA recommended an intervention without a defensible hypothesis")
+          if any(option.get("option_type") in {"intervention", "reversible_experiment", "falsification_test"} for option in nba.get("options", [])):
+              raise SystemExit("NBA exposed an intervention option without a defensible hypothesis")
           if report["summary"]["decision_claims_blocked"] != 0:
               raise SystemExit("smoke output contains blocked decision claims")
           if (root / "data/executions/ledger.json").exists():
