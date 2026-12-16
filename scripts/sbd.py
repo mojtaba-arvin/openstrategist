@@ -11,9 +11,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry
+    from scripts.freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry
+    from freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 SBD_SCHEMA = ROOT / "schemas" / "sbd-run-v1.schema.json"
@@ -131,6 +133,8 @@ def _candidate(
             raise SBDError(f"signal references unknown evidence: {evidence_id}")
         if linked["evidence_class"] not in ALLOWED_CLASSES or linked["attribution"]["state"] != "project_specific" or linked["attribution"]["project_ids"] != [project_id]:
             raise SBDError(f"signal evidence is not project-specific source evidence: {evidence_id}")
+        if linked["attribution"]["freshness_state"] != "current":
+            raise SBDError(f"signal evidence is not current under freshness policy v{FRESHNESS_POLICY_VERSION}: {evidence_id}")
 
     support_claims = payload.get("supporting_evidence_claims", {})
     contradict_claims = payload.get("contradicting_evidence_claims", {})
@@ -310,9 +314,15 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
 
     project = projects[project_id]
     objective_ids = {item["objective_id"] for item in project["objectives"]}
-    records = {item["evidence_id"]: item for item in validated_ledger["records"]}
+    assessment_at = pra_run["generated_at"]
+    records = {}
+    for original in validated_ledger["records"]:
+        record = dict(original)
+        record["attribution"] = dict(original["attribution"])
+        record["attribution"]["freshness_state"] = assess_record_freshness(original, assessment_at)["state"]
+        records[record["evidence_id"]] = record
     candidates, rejected, model_hints = [], [], []
-    for record in validated_ledger["records"]:
+    for record in records.values():
         if record["observation_type"] != "bottleneck.signal":
             continue
         if record["evidence_class"] == "model_inferred":
@@ -323,6 +333,13 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             continue
         if record["attribution"]["state"] != "project_specific" or record["attribution"]["project_ids"] != [project_id]:
             rejected.append({"evidence_id": record["evidence_id"], "reason": "Signal is not explicitly attributed to this project."})
+            continue
+        freshness_state = record["attribution"]["freshness_state"]
+        if freshness_state != "current":
+            rejected.append({
+                "evidence_id": record["evidence_id"],
+                "reason": f"Signal freshness is {freshness_state} under policy v{FRESHNESS_POLICY_VERSION}; only current evidence can support a proposed bottleneck hypothesis.",
+            })
             continue
         if not objective_ids:
             rejected.append({"evidence_id": record["evidence_id"], "reason": "Project has no declared objective; SBD will not manufacture an objective."})
