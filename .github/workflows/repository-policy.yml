@@ -109,7 +109,7 @@ jobs:
           project_id = "project-local-first-smoke"
           if report["summary"]["bundle_count"] < 1 or report["summary"]["evidence_count"] < 1:
               raise SystemExit("local-first smoke did not collect evidence")
-          if not any(item.get("project_id") == project_id for item in report["pra_run"]["assessments"]):
+          if not any(item.get("subject", {}).get("project_id") == project_id for item in report["pra_run"]["assessments"]):
               raise SystemExit("PRA output omitted the initialized project")
           sbd = next((item for item in report["sbd_runs"] if item.get("inputs", {}).get("project_id") == project_id), None)
           if sbd is None:
