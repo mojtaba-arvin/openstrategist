@@ -139,7 +139,7 @@ def _resolve_references(
     declared_ids: list[str],
     records: dict[str, dict[str, Any]],
     project_id: str,
-) -> tuple[list[dict[str, Any]], list[str], list[str], list[str]]:
+) -> tuple[list[dict[str, Any]], list[str], list[str]]:
     declared_by_key: dict[tuple[str, str, str, str, str], list[str]] = {}
     unmatched_declared: list[str] = []
     for evidence_id in declared_ids:
@@ -151,9 +151,6 @@ def _resolve_references(
 
     resolved_ids: list[str] = []
     reference_results: list[dict[str, Any]] = []
-    unmatched_refs: list[dict[str, Any]] = []
-    freshness_states: list[str] = []
-    attribution_states: list[str] = []
 
     for reference in references:
         key = _reference_key(reference)
@@ -190,14 +187,9 @@ def _resolve_references(
         freshness_state = _record_freshness(record) if record else "unknown"
         if record and attribution_state in {"project_specific", "shared"}:
             resolved_ids.append(evidence_id)
-            freshness_states.append(freshness_state)
-            attribution_states.append(attribution_state)
         elif record:
             status = "unattributed"
             resolution_method = "attribution_rejected"
-        if status != "resolved":
-            unmatched_refs.append(reference)
-
         reference_results.append({
             **reference,
             "declared_evidence_id": declared_matches[0] if len(declared_matches) == 1 else None,
@@ -217,7 +209,7 @@ def _resolve_references(
         if evidence_id not in mapped_declared and evidence_id not in unmatched_declared:
             unmatched_declared.append(evidence_id)
 
-    return reference_results, sorted(set(resolved_ids)), sorted(set(unmatched_declared)), freshness_states + attribution_states
+    return reference_results, sorted(set(resolved_ids)), sorted(set(unmatched_declared))
 
 
 def _aggregate_freshness(states: list[str]) -> str:
@@ -423,13 +415,13 @@ def extract_semantic_context(
             })
             continue
 
-        supporting_refs, supporting_resolved, supporting_unmatched, _ = _resolve_references(
+        supporting_refs, supporting_resolved, supporting_unmatched = _resolve_references(
             observation.get("supporting_references", []),
             observation.get("supporting_evidence_ids", []),
             records,
             project_id,
         )
-        contradicting_refs, contradicting_resolved, contradicting_unmatched, _ = _resolve_references(
+        contradicting_refs, contradicting_resolved, contradicting_unmatched = _resolve_references(
             observation.get("contradicting_references", []),
             observation.get("contradicting_evidence_ids", []),
             records,
