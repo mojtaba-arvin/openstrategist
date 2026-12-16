@@ -48,7 +48,8 @@ class SemanticContextTests(unittest.TestCase):
         self.assertTrue(all(item["status"] != "resolved" for item in snapshot["evidence"]["references"]))
         request = report["evidence_requests"][0]
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
-        self.assertIn("freshness window", request["question"])
+        self.assertIn("source timestamps", request["question"])
+        self.assertIn("freshness policy", request["question"])
         self.assertEqual(len(request["source_requirements"]), 4)
         self.assertTrue(all("evidence_reference_incomplete" in item["reason_codes"] for item in request["source_requirements"]))
         self.assertTrue(any("freshness_not_assessed" in item["reason_codes"] for item in request["source_requirements"]))
