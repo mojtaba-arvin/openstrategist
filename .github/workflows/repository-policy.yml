@@ -59,6 +59,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install pinned test dependencies
         run: python3 -m pip install --disable-pip-version-check --requirement requirements-test.txt
+      - name: Install local-first package
+        run: python3 -m pip install --disable-pip-version-check -e .
+      - name: Verify installed local-first CLI
+        run: openstrategist --help
       - name: Verify exact PR head for Gateway-dispatched policy runs
         if: github.event_name == 'workflow_dispatch'
         env:
