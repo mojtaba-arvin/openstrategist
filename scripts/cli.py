@@ -285,6 +285,27 @@ def run_local(root: Path, assessment_at: str | None) -> Path:
             }
             for item in projection.get("nba_proposals", [])
         ],
+        "semantic_context": [
+            {
+                "snapshot_id": item.get("snapshot_id"),
+                "project_id": item.get("project_id"),
+                "objective_id": item.get("objective_id"),
+                "status": item.get("status"),
+                "completeness_state": item.get("evidence", {}).get("completeness_state"),
+                "freshness_state": item.get("evidence", {}).get("freshness_state"),
+                "attribution_state": item.get("evidence", {}).get("attribution_state"),
+            }
+            for item in projection.get("semantic_context", {}).get("snapshots", [])
+        ],
+        "semantic_context_evidence_requests": [
+            {
+                "request_id": item.get("request_id"),
+                "objective_id": item.get("objective_id"),
+                "question": item.get("question"),
+                "source_requirement_count": len(item.get("source_requirements", [])),
+            }
+            for item in projection.get("semantic_context", {}).get("evidence_requests", [])
+        ],
     }
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return output
