@@ -264,6 +264,10 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
         return "issue", object_id, item.get("updated_at") or item.get("created_at"), payload
     if kind == "pull_request":
         object_id = str(item.get("id", ""))
+        head = item.get("head") if isinstance(item.get("head"), dict) else {}
+        base = item.get("base") if isinstance(item.get("base"), dict) else {}
+        head_repo = head.get("repo") if isinstance(head.get("repo"), dict) else {}
+        base_repo = base.get("repo") if isinstance(base.get("repo"), dict) else {}
         payload = {
             "number": item.get("number"),
             "state": item.get("state"),
@@ -273,6 +277,10 @@ def sanitize_object(kind: str, item: dict[str, Any]) -> tuple[str, str, str | No
             "updated_at": item.get("updated_at"),
             "closed_at": item.get("closed_at"),
             "merged_at": item.get("merged_at"),
+            "base_ref": base.get("ref"),
+            "base_repository_id": base_repo.get("id"),
+            "head_sha": head.get("sha"),
+            "head_repository_id": head_repo.get("id"),
         }
         return "pull_request", object_id, item.get("merged_at") or item.get("updated_at") or item.get("created_at"), payload
     if kind == "release":
@@ -443,6 +451,8 @@ def collect_project(
     require_public: bool = False,
     max_pr_checks: int = 5,
 ) -> dict[str, Any]:
+    if not 1 <= max_pr_checks <= 25:
+        raise ValueError("max_pr_checks must be between 1 and 25")
     observed_at = utc_now()
     evidence: list[dict[str, Any]] = []
     coverage: list[dict[str, Any]] = []
@@ -601,10 +611,13 @@ def collect_project(
             "unavailable", "pull request endpoint was not observed", None, f"{base}/pulls?per_page=100&state=all"
         )
         check_coverage_status = (
-            "partial" if pull_state != "complete_for_declared_scope" or len(eligible_pull_requests) > max_pr_checks
+            "unavailable" if pull_state == "unavailable"
+            else "partial" if pull_state != "complete_for_declared_scope" or len(eligible_pull_requests) > max_pr_checks
             else "complete_for_declared_scope"
         )
         check_coverage_reason = pull_reason
+        if not eligible_pull_requests and check_coverage_status == "complete_for_declared_scope":
+            check_coverage_reason = "no recent same-repository pull requests target the default branch"
         if len(eligible_pull_requests) > max_pr_checks:
             cap_reason = f"max-pr-checks limit ({max_pr_checks}) reached"
             check_coverage_reason = f"{check_coverage_reason}; {cap_reason}" if check_coverage_reason else cap_reason
