@@ -179,6 +179,19 @@ def _query_hash(
     return "sha256:" + sha256_bytes(canonical_json(material).encode("utf-8")), "reconstructed", material
 
 
+def _bundle_logical_identity(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Match the ledger's immutable bundle identity, excluding recapture times."""
+    coverage = [
+        {key: value for key, value in item.items() if key not in {"observed_from", "observed_to"}}
+        for item in bundle.get("coverage", [])
+    ]
+    return {
+        "project_id": bundle.get("project_id"),
+        "evidence_ids": sorted(item.get("evidence_id") for item in bundle.get("evidence", [])),
+        "coverage": sorted(coverage, key=canonical_json),
+    }
+
+
 def _bundle_scope(record: dict[str, Any]) -> str | None:
     return OBJECT_SCOPE.get(record.get("source", {}).get("object_type"))
 
@@ -206,7 +219,12 @@ def _evidence_ref(
             blockers.append(f"bundle_reference_unresolved:{bundle_id}")
             continue
         if bundle_digest_map.get(bundle_id) != ledger_bundle.get("bundle_digest"):
-            blockers.append(f"bundle_digest_mismatch:{bundle_id}")
+            if _bundle_logical_identity(bundle) != _bundle_logical_identity({
+                "project_id": ledger_bundle.get("project_id"),
+                "evidence_ids": ledger_bundle.get("evidence_ids", []),
+                "coverage": ledger_bundle.get("coverage", []),
+            }):
+                blockers.append(f"bundle_digest_mismatch:{bundle_id}")
         bundle_record = bundle_evidence_map.get(bundle_id, {}).get(record.get("evidence_id"))
         if bundle_record is None:
             blockers.append(f"bundle_evidence_id_missing:{bundle_id}")
