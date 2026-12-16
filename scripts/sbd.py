@@ -332,6 +332,13 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         if record["attribution"]["state"] != "project_specific" or record["attribution"]["project_ids"] != [project_id]:
             rejected.append({"evidence_id": record["evidence_id"], "reason": "Signal is not explicitly attributed to this project."})
             continue
+        freshness_state = record["attribution"]["freshness_state"]
+        if freshness_state != "current":
+            rejected.append({
+                "evidence_id": record["evidence_id"],
+                "reason": f"Signal freshness is {freshness_state} under policy v{FRESHNESS_POLICY_VERSION}; only current evidence can support a proposed bottleneck hypothesis.",
+            })
+            continue
         if not objective_ids:
             rejected.append({"evidence_id": record["evidence_id"], "reason": "Project has no declared objective; SBD will not manufacture an objective."})
             continue
