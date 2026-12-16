@@ -132,6 +132,25 @@ class LocalFirstCliTests(unittest.TestCase):
                 "recommended_option_id": "no-action",
                 "evidence_requests": [{}],
             }],
+            "semantic_context": {
+                "snapshots": [{
+                    "snapshot_id": "semantic-context:sha256:" + "a" * 64,
+                    "project_id": "project-x",
+                    "objective_id": "objective-x",
+                    "status": "partial",
+                    "evidence": {
+                        "completeness_state": "partial",
+                        "freshness_state": "not_assessed",
+                        "attribution_state": "project_specific",
+                    },
+                }],
+                "evidence_requests": [{
+                    "request_id": "semantic-context-evidence-request:sha256:" + "b" * 64,
+                    "objective_id": "objective-x",
+                    "question": "Confirm the objective-linked evidence freshness.",
+                    "source_requirements": [{}, {}],
+                }],
+            },
         }
         with tempfile.TemporaryDirectory() as directory:
             output_stream = io.StringIO()
@@ -145,6 +164,8 @@ class LocalFirstCliTests(unittest.TestCase):
             self.assertEqual(printed["pra"][0]["dimensions"][0]["freshness_state"], "fresh")
             self.assertEqual(printed["sbd"][0]["candidate_count"], 0)
             self.assertEqual(printed["nba"][0]["recommended_option_id"], "no-action")
+            self.assertEqual(printed["semantic_context"][0]["freshness_state"], "not_assessed")
+            self.assertEqual(printed["semantic_context_evidence_requests"][0]["source_requirement_count"], 2)
 
 
 if __name__ == "__main__":

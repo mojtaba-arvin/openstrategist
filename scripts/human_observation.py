@@ -35,6 +35,16 @@ def _instant(value: str) -> datetime:
     return parsed
 
 
+def _canonical_source_resource_id(reference_resource_id: str, declared_source_ids: list[str]) -> str | None:
+    if reference_resource_id in declared_source_ids:
+        return reference_resource_id
+    matches = [
+        source_id for source_id in declared_source_ids
+        if source_id.rsplit(":", 1)[-1] == reference_resource_id
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def validate_observation(value: Any) -> list[str]:
     """Return stable, path-qualified structural and cross-field validation errors."""
     validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
@@ -83,14 +93,14 @@ def validate_observation(value: Any) -> list[str]:
     if captured < end:
         messages.append("captured_at: report capture must not precede the observation window end")
 
-    source_ids = set(value["source_resource_ids"])
+    source_ids = value["source_resource_ids"]
     supporting = value["supporting_references"]
     contradicting = value["contradicting_references"]
     references = supporting + contradicting
     for index, reference in enumerate(references):
-        if reference["resource_id"] not in source_ids:
+        if _canonical_source_resource_id(reference["resource_id"], source_ids) is None:
             messages.append(
-                f"source_references[{index}]: resource_id must be declared in source_resource_ids"
+                f"source_references[{index}]: resource_id must be declared in source_resource_ids and resolve unambiguously"
             )
     support_keys = {
         (item["provider"], item["resource_type"], item["resource_id"], item["object_type"], item["object_id"])
@@ -185,13 +195,14 @@ def validate_observation_against_registry(
             messages.append(f"source_resource_ids: no active project association ({source_id})")
     for collection in ("supporting_references", "contradicting_references"):
         for index, reference in enumerate(value[collection]):
-            # resource_id is the canonical source_resource_id already
-            # declared in the observation (for example github:repository:123).
-            resource_id = reference["resource_id"]
-            resource = resources.get(resource_id)
+            # Accept a canonical registry ID or a provider-immutable ID, but
+            # resolve immutable IDs only when exactly one declared source matches.
+            reference_resource_id = reference["resource_id"]
+            resource_id = _canonical_source_resource_id(reference_resource_id, value["source_resource_ids"])
+            resource = resources.get(resource_id) if resource_id else None
             if resource is None:
                 messages.append(
-                    f"{collection}[{index}]: source locator references an unknown registered source ({resource_id})"
+                    f"{collection}[{index}]: source locator references an unknown registered source or ambiguous immutable ID ({reference_resource_id})"
                 )
                 continue
             if (

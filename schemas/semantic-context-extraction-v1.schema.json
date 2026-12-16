@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstrategist.dev/schemas/semantic-context-extraction-v1.schema.json",
+  "title": "OpenStrategist Semantic Context Extraction v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshots",
+    "evidence_requests",
+    "rejected_observations",
+    "registry_additions",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "snapshots": {
+      "type": "array",
+      "items": {
+        "$ref": "semantic-context-snapshot-v1.schema.json"
+      }
+    },
+    "evidence_requests": {
+      "type": "array",
+      "items": {
+        "$ref": "semantic-context-evidence-request-v1.schema.json"
+      }
+    },
+    "rejected_observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observation_id",
+          "project_id",
+          "objective_id",
+          "reason_codes"
+        ],
+        "properties": {
+          "observation_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "objective_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "registry_additions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "snapshot"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "snapshot_id",
+              "captured_at",
+              "purpose",
+              "problem_statement",
+              "constraints",
+              "lifecycle_stage",
+              "provenance"
+            ],
+            "properties": {
+              "snapshot_id": {
+                "type": "string"
+              },
+              "captured_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "problem_statement": {
+                "type": "string"
+              },
+              "constraints": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "lifecycle_stage": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provenance": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "reference"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "human_declared"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_snapshot_count",
+        "partial_snapshot_count",
+        "rejected_observation_count",
+        "evidence_request_count",
+        "raw_source_text_persisted"
+      ],
+      "properties": {
+        "accepted_snapshot_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial_snapshot_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected_observation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence_request_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "raw_source_text_persisted": {
+          "const": false
+        }
+      }
+    }
+  }
+}

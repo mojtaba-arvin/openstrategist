@@ -1,0 +1,594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstrategist.dev/schemas/semantic-context-snapshot-v1.schema.json",
+  "title": "OpenStrategist Semantic Context Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "project_id",
+    "objective_id",
+    "observation_id",
+    "captured_at",
+    "observation_window",
+    "status",
+    "purpose",
+    "problem_statement",
+    "observed_effect",
+    "constraints",
+    "lifecycle_stage",
+    "hypothesis_context",
+    "evidence",
+    "privacy_audit",
+    "provenance",
+    "content_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^semantic-context:sha256:[a-f0-9]{64}$"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "objective_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "observation_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "accepted",
+        "partial"
+      ]
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "problem_statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_effect": {
+      "type": "string",
+      "minLength": 1
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lifecycle_stage": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hypothesis_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "support_label",
+        "proposed_constraint",
+        "causal_mechanism",
+        "predicted_implication",
+        "decision_implication",
+        "severity",
+        "leverage",
+        "reversibility",
+        "uncertainty",
+        "alternative_explanations",
+        "falsification_test",
+        "assumptions_unknowns",
+        "limitations"
+      ],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "minLength": 1
+        },
+        "support_label": {
+          "const": "human_reported_hypothesis"
+        },
+        "proposed_constraint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "causal_mechanism": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "predicted_implication": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decision_implication": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/level"
+        },
+        "leverage": {
+          "$ref": "#/$defs/level"
+        },
+        "reversibility": {
+          "$ref": "#/$defs/level"
+        },
+        "uncertainty": {
+          "$ref": "#/$defs/level"
+        },
+        "alternative_explanations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "explanation",
+              "distinguishing_evidence"
+            ],
+            "properties": {
+              "explanation": {
+                "type": "string"
+              },
+              "distinguishing_evidence": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "falsification_test": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "measure",
+            "baseline",
+            "cohort",
+            "evaluation_horizon",
+            "strengthens_if",
+            "weakens_if",
+            "owner_role"
+          ],
+          "properties": {
+            "measure": {
+              "type": "string"
+            },
+            "baseline": {
+              "type": "string"
+            },
+            "cohort": {
+              "type": "string"
+            },
+            "evaluation_horizon": {
+              "type": "string"
+            },
+            "strengthens_if": {
+              "type": "string"
+            },
+            "weakens_if": {
+              "type": "string"
+            },
+            "owner_role": {
+              "type": "string"
+            }
+          }
+        },
+        "assumptions_unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_evidence_id",
+        "declared_supporting_evidence_ids",
+        "declared_contradicting_evidence_ids",
+        "resolved_supporting_evidence_ids",
+        "resolved_contradicting_evidence_ids",
+        "unmatched_declared_evidence_ids",
+        "references",
+        "completeness_state",
+        "freshness_state",
+        "attribution_state",
+        "contradiction_state",
+        "freshness_policy_version",
+        "assessment_at",
+        "observation_report_freshness_state",
+        "observation_report_freshness_assessment"
+      ],
+      "properties": {
+        "observation_evidence_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "declared_supporting_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "declared_contradicting_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resolved_supporting_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resolved_contradicting_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unmatched_declared_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        },
+        "completeness_state": {
+          "enum": [
+            "complete",
+            "partial",
+            "missing"
+          ]
+        },
+        "freshness_state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed",
+            "unknown",
+            "mixed"
+          ]
+        },
+        "attribution_state": {
+          "enum": [
+            "project_specific",
+            "shared",
+            "mixed",
+            "partial",
+            "unattributed"
+          ]
+        },
+        "contradiction_state": {
+          "enum": [
+            "present",
+            "none_reported"
+          ]
+        },
+        "freshness_policy_version": {
+          "const": "1"
+        },
+        "assessment_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observation_report_freshness_state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed",
+            "unknown"
+          ]
+        },
+        "observation_report_freshness_assessment": {
+          "$ref": "#/$defs/freshness_assessment"
+        }
+      }
+    },
+    "privacy_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "raw_source_text_persisted",
+        "secret_detected",
+        "personal_data_redacted_count",
+        "redacted_fields",
+        "excluded_fields",
+        "included_fields",
+        "owner_role"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "openstrategist-semantic-context-v1"
+        },
+        "raw_source_text_persisted": {
+          "const": false
+        },
+        "secret_detected": {
+          "const": false
+        },
+        "personal_data_redacted_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redacted_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "included_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner_role": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reference",
+        "evidence_id",
+        "source_resource_ids"
+      ],
+      "properties": {
+        "kind": {
+          "const": "human_declared"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "evidence_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_resource_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "content_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    }
+  },
+  "$defs": {
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "rationale"
+      ],
+      "properties": {
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rationale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "resource_type",
+        "resource_id",
+        "object_type",
+        "object_id",
+        "observed_at",
+        "relationship",
+        "declared_evidence_id",
+        "resolved_evidence_id",
+        "resolution_method",
+        "status",
+        "attribution_state",
+        "freshness_state",
+        "ledger_freshness_state",
+        "freshness_assessment"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "resource_type": {
+          "type": "string"
+        },
+        "resource_id": {
+          "type": "string"
+        },
+        "object_type": {
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "relationship": {
+          "enum": [
+            "supports",
+            "contradicts"
+          ]
+        },
+        "declared_evidence_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved_evidence_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution_method": {
+          "enum": [
+            "declared_evidence_id",
+            "exact_source_locator",
+            "ambiguous_declared_ids",
+            "ambiguous_source_locator",
+            "unresolved",
+            "attribution_rejected"
+          ]
+        },
+        "status": {
+          "enum": [
+            "resolved",
+            "matched_not_declared",
+            "unresolved",
+            "ambiguous",
+            "unattributed"
+          ]
+        },
+        "attribution_state": {
+          "enum": [
+            "project_specific",
+            "shared",
+            "unattributed"
+          ]
+        },
+        "freshness_state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed",
+            "unknown"
+          ]
+        },
+        "ledger_freshness_state": {
+          "type": "string"
+        },
+        "freshness_assessment": {
+          "$ref": "#/$defs/freshness_assessment"
+        }
+      }
+    },
+    "freshness_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_version",
+        "state",
+        "reason",
+        "threshold_days"
+      ],
+      "properties": {
+        "policy_version": {
+          "const": "1"
+        },
+        "state": {
+          "enum": [
+            "current",
+            "stale",
+            "not_assessed"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "threshold_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "timestamp_basis": {
+          "type": "string"
+        },
+        "age_days": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
