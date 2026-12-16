@@ -16,7 +16,9 @@ on:
 
 permissions:
   contents: read
+  issues: read
   pull-requests: read
+  actions: read
 
 concurrency:
   group: repository-policy-${{ github.event.pull_request.number || inputs.pull_request_number || github.run_id }}
@@ -63,6 +65,71 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check -e .
       - name: Verify installed local-first CLI
         run: openstrategist --help
+      - name: Run clean local-first end-to-end smoke test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          smoke_root="$RUNNER_TEMP/openstrategist-local-first-smoke"
+          mkdir -p "$smoke_root/data/projects" "$smoke_root/data/portfolio"
+          cp data/projects/registry.json "$smoke_root/data/projects/registry.json"
+          cp data/portfolio/manifest.json "$smoke_root/data/portfolio/manifest.json"
+          python3 - "$smoke_root/data/projects/registry.json" <<'PY'
+          import json, sys
+          path = sys.argv[1]
+          with open(path, encoding="utf-8") as source:
+              registry = json.load(source)
+          source_id = "github:repository:1484734686"
+          registry["associations"] = [
+              item for item in registry["associations"]
+              if item["source_resource_id"] != source_id
+          ]
+          with open(path, "w", encoding="utf-8") as target:
+              json.dump(registry, target, ensure_ascii=False, indent=2, sort_keys=True)
+              target.write("\\n")
+          PY
+          openstrategist --root "$smoke_root" init \\
+            --project-id project-local-first-smoke \\
+            --name "Local First Smoke" \\
+            --objective "Verify bounded evidence collection and traceable local decision processing." \\
+            --repository mojtaba-arvin/openstrategist
+          openstrategist --root "$smoke_root" collect --project-id project-local-first-smoke --max-pages-per-endpoint 1
+          openstrategist --root "$smoke_root" validate
+          assessment_at="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          openstrategist --root "$smoke_root" run --assessment-at "$assessment_at"
+          python3 - "$smoke_root" <<'PY'
+          import glob, json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          reports = sorted(glob.glob(str(root / "data/runs/local/assessment-*.json")))
+          if not reports:
+              raise SystemExit("local-first smoke produced no assessment artifact")
+          with open(reports[-1], encoding="utf-8") as source:
+              report = json.load(source)
+          project_id = "project-local-first-smoke"
+          if report["summary"]["bundle_count"] < 1 or report["summary"]["evidence_count"] < 1:
+              raise SystemExit("local-first smoke did not collect evidence")
+          if not any(item.get("project_id") == project_id for item in report["pra_run"]["assessments"]):
+              raise SystemExit("PRA output omitted the initialized project")
+          sbd = next((item for item in report["sbd_runs"] if item.get("inputs", {}).get("project_id") == project_id), None)
+          if sbd is None:
+              raise SystemExit("SBD output omitted the initialized project")
+          if sbd.get("candidates"):
+              raise SystemExit("repository activity alone must not create a bottleneck hypothesis")
+          if not any(item.get("project_id") == project_id for item in report["nba_proposals"]):
+              raise SystemExit("NBA output omitted the initialized project")
+          if (root / "data/executions/ledger.json").exists():
+              raise SystemExit("read-only local-first smoke must not create execution records")
+          print(json.dumps({
+              "status": "passed",
+              "bundle_count": report["summary"]["bundle_count"],
+              "evidence_count": report["summary"]["evidence_count"],
+              "project_id": project_id,
+              "pra": "present",
+              "sbd": "explicit no-hypothesis",
+              "nba": "present",
+              "execution_records": 0
+          }, sort_keys=True))
+          PY
       - name: Verify exact PR head for Gateway-dispatched policy runs
         if: github.event_name == 'workflow_dispatch'
         env:
