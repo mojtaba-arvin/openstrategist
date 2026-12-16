@@ -23,10 +23,10 @@ def observation_fixture():
 def ledger_fixture(observation):
     project_id = observation["project_id"]
     object_to_evidence = {
-        "6916813665": "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
-        "6916814312": "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
-        "6916820493": "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
-        "7019666458": "github:sha256:815918eebcc0b4a1b1b2c3d4e5f678901234567890abcdef1234567890abcdef",
+        "6916813665": "github:sha256:4789e7f0107e17d9a2079a6c15edcf2841cc09a835d1da4f8c21f72478bf0444",
+        "6916814312": "github:sha256:ba423511d8cb938b66bfef6c1be0d88d524566011f22a04561d8f38bfcb7e792",
+        "6916820493": "github:sha256:24af547e4ea0089a881cf38e8f17a36d1a56a1cd99bce7b2fbffbf29d9e4c3d7",
+        "7019666458": "github:sha256:815918ff91b789088c5253214af58727173907668c16acc93d907efb2fb809a3",
     }
     records = []
     for reference in observation["supporting_references"]:
@@ -85,14 +85,14 @@ class SemanticContextExtractionTests(unittest.TestCase):
             )
             return extract_semantic_context(root, PROJECT_REGISTRY, evidence_ledger, value["captured_at"])
 
-    def test_real_owner_observation_preserves_partial_provenance_and_requests_evidence(self):
+    def test_real_owner_observation_resolves_all_declared_sources_and_is_accepted(self):
         observation = observation_fixture()
         result = self._extract(observation)
-        self.assertEqual(result["summary"]["partial_snapshot_count"], 1)
-        self.assertEqual(result["summary"]["evidence_request_count"], 1)
+        self.assertEqual(result["summary"]["partial_snapshot_count"], 0)
+        self.assertEqual(result["summary"]["evidence_request_count"], 0)
         snapshot = result["snapshots"][0]
-        self.assertEqual(snapshot["status"], "partial")
-        self.assertEqual(snapshot["evidence"]["completeness_state"], "partial")
+        self.assertEqual(snapshot["status"], "accepted")
+        self.assertEqual(snapshot["evidence"]["completeness_state"], "complete")
         self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
         self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
         self.assertEqual(snapshot["evidence"]["assessment_at"], observation["captured_at"])
@@ -101,22 +101,12 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["evidence"]["attribution_state"], "project_specific")
         self.assertEqual(snapshot["evidence"]["contradiction_state"], "none_reported")
-        self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], [])
+        self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], observation["supporting_evidence_ids"])
         self.assertEqual(len(snapshot["evidence"]["resolved_supporting_evidence_ids"]), 4)
-        self.assertEqual(
-            sum(item["status"] == "matched_not_declared" for item in snapshot["evidence"]["references"]),
-            4,
-        )
+        self.assertTrue(all(item["status"] == "resolved" for item in snapshot["evidence"]["references"]))
         self.assertFalse(snapshot["privacy_audit"]["raw_source_text_persisted"])
-        self.assertEqual(result["registry_additions"], [])
-        self.assertNotIn("freshness window", result["evidence_requests"][0]["question"])
-        requirements = result["evidence_requests"][0]["source_requirements"]
-        self.assertEqual(len(requirements), 4)
-        self.assertEqual(
-            {item["object_id"] for item in requirements},
-            {item["object_id"] for item in observation["supporting_references"]},
-        )
-        self.assertTrue(all("evidence_reference_incomplete" in item["reason_codes"] for item in requirements))
+        self.assertEqual(len(result["registry_additions"]), 1)
+        self.assertEqual(result["evidence_requests"], [])
 
     def test_replay_is_deterministic(self):
         observation = observation_fixture()
@@ -127,9 +117,9 @@ class SemanticContextExtractionTests(unittest.TestCase):
         observation = observation_fixture()
         observation["supporting_references"] = observation["supporting_references"][:3]
         evidence_ids = {
-            "6916813665": "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
-            "6916814312": "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
-            "6916820493": "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+            "6916813665": "github:sha256:4789e7f0107e17d9a2079a6c15edcf2841cc09a835d1da4f8c21f72478bf0444",
+            "6916814312": "github:sha256:ba423511d8cb938b66bfef6c1be0d88d524566011f22a04561d8f38bfcb7e792",
+            "6916820493": "github:sha256:24af547e4ea0089a881cf38e8f17a36d1a56a1cd99bce7b2fbffbf29d9e4c3d7",
         }
         observation["supporting_evidence_ids"] = [
             evidence_ids[reference["object_id"]] for reference in observation["supporting_references"]
@@ -192,7 +182,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
         snapshot = result["snapshots"][0]
         fourth = next(item for item in snapshot["evidence"]["references"] if item["object_id"] == "7019666458")
         self.assertEqual(fourth["status"], "unresolved")
-        self.assertNotIn("github:sha256:815918eebcc0b4a1b1b2c3d4e5f678901234567890abcdef1234567890abcdef", snapshot["evidence"]["resolved_supporting_evidence_ids"])
+        self.assertNotIn("github:sha256:815918ff91b789088c5253214af58727173907668c16acc93d907efb2fb809a3", snapshot["evidence"]["resolved_supporting_evidence_ids"])
 
     def test_ambiguous_source_locator_is_not_auto_selected(self):
         observation = observation_fixture()
@@ -200,6 +190,10 @@ class SemanticContextExtractionTests(unittest.TestCase):
         fourth = next(record for record in ledger["records"] if record["source"].get("object_id") == "7019666458")
         duplicate = copy.deepcopy(fourth)
         duplicate["evidence_id"] = "github:sha256:duplicate-fourth-locator"
+        observation["supporting_evidence_ids"] = [
+            item for item in observation["supporting_evidence_ids"]
+            if item != "github:sha256:815918ff91b789088c5253214af58727173907668c16acc93d907efb2fb809a3"
+        ]
         ledger["records"].append(duplicate)
         result = self._extract(observation, ledger)
         snapshot = result["snapshots"][0]
@@ -253,7 +247,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
     def test_schema_references_resolve_locally_without_network(self):
         with patch("urllib.request.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):
             report = self._extract(observation_fixture())
-        self.assertEqual(report["summary"]["partial_snapshot_count"], 1)
+        self.assertEqual(report["summary"]["partial_snapshot_count"], 0)
 
     def test_privacy_audit_enumerates_all_included_and_excluded_fields(self):
         result = self._extract(observation_fixture())
