@@ -1,10 +1,12 @@
 """Tests for the supported local-first command workflow."""
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,13 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeGitHubClient:
-    def __init__(self, *, owner_id: int = 6056661, repository_owner_id: int = 6056661):
-        self.owner_id = owner_id
+    def __init__(self, *, repository_owner_id: int = 6056661):
         self.repository_owner_id = repository_owner_id
 
     def get_json(self, url: str):
         if url.endswith("/user"):
-            return {"id": self.owner_id, "login": "mojtaba-arvin"}, {}
+            raise AssertionError("local-first initialization must not require user-profile scope")
         return {
             "id": 99887766,
             "full_name": "mojtaba-arvin/example-service",
@@ -70,7 +71,7 @@ class LocalFirstCliTests(unittest.TestCase):
             root = self.make_root(directory)
             registry_path = root / "data" / "projects" / "registry.json"
             before = registry_path.read_bytes()
-            with self.assertRaisesRegex(ValueError, "source owner differs"):
+            with self.assertRaisesRegex(ValueError, "source owner ID differs"):
                 initialize_project(
                     root=root,
                     project_id="project-example-service",
@@ -107,16 +108,43 @@ class LocalFirstCliTests(unittest.TestCase):
     def test_run_writes_projection_and_emits_decision_summary(self):
         projection = {
             "summary": {"bundle_count": 1, "evidence_count": 3},
-            "pra_run": {"assessments": [{"project_id": "project-x", "assessment_id": "pra-1", "coverage": {}, "uncertainty": "high"}]},
-            "sbd_runs": [{"inputs": {"project_id": "project-x"}, "outcome": "no_defensible_hypothesis", "candidates": []}],
-            "nba_proposals": [{"project_id": "project-x", "proposal_id": "proposal-1", "recommended_option": "gather-evidence", "evidence_requests": [{}]}],
+            "pra_run": {
+                "assessments": [{
+                    "subject": {"project_id": "project-x"},
+                    "dimensions": [{
+                        "dimension": "delivery",
+                        "support_label": "partially_evidenced",
+                        "evidence_ids": ["evidence-1"],
+                        "coverage_states": ["complete_for_declared_scope"],
+                        "freshness_state": "fresh",
+                        "confidence_rationale": "One bounded source observation.",
+                    }],
+                }]
+            },
+            "sbd_runs": [{
+                "inputs": {"project_id": "project-x"},
+                "candidates": [],
+                "next_evidence_requests": [{}],
+            }],
+            "nba_proposals": [{
+                "project_id": "project-x",
+                "proposal_id": "proposal-1",
+                "recommended_option_id": "no-action",
+                "evidence_requests": [{}],
+            }],
         }
         with tempfile.TemporaryDirectory() as directory:
-            with patch("scripts.cli.build_projection", return_value=projection):
+            output_stream = io.StringIO()
+            with patch("scripts.cli.build_projection", return_value=projection), redirect_stdout(output_stream):
                 output = run_local(Path(directory), "2026-12-16T00:00:00Z")
             self.assertTrue(output.is_file())
             saved = json.loads(output.read_text(encoding="utf-8"))
+            printed = json.loads(output_stream.getvalue())
             self.assertEqual(saved["summary"]["bundle_count"], 1)
+            self.assertEqual(printed["pra"][0]["project_id"], "project-x")
+            self.assertEqual(printed["pra"][0]["dimensions"][0]["freshness_state"], "fresh")
+            self.assertEqual(printed["sbd"][0]["candidate_count"], 0)
+            self.assertEqual(printed["nba"][0]["recommended_option_id"], "no-action")
 
 
 if __name__ == "__main__":
