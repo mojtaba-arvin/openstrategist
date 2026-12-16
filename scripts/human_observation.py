@@ -9,6 +9,11 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+try:
+    from scripts.project_registry import ProjectRegistryError, resolve_source_attribution, validate_registry
+except ModuleNotFoundError:
+    from project_registry import ProjectRegistryError, resolve_source_attribution, validate_registry
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "human-observation-v1.schema.json"
 
@@ -112,6 +117,73 @@ def validate_observation(value: Any) -> list[str]:
 
 
 
+
+def validate_observation_against_registry(
+    value: Any, registry: dict[str, Any]
+) -> list[str]:
+    """Check registered owner, objective, and project-specific source attribution.
+
+    This is a local registry preflight only. It does not resolve provider locators,
+    corroborate reported facts, or admit evidence to the append-only ledger.
+    """
+    errors = validate_observation(value)
+    if errors:
+        return errors
+    try:
+        validate_registry(registry)
+    except ProjectRegistryError as exc:
+        return [f"project_registry: {exc}"]
+
+    projects = [item for item in registry["projects"] if item["project_id"] == value["project_id"]]
+    if len(projects) != 1:
+        return [f"project_id: must identify exactly one registered project ({value['project_id']})"]
+    project = projects[0]
+    objectives = [
+        item for item in project["objectives"]
+        if item["objective_id"] == value["objective_id"]
+    ]
+    if len(objectives) != 1:
+        return [f"objective_id: must identify exactly one objective in project {value['project_id']}"]
+    objective = objectives[0]
+    expected_owner = objective.get("evidence_owner")
+    if not expected_owner:
+        return ["project_registry: objective has no registered evidence_owner"]
+    if value["author"]["actor_id"] != expected_owner:
+        return [f"author.actor_id: must match registered evidence_owner ({expected_owner})"]
+
+    resources = {item["source_resource_id"]: item for item in registry["source_resources"]}
+    associations = registry["associations"]
+    messages = []
+    for source_id in value["source_resource_ids"]:
+        resource = resources.get(source_id)
+        if resource is None:
+            messages.append(f"source_resource_ids: unknown registered source ({source_id})")
+            continue
+        attribution = resolve_source_attribution(registry, source_id)
+        if attribution["state"] != "project_specific" or attribution["project_ids"] != [value["project_id"]]:
+            messages.append(
+                f"source_resource_ids: source is not exclusively attributed to project "
+                f"{value['project_id']} ({source_id}; state={attribution['state']})"
+            )
+        active_associations = [
+            item for item in associations
+            if item["source_resource_id"] == source_id
+            and item["project_id"] == value["project_id"]
+            and item["state"] == "active"
+        ]
+        if not active_associations:
+            messages.append(f"source_resource_ids: no active project association ({source_id})")
+    for collection in ("supporting_references", "contradicting_references"):
+        for index, reference in enumerate(value[collection]):
+            resource_id = f'{reference["provider"]}:{reference["resource_type"]}:{reference["resource_id"]}'
+            resource = resources.get(resource_id)
+            if resource is None:
+                messages.append(f"{collection}[{index}]: source locator does not resolve to a registered resource")
+                continue
+            if resource["immutable_id"] != reference["resource_id"]:
+                messages.append(f"{collection}[{index}]: immutable resource ID mismatch")
+    return sorted(messages)
+
 def to_sbd_signal_payload(value: dict[str, Any]) -> dict[str, Any]:
     """Map a validated report to the existing SBD human-signal payload contract."""
     errors = validate_observation(value)
@@ -142,6 +214,7 @@ def to_sbd_signal_payload(value: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sbd-payload", action="store_true", help="emit the validated SBD signal payload without admitting it to the ledger")
+    parser.add_argument("--registry", type=Path, help="optionally enforce registered project, objective, owner, and source attribution")
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -149,13 +222,19 @@ def main() -> int:
         try:
             value = json.loads(path.read_text(encoding="utf-8"))
             errors = validate_observation(value)
+            if not errors and args.registry:
+                registry = json.loads(args.registry.read_text(encoding="utf-8"))
+                errors = validate_observation_against_registry(value, registry)
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
             errors = [str(exc)]
         if errors:
             failed = True
             print(json.dumps({"path": str(path), "status": "invalid", "errors": errors}, sort_keys=True))
         elif args.sbd_payload:
-            print(json.dumps({"path": str(path), "status": "valid", "sbd_payload": to_sbd_signal_payload(value)}, sort_keys=True))
+            output = {"path": str(path), "status": "valid", "sbd_payload": to_sbd_signal_payload(value)}
+            if args.registry:
+                output["registry_preflight"] = "passed; provider source resolution and evidence admission remain separate"
+            print(json.dumps(output, sort_keys=True))
         else:
             print(json.dumps({"path": str(path), "status": "valid"}, sort_keys=True))
     return 1 if failed else 0
