@@ -4,10 +4,16 @@ from __future__ import annotations
 import copy
 import json
 import unittest
+from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from scripts.human_observation import SCHEMA_PATH, to_sbd_signal_payload, validate_observation
+from scripts.human_observation import (
+    SCHEMA_PATH,
+    to_sbd_signal_payload,
+    validate_observation,
+    validate_observation_against_registry,
+)
 
 
 VALID = {
@@ -16,7 +22,7 @@ VALID = {
     "project_id": "project-openstrategist-demo",
     "objective_id": "objective-evidence-grounded-decision-support-pilot",
     "source_resource_ids": ["github:repository:1484734686"],
-    "author": {"actor_id": "project-owner", "role": "registered evidence owner"},
+    "author": {"actor_id": "mojtaba-arvin", "role": "registered evidence owner"},
     "capture_method": "human_input",
     "captured_at": "2026-12-15T17:00:00Z",
     "observation_window": {
@@ -80,9 +86,58 @@ class HumanObservationContractTests(unittest.TestCase):
         Draft202012Validator.check_schema(schema)
         self.assertEqual(validate_observation(VALID), [])
 
+    def _registry(self):
+        path = Path(__file__).resolve().parents[1] / "data" / "projects" / "registry.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def test_registry_preflight_accepts_registered_owner_objective_and_source(self):
+        self.assertEqual(validate_observation_against_registry(VALID, self._registry()), [])
+
+    def test_registry_preflight_rejects_unregistered_author(self):
+        value = copy.deepcopy(VALID)
+        value["author"]["actor_id"] = "unregistered-actor"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("registered evidence_owner" in error for error in errors))
+
+    def test_registry_preflight_rejects_unknown_objective(self):
+        value = copy.deepcopy(VALID)
+        value["objective_id"] = "objective-not-registered"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("objective_id" in error for error in errors))
+
+    def test_registry_preflight_rejects_unregistered_source(self):
+        value = copy.deepcopy(VALID)
+        value["source_resource_ids"] = ["github:repository:999999999"]
+        value["supporting_references"][0]["resource_id"] = "github:repository:999999999"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("unknown registered source" in error for error in errors))
+
+    def test_registry_preflight_rejects_source_attributed_to_another_project(self):
+        value = copy.deepcopy(VALID)
+        value["project_id"] = "project-not-registered"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("project_id" in error for error in errors))
+
+    def test_registry_preflight_rejects_reference_provider_mismatch(self):
+        value = copy.deepcopy(VALID)
+        value["supporting_references"][0]["provider"] = "gitlab"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("provider, resource type" in error for error in errors))
+
+    def test_registry_preflight_rejects_ambiguous_registered_evidence_owners(self):
+        registry = self._registry()
+        project = next(item for item in registry["projects"] if item["project_id"] == VALID["project_id"])
+        objective = next(item for item in project["objectives"] if item["objective_id"] == VALID["objective_id"])
+        conflicting_contract = copy.deepcopy(objective["measurement_contracts"][0])
+        conflicting_contract["indicator_id"] = "conflicting-evidence-owner"
+        conflicting_contract["evidence_owner"] = "another-owner"
+        objective["measurement_contracts"].append(conflicting_contract)
+        errors = validate_observation_against_registry(VALID, registry)
+        self.assertTrue(any("exactly one unambiguous" in error for error in errors))
+
     def test_maps_validated_report_to_existing_sbd_signal_contract(self):
         payload = to_sbd_signal_payload(VALID)
-        self.assertEqual(payload["author"], "project-owner")
+        self.assertEqual(payload["author"], "mojtaba-arvin")
         self.assertEqual(payload["capture_method"], "human_input")
         self.assertEqual(payload["symptom"], VALID["symptom"]["statement"])
         self.assertEqual(payload["target_window"], VALID["observation_window"])
