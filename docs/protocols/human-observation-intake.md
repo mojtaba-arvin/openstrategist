@@ -12,13 +12,14 @@ The JSON Schema is `schemas/human-observation-v1.schema.json`. Validate with:
 
 ```sh
 python3 -m scripts.human_observation path/to/observation.json
-python3 -m scripts.human_observation --sbd-payload path/to/observation.json
+python3 -m scripts.human_observation --registry data/projects/registry.json path/to/observation.json
+python3 -m scripts.human_observation --registry data/projects/registry.json --sbd-payload path/to/observation.json
 python3 -m unittest discover -s tests -p 'test_human_observation.py' -v
 ```
 
 A report identifies the project and objective, immutable source-resource IDs, registered author/role, capture time and observation window, a short symptom statement and observed effect, supporting and contradicting source locators, at least one alternative explanation, a falsification test with a disconfirming result, and explicit limitations.
 
-Each source reference is locator metadata only: provider, resource/object type and immutable IDs, observation time, and relationship. It does not contain a URL query, source excerpt, raw issue/PR body, comment, commit message, attachment, or customer record. The report must include at least one supporting reference; contradictions may be empty only when none are known, and that absence must be explained in limitations.
+Each source reference is locator metadata only: provider, resource type, the canonical registry `source_resource_id` (provider:type:immutable-ID), provider object type/ID, observation time, and relationship. The optional `--registry` preflight verifies that the project/objective exists, the author matches the single unambiguous registered evidence owner declared by the objective's measurement contracts, every source is registered and exclusively attributed to the project, and each locator's provider/type/immutable ID matches the registry. It does not resolve the provider-side object or corroborate its contents. A reference does not contain a URL query, source excerpt, raw issue/PR body, comment, commit message, attachment, or customer record. The report must include at least one supporting reference; contradictions may be empty only when none are known, and that absence must be explained in limitations.
 
 ## Privacy and minimization
 
