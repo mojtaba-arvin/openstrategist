@@ -1,0 +1,204 @@
+"""Privacy, provenance, freshness, and deterministic semantic-context extraction tests."""
+from __future__ import annotations
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.semantic_context import extract_semantic_context
+
+ROOT = Path(__file__).resolve().parents[1]
+OBSERVATION_PATH = ROOT / "data" / "human-observations" / "openstrategist-owner-observation-20261216.json"
+PROJECT_REGISTRY = json.loads((ROOT / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))
+
+
+def observation_fixture():
+    return json.loads(OBSERVATION_PATH.read_text(encoding="utf-8"))
+
+
+def ledger_fixture(observation):
+    project_id = observation["project_id"]
+    object_to_evidence = {
+        "6916813665": "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+        "6916814312": "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+        "6916820493": "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+        "7019666458": "github:sha256:815918eebcc0b4a1b1b2c3d4e5f678901234567890abcdef1234567890abcdef",
+    }
+    records = []
+    for reference in observation["supporting_references"]:
+        evidence_id = object_to_evidence[reference["object_id"]]
+        records.append({
+            "evidence_id": evidence_id,
+            "evidence_class": "source_observed",
+            "source": {
+                "provider": reference["provider"],
+                "resource_type": reference["resource_type"],
+                "resource_id": reference["resource_id"],
+                "object_type": reference["object_type"],
+                "object_id": reference["object_id"],
+            },
+            "attribution": {
+                "state": "project_specific",
+                "project_ids": [project_id],
+                "freshness_state": "not_assessed",
+            },
+            "payload": {"updated_at": reference["observed_at"]},
+        })
+    records = [item for item in records if item["evidence_id"] in observation["supporting_evidence_ids"]]
+    records.append({
+        "evidence_id": object_to_evidence["7019666458"],
+        "evidence_class": "source_observed",
+        "source": {
+            "provider": "github",
+            "resource_type": "repository",
+            "resource_id": "1484734686",
+            "object_type": "issue",
+            "object_id": "7019666458",
+        },
+        "attribution": {
+            "state": "project_specific",
+            "project_ids": [project_id],
+            "freshness_state": "not_assessed",
+        },
+        "payload": {"updated_at": "2026-12-16T02:18:13Z"},
+    })
+    records.append({
+        "evidence_id": "human:sha256:owner-observation-record",
+        "evidence_class": "human_reported",
+        "source": {
+            "provider": "github",
+            "resource_type": "repository",
+            "resource_id": "1484734686",
+            "object_type": "human_observation",
+            "object_id": observation["observation_id"],
+        },
+        "attribution": {
+            "state": "project_specific",
+            "project_ids": [project_id],
+            "freshness_state": "not_assessed",
+        },
+        "payload": {"observation_id": observation["observation_id"]},
+    })
+    return {"records": records}
+
+
+class SemanticContextExtractionTests(unittest.TestCase):
+    def _extract(self, observation=None, ledger=None):
+        value = observation or observation_fixture()
+        evidence_ledger = ledger or ledger_fixture(value)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "data" / "human-observations"
+            target.mkdir(parents=True)
+            (target / "owner-observation.json").write_text(
+                json.dumps(value, ensure_ascii=False), encoding="utf-8"
+            )
+            return extract_semantic_context(root, PROJECT_REGISTRY, evidence_ledger)
+
+    def test_real_owner_observation_preserves_partial_provenance_and_requests_evidence(self):
+        observation = observation_fixture()
+        result = self._extract(observation)
+        self.assertEqual(result["summary"]["partial_snapshot_count"], 1)
+        self.assertEqual(result["summary"]["evidence_request_count"], 1)
+        snapshot = result["snapshots"][0]
+        self.assertEqual(snapshot["status"], "partial")
+        self.assertEqual(snapshot["evidence"]["completeness_state"], "partial")
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "not_assessed")
+        self.assertEqual(snapshot["evidence"]["attribution_state"], "project_specific")
+        self.assertEqual(snapshot["evidence"]["contradiction_state"], "none_reported")
+        self.assertEqual(len(snapshot["evidence"]["declared_supporting_evidence_ids"]), 3)
+        self.assertEqual(len(snapshot["evidence"]["resolved_supporting_evidence_ids"]), 4)
+        self.assertEqual(
+            sum(item["status"] == "matched_not_declared" for item in snapshot["evidence"]["references"]),
+            1,
+        )
+        self.assertFalse(snapshot["privacy_audit"]["raw_source_text_persisted"])
+        self.assertEqual(result["registry_additions"], [])
+        self.assertIn("evidence_reference_incomplete", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
+        self.assertIn("freshness_not_assessed", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
+
+    def test_replay_is_deterministic(self):
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        self.assertEqual(self._extract(observation, ledger), self._extract(observation, ledger))
+
+    def test_personal_data_is_redacted_without_redacting_iso_dates(self):
+        observation = observation_fixture()
+        observation["symptom"]["statement"] = (
+            "Contact analyst@example.com at +1 415 555 0199; "
+            "the observation window ends on 2026-12-16."
+        )
+        result = self._extract(observation)
+        snapshot = result["snapshots"][0]
+        statement = snapshot["problem_statement"]
+        self.assertNotIn("analyst@example.com", statement)
+        self.assertNotIn("+1 415 555 0199", statement)
+        self.assertIn("[REDACTED_EMAIL]", statement)
+        self.assertIn("[REDACTED_PHONE]", statement)
+        self.assertIn("2026-12-16", statement)
+        self.assertEqual(snapshot["privacy_audit"]["personal_data_redacted_count"], 2)
+        self.assertEqual(snapshot["status"], "partial")
+
+    def test_secret_in_any_observation_field_rejects_without_copying_secret(self):
+        observation = observation_fixture()
+        secret = "ghp_abcdefghijklmnopqrstuvwxyz123456"
+        observation["symptom"]["statement"] += " " + secret
+        result = self._extract(observation)
+        self.assertEqual(result["summary"]["rejected_observation_count"], 1)
+        self.assertEqual(result["snapshots"], [])
+        self.assertNotIn(secret, json.dumps(result))
+
+    def test_stale_evidence_is_preserved_as_stale_and_requests_refresh(self):
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        ledger["records"][0]["attribution"]["freshness_state"] = "stale"
+        result = self._extract(observation, ledger)
+        snapshot = result["snapshots"][0]
+        self.assertEqual(snapshot["evidence"]["freshness_state"], "stale")
+        self.assertEqual(snapshot["status"], "partial")
+        self.assertTrue(any("freshness_not_fresh" in item["reason_codes"] for item in result["evidence_requests"][0]["source_requirements"]))
+
+    def test_unattributed_evidence_is_not_projected_as_support(self):
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        ledger["records"][0]["attribution"] = {"state": "unattributed", "project_ids": [], "freshness_state": "fresh"}
+        result = self._extract(observation, ledger)
+        snapshot = result["snapshots"][0]
+        self.assertEqual(snapshot["status"], "partial")
+        self.assertEqual(snapshot["evidence"]["attribution_state"], "partial")
+        self.assertNotIn(ledger["records"][0]["evidence_id"], snapshot["evidence"]["resolved_supporting_evidence_ids"])
+
+    def test_contradictory_evidence_is_preserved_and_requests_review(self):
+        observation = observation_fixture()
+        observation["contradicting_references"] = [{
+            "provider": "github",
+            "resource_type": "repository",
+            "resource_id": "1484734686",
+            "object_type": "issue",
+            "object_id": "9999999999",
+            "observed_at": observation["captured_at"],
+            "relationship": "contradicts",
+        }]
+        observation["contradicting_evidence_ids"] = ["github:sha256:contradiction"]
+        ledger = ledger_fixture(observation)
+        ledger["records"].append({
+            "evidence_id": "github:sha256:contradiction",
+            "evidence_class": "source_observed",
+            "source": {
+                "provider": "github", "resource_type": "repository", "resource_id": "1484734686",
+                "object_type": "issue", "object_id": "9999999999",
+            },
+            "attribution": {"state": "project_specific", "project_ids": [observation["project_id"]], "freshness_state": "fresh"},
+            "payload": {"updated_at": observation["captured_at"]},
+        })
+        result = self._extract(observation, ledger)
+        snapshot = result["snapshots"][0]
+        self.assertEqual(snapshot["evidence"]["contradiction_state"], "present")
+        self.assertEqual(snapshot["evidence"]["resolved_contradicting_evidence_ids"], ["github:sha256:contradiction"])
+        self.assertIn("contradictory_evidence_requires_review", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
+
+
+if __name__ == "__main__":
+    unittest.main()
