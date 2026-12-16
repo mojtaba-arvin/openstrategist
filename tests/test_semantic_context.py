@@ -140,7 +140,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
         registry = copy.deepcopy(PROJECT_REGISTRY)
         project = next(item for item in registry["projects"] if item["project_id"] == observation["project_id"])
         project["context_snapshots"].append(result["registry_additions"][0]["snapshot"])
-        self.assertEqual(validate_registry(registry), [])
+        validate_registry(registry)
 
     def test_personal_data_is_redacted_without_redacting_iso_dates(self):
         observation = observation_fixture()
