@@ -1,33 +1,29 @@
-# Local semantic-context extraction v1
+# Semantic-context snapshots and evidence requests v1
 
-## Scope and source allowlist
+## Purpose and input boundary
 
-The first implementation is a local-only, deterministic candidate extractor. It does not fetch GitHub content and does not change the default collector. An operator must explicitly supply one transient text field from this allowlist:
+This module turns an explicitly submitted, structured human observation into a minimized, source-located semantic-context snapshot. It does not collect or parse GitHub Issue/PR bodies, comments, review text, commit messages, patches, logs, artifacts, source code, profiles, or credentials. The GitHub collector remains metadata-only.
 
-- issue.title
-- issue.body
-- pull_request.title
-- pull_request.body
+The only accepted input is the versioned observation contract in schemas/human-observation-v1.schema.json, stored under data/human-observations. The observation must identify a registered project and objective, an authorized evidence owner, an observation window, bounded symptom/effect statements, alternatives, a falsification test, and supporting/contradicting source locators.
 
-Comments, review text, commit messages, patches, logs, artifacts, source code, profiles, and secrets are not accepted. The source must be a GitHub Issue or pull request in a repository already registered and exclusively attributed to the declared Strategic Project.
+## Extraction and provenance
 
-## Invocation
+The extractor validates the observation against the human-observation schema and project registry, then resolves each declared evidence ID and source locator against the canonical Evidence Ledger. It keeps declared IDs distinct from exact-locator matches that were not declared by the owner. It does not silently promote a locator match into an owner-declared supporting or contradicting ID.
 
-Provide one JSON object on standard input and the canonical registry and ledger paths as arguments:
+Each reference records its resolution method, status, project attribution, and freshness state. Ambiguous, unmatched, unattributed, stale, and not-assessed records remain explicit. A partial observation generates a versioned objective-specific evidence request; unchanged requests are not repeated as new evidence. Only a complete snapshot can produce a registry addition, and the snapshot remains a human-declared context record rather than a causal finding.
 
-    python3 -m scripts.semantic_context --registry data/projects/registry.json --ledger data/evidence-ledger/ledger.json
+## Privacy
 
-The input contains the project/objective IDs, exact source locator, source field, source observation timestamp, the existing source-observed Evidence Ledger ID, and the transient text value. The CLI reads text from stdin only; do not put it in command arguments, a file, an Issue, a PR, or an Actions input. The output is a minimized JSON candidate conforming to schemas/semantic-context-extraction-v1.schema.json.
+The output is minimized and versioned. Raw source text is never fetched or persisted by this module. Secret patterns reject the observation without echoing matched values. Email addresses, phone numbers, and IP addresses are redacted from the selected structured free-text fields before the snapshot is built. The output records only redacted-field names and counts, not the matched values.
 
-## Privacy and deterministic behavior
+The snapshot excludes author identity, owner identifiers, raw issue bodies, comments, commit messages, patches, logs, source code, user profiles, credentials, and raw source payloads. It retains only the project/objective context, bounded human-declared statements, alternatives, falsification criteria, source locators, evidence IDs, attribution/freshness states, and a deterministic content digest.
 
-- Input is limited to 8 KiB and 8,192 Unicode code points.
-- Unicode is normalized with NFKC before matching. Sensitive spans are replaced in the transient working value before any classifier runs. If a likely secret, email, phone number, or username is detected, the whole observation is rejected with a stable code; no partial extraction is returned.
-- The classifier receives only the sanitized value. It uses a closed vocabulary and versioned regular-expression rules. Zero matches produce no_match; more than one match produces ambiguous; exactly one match produces a categorical candidate and offsets into the normalized transient input.
-- The output never includes source text, excerpts, redacted values, author identity, or profile data. The digest covers only the minimized output; it is not proof of semantic truth.
-- The output references an existing source-observed ledger record and validates exact repository/project attribution. It does not resolve or fetch provider objects.
-- Every result requires human review and has eligible_for_projection=false. It is not automatically admitted to the Evidence Ledger, promoted to a bottleneck hypothesis, or used to authorize an action. A separate reviewed Evidence Bundle and exact provenance/freshness checks are required before projection.
+## Invocation and tests
 
-## Limitations
+The extraction function is scripts.semantic_context.extract_semantic_context(root, project_registry, evidence_ledger). It returns a report conforming to the semantic-context extraction, snapshot, and evidence-request schemas. It does not append to the Evidence Ledger, alter the project registry, infer a bottleneck, authorize an action, or persist the report automatically.
 
-This is a conservative vocabulary baseline, not natural-language understanding. It may abstain on valid context and may produce a candidate that a human rejects. A category is not a causal explanation, severity assessment, project bottleneck, or recommendation. Unknown and contradictory evidence must remain explicit. No collector endpoint, permission, or source field is enabled by this implementation.
+Run the complete contract tests with:
+
+    python3 -m unittest discover -s tests -v
+
+The current OpenStrategist owner observation is intentionally partial: one source locator is resolved by exact locator but is not among the owner-declared evidence IDs, and the linked source records remain freshness not_assessed. The generated evidence request asks the owner to confirm the missing Evidence Ledger link or exclude the locator, and to define/assess an objective-specific freshness window. No inference is made on the owner's behalf.
