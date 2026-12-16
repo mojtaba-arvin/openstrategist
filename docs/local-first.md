@@ -38,7 +38,7 @@ gh auth login
 gh auth status
 ~~~
 
-Alternatively, provide a short-lived, read-only credential in GH_TOKEN or GITHUB_TOKEN. Never pass a token as a command-line argument. Use only the repository read scopes needed for the selected sources.
+Alternatively, provide a short-lived, read-only credential in GH_TOKEN or GITHUB_TOKEN. Never pass a token as a command-line argument. Use only read access to the selected repositories (contents, issues, pull requests, and Actions metadata as needed by the collector). The initializer checks the repository owner against the immutable owner ID already recorded in the registry.
 
 ## Create a Strategic Project
 
@@ -52,7 +52,7 @@ openstrategist init \
   --repository owner/example-service
 ~~~
 
-Repeat --repository owner/another-repository for each additional source. The initializer verifies the authenticated GitHub account and each repository's immutable ID/owner through the GitHub API. It then:
+Repeat --repository owner/another-repository for each additional source. The initializer verifies each selected repository's immutable ID and owner ID through the GitHub API and matches that owner ID to the project registry. It does not call the user-profile endpoint or require write permissions; a read-only token for the selected repositories is sufficient. It then:
 
 - adds the project and its human-supplied objective to data/projects/registry.json;
 - adds explicitly selected source resources and project-specific associations;
