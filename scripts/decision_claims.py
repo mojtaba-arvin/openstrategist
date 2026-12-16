@@ -12,8 +12,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.evidence_ledger import digest, evidence_record_digest
+    from scripts.freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 except ModuleNotFoundError:
     from evidence_ledger import digest, evidence_record_digest
+    from freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
@@ -204,6 +206,7 @@ def _evidence_ref(
     bundle_digest_map: dict[str, str],
     bundle_evidence_map: dict[str, dict[str, dict[str, Any]]],
     project_registry: dict[str, Any] | None,
+    assessment_at: str,
 ) -> tuple[dict[str, Any], list[str], bool]:
     blockers: list[str] = []
     source = record.get("source", {})
@@ -277,6 +280,12 @@ def _evidence_ref(
     if record.get("evidence_class") == "model_inferred":
         blockers.append("model_inferred_evidence_not_eligible")
 
+    attribution = dict(record.get("attribution", {
+        "state": "unknown", "project_ids": [], "freshness_state": "not_assessed"
+    }))
+    freshness = assess_record_freshness(record, assessment_at)
+    attribution["freshness_state"] = freshness["state"]
+
     ref = {
         "evidence_id": record.get("evidence_id", ""),
         "source": {
@@ -300,9 +309,7 @@ def _evidence_ref(
         "evidence_class": record.get("evidence_class", "model_inferred"),
         "observed_at": record.get("observed_at", ""),
         "recorded_at": record.get("recorded_at", ""),
-        "attribution": record.get("attribution", {
-            "state": "unknown", "project_ids": [], "freshness_state": "not_assessed"
-        }),
+        "attribution": attribution,
         "bundle_refs": bundle_refs,
     }
     return ref, blockers, bool(query_bases) and query_bases == {"captured"}
@@ -421,6 +428,7 @@ def build_decision_claim_manifest(
                         record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map,
                         bundle_digest_map=bundle_digest_map, bundle_evidence_map=bundle_evidence_map,
                         project_registry=project_registry,
+                        assessment_at=generated_at or pra_run["generated_at"],
                     )
                 ref, ref_blockers, captured_query = evidence_ref_cache[evidence_id]
                 evidence_refs.append(ref)
