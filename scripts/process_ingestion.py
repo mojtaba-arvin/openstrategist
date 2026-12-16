@@ -197,6 +197,8 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     decision_output_audit = audit_decision_outputs(
         pra_run, sbd_runs, nba_proposals, evidence_ledger, decision_claims
     )
+    audit_schema = load_json(ROOT / "schemas" / "decision-output-audit-v1.schema.json")
+    Draft202012Validator(audit_schema, format_checker=FormatChecker()).validate(decision_output_audit)
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
