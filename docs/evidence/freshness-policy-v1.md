@@ -4,14 +4,14 @@ This policy assigns a bounded freshness window to evidence classes used by PRA a
 
 | Evidence kind | Maximum age | Basis |
 | --- | ---: | --- |
-| Human-reported evidence | 30 days | `occurred_at` |
+| Human-reported evidence | 30 days | `occurred_at`; if absent, the explicit intake/capture time in `observed_at` |
 | GitHub issue snapshot | 30 days | `occurred_at` |
 | GitHub pull-request snapshot | 30 days | `occurred_at` |
 | GitHub workflow-run snapshot | 14 days | `occurred_at` |
 | GitHub commit snapshot | 30 days | `occurred_at` |
 | GitHub release snapshot | 90 days | `occurred_at` |
 
-The assessment timestamp is an explicit timezone-aware input. A caller replaying a projection must supply the same `--assessment-at` value to reproduce the same freshness states and projection identity. An omitted CLI value means a new assessment at current UTC time, not a replay of a prior assessment.
+The assessment timestamp is an explicit timezone-aware input. For human-reported records, the intake timestamp assesses freshness of the report itself, not the start date of the underlying symptom. A caller replaying a projection must supply the same `--assessment-at` value to reproduce the same freshness states and projection identity. An omitted CLI value means a new assessment at current UTC time, not a replay of a prior assessment.
 
 ## State semantics
 
