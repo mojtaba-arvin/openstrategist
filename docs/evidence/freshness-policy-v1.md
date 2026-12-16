@@ -5,8 +5,8 @@ This policy assigns a bounded freshness window to evidence classes used by PRA a
 | Evidence kind | Maximum age | Basis |
 | --- | ---: | --- |
 | Human-reported evidence | 30 days | `occurred_at`; if absent, the explicit intake/capture time in `observed_at` |
-| GitHub issue snapshot | 30 days | `occurred_at` |
-| GitHub pull-request snapshot | 30 days | `occurred_at` |
+| GitHub issue snapshot/event (including legacy `issue.opened` and `issue.closed`) | 30 days | `occurred_at` |
+| GitHub pull-request snapshot/event (including legacy `pull_request.merged`, `pull_request.opened`, and `pull_request.closed`) | 30 days | `occurred_at` |
 | GitHub workflow-run snapshot | 14 days | `occurred_at` |
 | GitHub commit snapshot | 30 days | `occurred_at` |
 | GitHub release snapshot | 90 days | `occurred_at` |
