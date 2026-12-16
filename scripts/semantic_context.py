@@ -15,6 +15,11 @@ try:
 except ModuleNotFoundError:
     from human_observation import validate_observation, validate_observation_against_registry
 
+try:
+    from scripts.freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
+except ModuleNotFoundError:
+    from freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -143,10 +148,9 @@ def _record_attribution(record: dict[str, Any], project_id: str) -> str:
     return "unattributed"
 
 
-def _record_freshness(record: dict[str, Any]) -> str:
-    attribution = record.get("attribution", {})
-    state = attribution.get("freshness_state")
-    return state if state in {"fresh", "stale", "not_assessed", "unknown"} else "unknown"
+def _record_freshness(record: dict[str, Any], assessment_at: str) -> dict[str, Any]:
+    """Use the shared versioned policy; never infer freshness from capture time alone."""
+    return assess_record_freshness(record, assessment_at)
 
 
 def _resolve_references(
@@ -154,6 +158,7 @@ def _resolve_references(
     declared_ids: list[str],
     records: dict[str, dict[str, Any]],
     project_id: str,
+    assessment_at: str,
 ) -> tuple[list[dict[str, Any]], list[str], list[str]]:
     declared_by_key: dict[tuple[str, str, str, str, str], list[str]] = {}
     unmatched_declared: list[str] = []
@@ -199,7 +204,13 @@ def _resolve_references(
                 status = "ambiguous"
 
         attribution_state = _record_attribution(record, project_id) if record else "unattributed"
-        freshness_state = _record_freshness(record) if record else "unknown"
+        freshness_assessment = _record_freshness(record, assessment_at) if record else {
+            "state": "not_assessed",
+            "reason": "evidence_record_unresolved",
+            "threshold_days": None,
+        }
+        freshness_state = freshness_assessment["state"]
+        ledger_freshness_state = record.get("attribution", {}).get("freshness_state", "not_assessed") if record else "not_assessed"
         if record and attribution_state in {"project_specific", "shared"}:
             resolved_ids.append(evidence_id)
         elif record:
@@ -212,7 +223,12 @@ def _resolve_references(
             "resolution_method": resolution_method,
             "status": status,
             "attribution_state": attribution_state,
+            "ledger_freshness_state": ledger_freshness_state,
             "freshness_state": freshness_state,
+            "freshness_assessment": {
+                "policy_version": FRESHNESS_POLICY_VERSION,
+                **freshness_assessment,
+            },
         })
 
     mapped_declared = {
@@ -234,8 +250,8 @@ def _aggregate_freshness(states: list[str]) -> str:
         return "stale"
     if "not_assessed" in states:
         return "not_assessed"
-    if all(state == "fresh" for state in states):
-        return "fresh"
+    if all(state == "current" for state in states):
+        return "current"
     if all(state == "unknown" for state in states):
         return "unknown"
     return "mixed"
@@ -259,7 +275,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
     for reference in evidence["references"]:
         if (
             reference["status"] != "resolved"
-            or evidence["freshness_state"] in {"not_assessed", "stale", "unknown", "mixed"}
+            or reference["freshness_state"] in {"not_assessed", "stale", "unknown"}
             or (reference["relationship"] == "contradicts" and "contradictory_evidence_requires_review" in reason_codes)
         ):
             source_requirements.append({
@@ -326,6 +342,7 @@ def extract_semantic_context(
     root: Path,
     project_registry: dict[str, Any],
     evidence_ledger: dict[str, Any],
+    assessment_at: str,
 ) -> dict[str, Any]:
     """Extract only validated owner-declared context; never mine repository activity."""
     observation_dir = root / "data" / "human-observations"
@@ -435,12 +452,14 @@ def extract_semantic_context(
             observation.get("supporting_evidence_ids", []),
             records,
             project_id,
+            assessment_at,
         )
         contradicting_refs, contradicting_resolved, contradicting_unmatched = _resolve_references(
             observation.get("contradicting_references", []),
             observation.get("contradicting_evidence_ids", []),
             records,
             project_id,
+            assessment_at,
         )
         reference_results = supporting_refs + contradicting_refs
         observation_records = [
@@ -450,6 +469,11 @@ def extract_semantic_context(
             and _record_attribution(record, project_id) == "project_specific"
         ]
         observation_evidence_id = observation_records[0]["evidence_id"] if len(observation_records) == 1 else None
+        observation_report_freshness_assessment = (
+            _record_freshness(observation_records[0], assessment_at)
+            if len(observation_records) == 1
+            else {"state": "not_assessed", "reason": "human_observation_evidence_record_missing", "threshold_days": None}
+        )
         freshness_state = _aggregate_freshness([item["freshness_state"] for item in reference_results])
         attribution_state = _aggregate_attribution([item["attribution_state"] for item in reference_results])
         contradiction_state = "present" if contradicting_refs or contradicting_resolved else "none_reported"
@@ -467,8 +491,13 @@ def extract_semantic_context(
         reason_codes = []
         if not reference_complete or not declared_complete or not observation_provenance_complete:
             reason_codes.append("evidence_reference_incomplete")
-        if freshness_state != "fresh":
-            reason_codes.append("freshness_not_assessed" if freshness_state == "not_assessed" else "freshness_not_fresh")
+        if freshness_state != "current":
+            reason_codes.append({
+                "stale": "freshness_stale",
+                "not_assessed": "freshness_not_assessed",
+                "mixed": "freshness_mixed",
+                "unknown": "freshness_unknown",
+            }.get(freshness_state, "freshness_unknown"))
         if attribution_state not in {"project_specific", "shared"}:
             reason_codes.append("evidence_attribution_incomplete")
         if contradiction_state == "present":
@@ -513,6 +542,13 @@ def extract_semantic_context(
             "unmatched_declared_evidence_ids": sorted(set(supporting_unmatched + contradicting_unmatched)),
             "references": reference_results,
             "completeness_state": completeness_state,
+            "freshness_policy_version": FRESHNESS_POLICY_VERSION,
+            "assessment_at": assessment_at,
+            "observation_report_freshness_state": observation_report_freshness_assessment["state"],
+            "observation_report_freshness_assessment": {
+                "policy_version": FRESHNESS_POLICY_VERSION,
+                **observation_report_freshness_assessment,
+            },
             "freshness_state": freshness_state,
             "attribution_state": attribution_state,
             "contradiction_state": contradiction_state,
