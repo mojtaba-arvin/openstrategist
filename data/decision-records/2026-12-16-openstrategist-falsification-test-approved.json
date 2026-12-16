@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-falsification-test-2026-12-16",
+  "proposal_id": "decision-proposal:sha256:3a75954cf512c97bbb4377fa5b1b268ca309e0866f018b9e662bc111d8a9c7f0",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "accepted",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-16T02:53:58.084Z",
+  "decision_at": "2026-12-16T02:53:58.084Z",
+  "rationale": "The project owner explicitly approved the next step. Accept only the bounded, non-mutating falsification/reproducibility test proposed by NBA. Cohort: the active OpenStrategist self-owned pilot objective and its accepted project-specific Evidence Ledger records. Evaluation horizon: one deterministic full-corpus PRA/SBD/NBA replay on the persisted current main commit, followed by inspection of its SBD candidate linkage and NBA disposition. This decision does not authorize repository/product mutations, an intervention, or any production action. If the replay cannot distinguish the hypothesis from the alternative explanation, retain an inconclusive/no-action outcome.",
+  "selected_option_id": "test-f9cb8069bc635e8f",
+  "modification_summary": null,
+  "rejected_alternatives": [
+    {
+      "option_id": "defer-until-trigger",
+      "rationale": "The owner approved a bounded read-only replay that directly resolves the declared evidence-path uncertainty without changing project state."
+    },
+    {
+      "option_id": "no-action",
+      "rationale": "A deterministic, non-mutating replay is sufficiently bounded and reversible to test the intake/eligibility hypothesis."
+    }
+  ],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "event",
+    "description": "Review the result immediately after the Gateway-dispatched deterministic full-corpus replay completes and its PRA/SBD/NBA artifact is inspected.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
+    "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e",
+    "decision-proposal:sha256:3a75954cf512c97bbb4377fa5b1b268ca309e0866f018b9e662bc111d8a9c7f0",
+    "https://github.com/mojtaba-arvin/openstrategist/actions/runs/49702560578",
+    "https://github.com/mojtaba-arvin/openstrategist/pull/203",
+    "https://github.com/mojtaba-arvin/openstrategist/pull/204"
+  ],
+  "not_reviewed_reason": null
+}
