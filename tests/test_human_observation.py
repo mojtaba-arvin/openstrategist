@@ -93,6 +93,12 @@ class HumanObservationContractTests(unittest.TestCase):
     def test_registry_preflight_accepts_registered_owner_objective_and_source(self):
         self.assertEqual(validate_observation_against_registry(VALID, self._registry()), [])
 
+    def test_registry_preflight_resolves_immutable_numeric_source_id(self):
+        value = copy.deepcopy(VALID)
+        value["supporting_references"][0]["resource_id"] = "1484734686"
+        self.assertEqual(validate_observation(value), [])
+        self.assertEqual(validate_observation_against_registry(value, self._registry()), [])
+
     def test_registry_preflight_rejects_unregistered_author(self):
         value = copy.deepcopy(VALID)
         value["author"]["actor_id"] = "unregistered-actor"
