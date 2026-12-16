@@ -116,8 +116,15 @@ jobs:
               raise SystemExit("SBD output omitted the initialized project")
           if sbd.get("candidates"):
               raise SystemExit("repository activity alone must not create a bottleneck hypothesis")
-          if not any(item.get("project_id") == project_id for item in report["nba_proposals"]):
+          nba = next((item for item in report["nba_proposals"] if item.get("project_id") == project_id), None)
+          if nba is None:
               raise SystemExit("NBA output omitted the initialized project")
+          if not any(option.get("option_type") == "no_action" for option in nba.get("options", [])):
+              raise SystemExit("NBA omitted the explicit no-action option without a defensible hypothesis")
+          if nba.get("recommended_option_id") not in (None, "no-action", "defer-until-trigger"):
+              raise SystemExit("NBA recommended an intervention without a defensible hypothesis")
+          if report["summary"]["decision_claims_blocked"] != 0:
+              raise SystemExit("smoke output contains blocked decision claims")
           if (root / "data/executions/ledger.json").exists():
               raise SystemExit("read-only local-first smoke must not create execution records")
           print(json.dumps({
