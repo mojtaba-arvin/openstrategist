@@ -16,9 +16,10 @@
   "created_at": "2026-12-13T11:16:05Z",
   "display_name": "mojtaba-arvin/health-monitoring-helmet",
   "lifecycle": {
+    "availability_reason": "source installation repository inventory could not be read; exact cause is unknown",
     "first_seen_at": "2026-12-13T11:16:05Z",
     "last_seen_at": "2026-12-13T11:16:05Z",
-    "state": "active"
+    "state": "unavailable"
   },
   "project_id": "github-repository-1468247139",
   "provenance": {
@@ -39,5 +40,5 @@
     }
   ],
   "status": "provisional",
-  "updated_at": "2026-12-13T11:16:05Z"
+  "updated_at": "2026-12-16T11:33:35Z"
 }
