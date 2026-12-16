@@ -42,6 +42,7 @@
 - [GitHub evidence coverage matrix](architecture/evidence-coverage-matrix.md)
 
 ## Protocols
+- [Decision output traceability audit](protocols/decision-output-audit.md)
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
 - [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
 - [Next Best Action and decision evaluation](protocols/next-best-action.md) (Decision Record schema: [decision-record.schema.json](../schemas/decision-record.schema.json); [examples](../examples/decision-records/))

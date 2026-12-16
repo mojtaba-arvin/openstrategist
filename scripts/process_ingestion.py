@@ -31,6 +31,10 @@ try:
     from scripts.decision_claims import build_decision_claim_manifest
 except ModuleNotFoundError:
     from decision_claims import build_decision_claim_manifest
+try:
+    from scripts.decision_output_audit import audit_decision_outputs
+except ModuleNotFoundError:
+    from decision_output_audit import audit_decision_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
@@ -190,6 +194,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         build_sha=os.environ.get("GITHUB_SHA"),
         generated_at=generated_at,
     )
+    decision_output_audit = audit_decision_outputs(
+        pra_run, sbd_runs, nba_proposals, evidence_ledger, decision_claims
+    )
+    audit_schema = load_json(ROOT / "schemas" / "decision-output-audit-v1.schema.json")
+    Draft202012Validator(audit_schema, format_checker=FormatChecker()).validate(decision_output_audit)
     return {
         "schema_version": "1.0",
         "projection": "github-ingestion-inventory",
@@ -218,6 +227,9 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "decision_claims_blocked": decision_claims["summary"]["blocked_claim_count"],
             "decision_claim_traceability_ratio": decision_claims["summary"]["traceability_ratio"],
             "decision_claim_captured_query_ratio": decision_claims["summary"]["captured_query_ratio"],
+            "decision_output_audit_status": decision_output_audit["status"],
+            "decision_output_audit_issue_count": len(decision_output_audit["issues"]),
+            "decision_output_audit_reference_count": decision_output_audit["summary"]["evidence_reference_count"],
         },
         "evidence_ledger": evidence_ledger,
         "pra_run": pra_run,
@@ -225,6 +237,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "nba_proposals": nba_proposals,
         "proposal_history": proposal_history,
         "decision_claims": decision_claims,
+        "decision_output_audit": decision_output_audit,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
     }
 
