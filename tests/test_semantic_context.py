@@ -257,6 +257,8 @@ class SemanticContextExtractionTests(unittest.TestCase):
             "falsification_test.weakens_if",
         }
         expected_excluded = {
+            "schema_version", "privacy_attestation.contains_secrets",
+            "privacy_attestation.contains_personal_data", "privacy_attestation.contains_raw_source_text",
             "author.actor_id", "falsification_test.owner", "raw_issue_body",
             "raw_pull_request_body", "review_text", "workflow_artifacts",
             "check_annotations", "raw_source_text",
