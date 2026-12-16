@@ -69,7 +69,7 @@ class LocalFirstCliTests(unittest.TestCase):
             root = self.make_root(directory)
             registry_path = root / "data" / "projects" / "registry.json"
             before = registry_path.read_bytes()
-            with self.assertRaisesRegex(ValueError, "source owner differs"):
+            with self.assertRaisesRegex(ValueError, "source owner ID differs"):
                 initialize_project(
                     root=root,
                     project_id="project-example-service",
