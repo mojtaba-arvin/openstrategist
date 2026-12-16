@@ -11,9 +11,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry
+    from scripts.freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry
+    from freshness import assess_record_freshness, FRESHNESS_POLICY_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 SBD_SCHEMA = ROOT / "schemas" / "sbd-run-v1.schema.json"
@@ -310,9 +312,15 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
 
     project = projects[project_id]
     objective_ids = {item["objective_id"] for item in project["objectives"]}
-    records = {item["evidence_id"]: item for item in validated_ledger["records"]}
+    assessment_at = pra_run["generated_at"]
+    records = {}
+    for original in validated_ledger["records"]:
+        record = dict(original)
+        record["attribution"] = dict(original["attribution"])
+        record["attribution"]["freshness_state"] = assess_record_freshness(original, assessment_at)["state"]
+        records[record["evidence_id"]] = record
     candidates, rejected, model_hints = [], [], []
-    for record in validated_ledger["records"]:
+    for record in records.values():
         if record["observation_type"] != "bottleneck.signal":
             continue
         if record["evidence_class"] == "model_inferred":
