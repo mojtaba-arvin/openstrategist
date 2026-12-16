@@ -178,7 +178,7 @@ class PRATests(unittest.TestCase):
         self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
         self.assertEqual(engineering["attribution_state"], "disputed")
 
-    def test_old_evidence_freshness_remains_unassessed_in_pra(self):
+    def test_old_evidence_is_stale_in_pra_under_versioned_policy(self):
         source = REGISTRY["source_resources"][0]
         registry = with_project(REGISTRY, ["project-alpha"], [
             association("project-alpha", source["source_resource_id"])
@@ -202,7 +202,9 @@ class PRATests(unittest.TestCase):
         assessment = next(item for item in report["assessments"] if item["subject"]["type"] == "strategic_project")
         engineering = next(item for item in assessment["dimensions"] if item["dimension"] == "engineering")
         self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
-        self.assertEqual(engineering["freshness_state"], "not_assessed")
+        self.assertEqual(engineering["freshness_state"], "stale")
+        self.assertEqual(report["inputs"]["assessment_at"], AS_OF)
+        self.assertEqual(report["inputs"]["freshness_policy_version"], "1")
 
 
 
