@@ -303,7 +303,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
     if "evidence_reference_incomplete" in reason_codes:
         questions.append("Confirm the Evidence Ledger ID for every objective-linked source locator, or explicitly exclude the locator.")
     if any(code.startswith("freshness_") for code in reason_codes):
-        questions.append("Define an owner-approved objective-specific freshness window and assess the currentness of each linked record.")
+        questions.append("Refresh or provide valid source timestamps for the affected evidence locators so the shared freshness policy can assess them.")
     if "contradictory_evidence_requires_review" in reason_codes:
         questions.append("Review the supporting and contradicting records together and document the decision-relevant distinction.")
     if "evidence_attribution_incomplete" in reason_codes:
@@ -318,7 +318,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
         "time_window": snapshot["observation_window"],
         "expected_discriminating_result": (
             "Each supporting and contradicting locator resolves to exactly one project-attributed "
-            "Evidence Ledger record; freshness is assessed; contradictions remain explicitly classified."
+            "Evidence Ledger record and is current under the shared versioned freshness policy; contradictions remain explicitly classified."
         ),
         "decision_impact": (
             "Until these gaps are resolved, this semantic context remains partial and cannot "
@@ -326,7 +326,7 @@ def _build_evidence_request(snapshot: dict[str, Any], reason_codes: list[str]) -
         ),
         "reassessment_trigger": (
             "Re-run extraction after the owner updates the structured observation or the source "
-            "evidence is re-collected with freshness metadata."
+            "evidence is re-collected with valid source timestamps."
         ),
         "terminal_rule": (
             "Do not repeat unchanged collection; retain the partial state until new qualifying "
