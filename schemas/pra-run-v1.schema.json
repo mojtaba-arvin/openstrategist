@@ -38,7 +38,9 @@
         "registry_digest",
         "ledger_digest",
         "portfolio_manifest_digest",
-        "assessment_window"
+        "assessment_window",
+        "assessment_at",
+        "freshness_policy_version"
       ],
       "properties": {
         "registry_digest": {
@@ -76,6 +78,14 @@
               "format": "date-time"
             }
           }
+        },
+        "assessment_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "freshness_policy_version": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -343,7 +353,8 @@
                     "current",
                     "stale",
                     "unknown",
-                    "not_assessed"
+                    "not_assessed",
+                    "mixed"
                   ]
                 },
                 "limitations": {

@@ -265,7 +265,7 @@ class SBDTests(unittest.TestCase):
                 self.assertEqual(report["candidates"], [])
                 self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
 
-    def test_two_comparable_candidates_are_not_ranked_without_freshness_policy(self):
+    def test_two_comparable_candidates_are_not_ranked_when_freshness_is_unassessed(self):
         registry = registry_with_objective()
         first = signal_payload()
         second = signal_payload(
@@ -278,24 +278,23 @@ class SBDTests(unittest.TestCase):
         )
         _, _, report = run_with_bundle(registry, make_bundle(registry, [first, second]))
         self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
-        self.assertEqual(report["comparison"]["dominance_edges"], [])
-        self.assertIn("freshness", report["comparison"]["rationale"].lower())
-        rankable = copy.deepcopy(report["candidates"])
-        for candidate in rankable:
+        self.assertEqual(report["comparison"]["result"], "partial_order")
+        self.assertEqual(len(report["comparison"]["dominance_edges"]), 1)
+        stale = copy.deepcopy(report["candidates"])
+        for candidate in stale:
             for evidence in candidate["supporting_evidence"] + candidate["contradicting_evidence"]:
-                evidence["freshness_state"] = "current"
-        current_comparison = _compare(rankable)
-        self.assertEqual(current_comparison["result"], "partial_order")
-        self.assertEqual(len(current_comparison["dominance_edges"]), 1)
-        misattributed = copy.deepcopy(rankable)
+                evidence["freshness_state"] = "stale"
+        stale_comparison = _compare(stale)
+        self.assertEqual(stale_comparison["result"], "insufficient_evidence_to_rank")
+        self.assertIn("freshness", stale_comparison["rationale"].lower())
+        misattributed = copy.deepcopy(report["candidates"])
         misattributed[0]["supporting_evidence"][0]["attribution_state"] = "shared"
         blocked = _compare(misattributed)
         self.assertEqual(blocked["result"], "insufficient_evidence_to_rank")
         self.assertIn("attribution", blocked["rationale"].lower())
         self.assertTrue(all("score" not in candidate for candidate in report["candidates"]))
 
-    def test_old_signal_evidence_is_not_ranked_without_a_freshness_policy(self):
+    def test_old_signal_evidence_is_stale_and_not_ranked(self):
         registry = registry_with_objective()
         signals = [signal_payload(), signal_payload(
             symptom="A second cohort cannot complete setup.",
@@ -311,14 +310,10 @@ class SBDTests(unittest.TestCase):
         bundle["coverage"][0]["observed_to"] = "2020-12-07T04:00:00Z"
 
         _, _, report = run_with_bundle(registry, bundle)
-        self.assertEqual(len(report["candidates"]), 2)
-        self.assertEqual(report["comparison"]["result"], "insufficient_evidence_to_rank")
-        self.assertIn("freshness", report["comparison"]["rationale"].lower())
-        self.assertTrue(all(
-            evidence["freshness_state"] == "not_assessed"
-            for candidate in report["candidates"]
-            for evidence in candidate["supporting_evidence"]
-        ))
+        self.assertEqual(report["candidates"], [])
+        self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+        self.assertEqual(len(report["rejected_signals"]), 2)
+        self.assertTrue(all("freshness is stale" in item["reason"] for item in report["rejected_signals"]))
 
     def test_incomplete_signal_is_rejected_and_does_not_become_a_candidate(self):
         registry = registry_with_objective()

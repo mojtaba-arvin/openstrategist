@@ -13,9 +13,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry, resolve_source_attribution
+    from scripts.freshness import assess_record_freshness, aggregate_freshness, FRESHNESS_POLICY_VERSION
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry, resolve_source_attribution
+    from freshness import assess_record_freshness, aggregate_freshness, FRESHNESS_POLICY_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 PRA_SCHEMA = ROOT / "schemas" / "pra-run-v1.schema.json"
@@ -98,7 +100,7 @@ def _active_associations(registry: dict[str, Any]) -> list[dict[str, Any]]:
     return [item for item in registry["associations"] if item["state"] == "active"]
 
 
-def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attribution_state: str, *, derive_attribution_state: bool = False) -> dict[str, Any]:
+def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attribution_state: str, assessment_at: str, *, derive_attribution_state: bool = False) -> dict[str, Any]:
     rule = DIMENSIONS[dimension]
     relevant = [
         item for item in eligible
@@ -155,13 +157,13 @@ def _dimension_record(dimension: str, eligible: list[dict[str, Any]], attributio
         "time_window": _window(relevant),
         "coverage_states": coverage,
         "attribution_state": attribution_state,
-        "freshness_state": "not_assessed",
+        "freshness_state": aggregate_freshness([assess_record_freshness(item, assessment_at)["state"] for item in relevant]),
         "limitations": limitations,
         "confidence_rationale": rationale,
     }
 
 
-def _project_assessment(project: dict[str, Any], registry: dict[str, Any], ledger: dict[str, Any]) -> dict[str, Any]:
+def _project_assessment(project: dict[str, Any], registry: dict[str, Any], ledger: dict[str, Any], assessment_at: str) -> dict[str, Any]:
     project_id = project["project_id"]
     associations = [item for item in _active_associations(registry) if item["project_id"] == project_id]
     project_sources = sorted({item["source_resource_id"] for item in associations if item["attribution_scope"] == "project_specific"})
@@ -178,7 +180,7 @@ def _project_assessment(project: dict[str, Any], registry: dict[str, Any], ledge
         and item["attribution"]["project_ids"] == [project_id]
         and _source_id(item) in set(project_sources)
     ]
-    dimensions = [_dimension_record(name, eligible, "project_specific") for name in DIMENSIONS]
+    dimensions = [_dimension_record(name, eligible, "project_specific", assessment_at) for name in DIMENSIONS]
     objectives = [
         {"objective_id": item["objective_id"], "statement": item["statement"], "target": item.get("target")}
         for item in project["objectives"]
@@ -206,12 +208,12 @@ def _project_assessment(project: dict[str, Any], registry: dict[str, Any], ledge
     }
 
 
-def _candidate_assessment(resource: dict[str, Any], registry: dict[str, Any], ledger: dict[str, Any]) -> dict[str, Any]:
+def _candidate_assessment(resource: dict[str, Any], registry: dict[str, Any], ledger: dict[str, Any], assessment_at: str) -> dict[str, Any]:
     source_id = resource["source_resource_id"]
     attribution = resolve_source_attribution(registry, source_id)
     eligible = [item for item in ledger["records"] if _source_id(item) == source_id]
     dimensions = [
-        _dimension_record(name, eligible, attribution["state"], derive_attribution_state=True)
+        _dimension_record(name, eligible, attribution["state"], assessment_at, derive_attribution_state=True)
         for name in DIMENSIONS
     ]
     limitations = [
@@ -261,10 +263,12 @@ def run_pra(
         "ledger_digest": ledger_digest,
         "portfolio_manifest_digest": portfolio_digest,
         "assessment_window": assessment_window,
+        "assessment_at": generated_at,
+        "freshness_policy_version": FRESHNESS_POLICY_VERSION,
     }
     run_id = "pra:sha256:" + digest(run_inputs)
     assessments = [
-        _project_assessment(project, registry, validated_ledger)
+        _project_assessment(project, registry, validated_ledger, generated_at)
         for project in sorted(registry["projects"], key=lambda item: item["project_id"])
         if project["status"] in {"active", "provisional", "paused"}
     ]
@@ -285,7 +289,7 @@ def run_pra(
         )
     ]
     assessments.extend(
-        _candidate_assessment(resource, registry, validated_ledger)
+        _candidate_assessment(resource, registry, validated_ledger, generated_at)
         for resource in sorted(resources, key=lambda item: item["source_resource_id"])
     )
     return {
@@ -295,6 +299,7 @@ def run_pra(
         "inputs": {
             "registry_digest": registry_digest, "ledger_digest": ledger_digest,
             "portfolio_manifest_digest": portfolio_digest, "assessment_window": assessment_window,
+            "assessment_at": generated_at, "freshness_policy_version": FRESHNESS_POLICY_VERSION,
         },
         "assessments": assessments,
     }

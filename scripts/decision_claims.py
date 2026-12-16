@@ -12,8 +12,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 try:
     from scripts.evidence_ledger import digest, evidence_record_digest
+    from scripts.freshness import assess_record_freshness
 except ModuleNotFoundError:
     from evidence_ledger import digest, evidence_record_digest
+    from freshness import assess_record_freshness
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
@@ -179,6 +181,19 @@ def _query_hash(
     return "sha256:" + sha256_bytes(canonical_json(material).encode("utf-8")), "reconstructed", material
 
 
+def _bundle_logical_identity(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Match the ledger's immutable bundle identity, excluding recapture times."""
+    coverage = [
+        {key: value for key, value in item.items() if key not in {"observed_from", "observed_to"}}
+        for item in bundle.get("coverage", [])
+    ]
+    return {
+        "project_id": bundle.get("project_id"),
+        "evidence_ids": sorted(bundle.get("evidence_ids", [item.get("evidence_id") for item in bundle.get("evidence", [])])),
+        "coverage": sorted(coverage, key=canonical_json),
+    }
+
+
 def _bundle_scope(record: dict[str, Any]) -> str | None:
     return OBJECT_SCOPE.get(record.get("source", {}).get("object_type"))
 
@@ -191,6 +206,7 @@ def _evidence_ref(
     bundle_digest_map: dict[str, str],
     bundle_evidence_map: dict[str, dict[str, dict[str, Any]]],
     project_registry: dict[str, Any] | None,
+    assessment_at: str,
 ) -> tuple[dict[str, Any], list[str], bool]:
     blockers: list[str] = []
     source = record.get("source", {})
@@ -206,7 +222,12 @@ def _evidence_ref(
             blockers.append(f"bundle_reference_unresolved:{bundle_id}")
             continue
         if bundle_digest_map.get(bundle_id) != ledger_bundle.get("bundle_digest"):
-            blockers.append(f"bundle_digest_mismatch:{bundle_id}")
+            if _bundle_logical_identity(bundle) != _bundle_logical_identity({
+                "project_id": ledger_bundle.get("project_id"),
+                "evidence_ids": ledger_bundle.get("evidence_ids", []),
+                "coverage": ledger_bundle.get("coverage", []),
+            }):
+                blockers.append(f"bundle_digest_mismatch:{bundle_id}")
         bundle_record = bundle_evidence_map.get(bundle_id, {}).get(record.get("evidence_id"))
         if bundle_record is None:
             blockers.append(f"bundle_evidence_id_missing:{bundle_id}")
@@ -259,6 +280,12 @@ def _evidence_ref(
     if record.get("evidence_class") == "model_inferred":
         blockers.append("model_inferred_evidence_not_eligible")
 
+    attribution = dict(record.get("attribution", {
+        "state": "unknown", "project_ids": [], "freshness_state": "not_assessed"
+    }))
+    freshness = assess_record_freshness(record, assessment_at)
+    attribution["freshness_state"] = freshness["state"]
+
     ref = {
         "evidence_id": record.get("evidence_id", ""),
         "source": {
@@ -282,9 +309,7 @@ def _evidence_ref(
         "evidence_class": record.get("evidence_class", "model_inferred"),
         "observed_at": record.get("observed_at", ""),
         "recorded_at": record.get("recorded_at", ""),
-        "attribution": record.get("attribution", {
-            "state": "unknown", "project_ids": [], "freshness_state": "not_assessed"
-        }),
+        "attribution": attribution,
         "bundle_refs": bundle_refs,
     }
     return ref, blockers, bool(query_bases) and query_bases == {"captured"}
@@ -403,6 +428,7 @@ def build_decision_claim_manifest(
                         record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map,
                         bundle_digest_map=bundle_digest_map, bundle_evidence_map=bundle_evidence_map,
                         project_registry=project_registry,
+                        assessment_at=generated_at or pra_run["generated_at"],
                     )
                 ref, ref_blockers, captured_query = evidence_ref_cache[evidence_id]
                 evidence_refs.append(ref)
