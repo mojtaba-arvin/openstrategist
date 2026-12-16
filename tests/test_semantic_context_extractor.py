@@ -47,8 +47,11 @@ class SemanticContextTests(unittest.TestCase):
         request = report["evidence_requests"][0]
         self.assertIn("Confirm the Evidence Ledger ID", request["question"])
         self.assertNotIn("freshness window", request["question"])
-        self.assertEqual(len(request["source_requirements"]), 1)
-        self.assertEqual(request["source_requirements"][0]["object_id"], "7019666458")
+        self.assertEqual(len(request["source_requirements"]), 4)
+        self.assertEqual(
+            {item["object_id"] for item in request["source_requirements"]},
+            {item["object_id"] for item in self.observation["supporting_references"]},
+        )
         self.assertFalse(report["summary"]["raw_source_text_persisted"])
         self.assertEqual(report["registry_additions"], [])
 
