@@ -42,6 +42,7 @@
 - [GitHub evidence coverage matrix](architecture/evidence-coverage-matrix.md)
 
 ## Protocols
+- [Semantic context extraction](protocols/semantic-context-extraction.md)
 - [Decision output traceability audit](protocols/decision-output-audit.md)
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
 - [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
