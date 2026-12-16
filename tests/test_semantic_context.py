@@ -5,6 +5,7 @@ import copy
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.semantic_context import extract_semantic_context
@@ -50,27 +51,6 @@ def ledger_fixture(observation):
             },
             "payload": {"updated_at": reference["observed_at"]},
         })
-    records = [item for item in records if item["evidence_id"] in observation["supporting_evidence_ids"]]
-    records.append({
-        "evidence_id": object_to_evidence["7019666458"],
-        "evidence_class": "source_observed",
-        "observation_type": "github.issue.snapshot",
-        "occurred_at": "2026-12-15T10:46:46Z",
-        "observed_at": "2026-12-15T14:19:17Z",
-        "source": {
-            "provider": "github",
-            "resource_type": "repository",
-            "resource_id": "1484734686",
-            "object_type": "issue",
-            "object_id": "7019666458",
-        },
-        "attribution": {
-            "state": "project_specific",
-            "project_ids": [project_id],
-            "freshness_state": "not_assessed",
-        },
-        "payload": {"updated_at": "2026-12-16T02:18:13Z"},
-    })
     records.append({
         "evidence_id": "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
         "evidence_class": "human_reported",
@@ -121,18 +101,22 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertTrue(all(item["ledger_freshness_state"] == "not_assessed" for item in snapshot["evidence"]["references"]))
         self.assertEqual(snapshot["evidence"]["attribution_state"], "project_specific")
         self.assertEqual(snapshot["evidence"]["contradiction_state"], "none_reported")
-        self.assertEqual(len(snapshot["evidence"]["declared_supporting_evidence_ids"]), 3)
+        self.assertEqual(snapshot["evidence"]["declared_supporting_evidence_ids"], [])
         self.assertEqual(len(snapshot["evidence"]["resolved_supporting_evidence_ids"]), 4)
         self.assertEqual(
             sum(item["status"] == "matched_not_declared" for item in snapshot["evidence"]["references"]),
-            1,
+            4,
         )
         self.assertFalse(snapshot["privacy_audit"]["raw_source_text_persisted"])
         self.assertEqual(result["registry_additions"], [])
-        self.assertIn("evidence_reference_incomplete", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
         self.assertNotIn("freshness window", result["evidence_requests"][0]["question"])
-        self.assertEqual(len(result["evidence_requests"][0]["source_requirements"]), 1)
-        self.assertEqual(result["evidence_requests"][0]["source_requirements"][0]["object_id"], "7019666458")
+        requirements = result["evidence_requests"][0]["source_requirements"]
+        self.assertEqual(len(requirements), 4)
+        self.assertEqual(
+            {item["object_id"] for item in requirements},
+            {item["object_id"] for item in observation["supporting_references"]},
+        )
+        self.assertTrue(all("evidence_reference_incomplete" in item["reason_codes"] for item in requirements))
 
     def test_replay_is_deterministic(self):
         observation = observation_fixture()
@@ -142,6 +126,14 @@ class SemanticContextExtractionTests(unittest.TestCase):
     def test_complete_fresh_observation_can_be_added_to_projection_registry(self):
         observation = observation_fixture()
         observation["supporting_references"] = observation["supporting_references"][:3]
+        evidence_ids = {
+            "6916813665": "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+            "6916814312": "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+            "6916820493": "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+        }
+        observation["supporting_evidence_ids"] = [
+            evidence_ids[reference["object_id"]] for reference in observation["supporting_references"]
+        ]
         ledger = ledger_fixture(observation)
         result = self._extract(observation, ledger)
         self.assertEqual(result["snapshots"][0]["status"], "accepted")
