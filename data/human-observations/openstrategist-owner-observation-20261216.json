@@ -80,7 +80,7 @@
   "limitations": [
     "This is an owner-reported observation of the pilot workflow, not evidence of customer dissatisfaction, revenue loss, production failure, or causal business impact.",
     "GitHub references are locator metadata only; no raw Issue bodies, comments, commit messages, or personal data are copied into this report.",
-    "The supporting GitHub records have freshness_state not_assessed; this report does not authorize comparative ranking or an intervention.",
+    "Persisted ledger freshness metadata remains not_assessed; the shared versioned freshness policy assesses the four declared source records from their source occurred_at timestamps. This report does not authorize an intervention.",
     "No execution record, post-action observation, or outcome is claimed. Any mutation still requires the separate exact-SHA policy preflight and normal pull-request path.",
     "No contradicting source reference was identified in the reviewed source set; this absence is not proof that none exists."
   ],
@@ -119,6 +119,12 @@
   "assumptions_unknowns": [
     "The registered project owner is the author of this report and explicitly requested its admission as human_reported evidence.",
     "Source locators were checked through read-only GitHub issue metadata; no raw issue text is promoted into the evidence payload.",
-    "Freshness policy for supporting records remains not_assessed."
+    "The persisted ledger freshness field remains not_assessed; policy version 1 assesses the four declared source records as current at replay time using their source occurred_at timestamps."
+  ],
+  "supporting_evidence_ids": [
+    "github:sha256:4789e7f0107e17d9a2079a6c15edcf2841cc09a835d1da4f8c21f72478bf0444",
+    "github:sha256:ba423511d8cb938b66bfef6c1be0d88d524566011f22a04561d8f38bfcb7e792",
+    "github:sha256:24af547e4ea0089a881cf38e8f17a36d1a56a1cd99bce7b2fbffbf29d9e4c3d7",
+    "github:sha256:815918ff91b789088c5253214af58727173907668c16acc93d907efb2fb809a3"
   ]
 }
