@@ -145,9 +145,19 @@ def validate_observation_against_registry(
     if len(objectives) != 1:
         return [f"objective_id: must identify exactly one objective in project {value['project_id']}"]
     objective = objectives[0]
-    expected_owner = objective.get("evidence_owner")
-    if not expected_owner:
-        return ["project_registry: objective has no registered evidence_owner"]
+    # Evidence ownership is registered on measurement contracts, not assumed
+    # to be an objective-level field. Accept an explicit objective owner only
+    # when it agrees with every contract-level declaration.
+    registered_owners = {
+        contract["evidence_owner"]
+        for contract in objective.get("measurement_contracts", [])
+        if contract.get("evidence_owner")
+    }
+    if objective.get("evidence_owner"):
+        registered_owners.add(objective["evidence_owner"])
+    if len(registered_owners) != 1:
+        return ["project_registry: objective must have exactly one unambiguous registered evidence_owner"]
+    expected_owner = next(iter(registered_owners))
     if value["author"]["actor_id"] != expected_owner:
         return [f"author.actor_id: must match registered evidence_owner ({expected_owner})"]
 
@@ -175,13 +185,21 @@ def validate_observation_against_registry(
             messages.append(f"source_resource_ids: no active project association ({source_id})")
     for collection in ("supporting_references", "contradicting_references"):
         for index, reference in enumerate(value[collection]):
-            resource_id = f'{reference["provider"]}:{reference["resource_type"]}:{reference["resource_id"]}'
+            # resource_id is the canonical source_resource_id already
+            # declared in the observation (for example github:repository:123).
+            resource_id = reference["resource_id"]
             resource = resources.get(resource_id)
             if resource is None:
-                messages.append(f"{collection}[{index}]: source locator does not resolve to a registered resource")
+                messages.append(
+                    f"{collection}[{index}]: source locator references an unknown registered source ({resource_id})"
+                )
                 continue
-            if resource["immutable_id"] != reference["resource_id"]:
-                messages.append(f"{collection}[{index}]: immutable resource ID mismatch")
+            if (
+                resource["provider"] != reference["provider"]
+                or resource["resource_type"] != reference["resource_type"]
+                or resource["immutable_id"] != resource_id.rsplit(":", 1)[-1]
+            ):
+                messages.append(f"{collection}[{index}]: provider, resource type, or immutable resource ID mismatch")
     return sorted(messages)
 
 def to_sbd_signal_payload(value: dict[str, Any]) -> dict[str, Any]:
