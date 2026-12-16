@@ -118,6 +118,18 @@ class HumanObservationContractTests(unittest.TestCase):
         errors = validate_observation_against_registry(value, self._registry())
         self.assertTrue(any("project_id" in error for error in errors))
 
+    def test_registry_preflight_rejects_reference_provider_mismatch(self):
+        value = copy.deepcopy(VALID)
+        value["supporting_references"][0]["provider"] = "gitlab"
+        errors = validate_observation_against_registry(value, self._registry())
+        self.assertTrue(any("provider, resource type" in error for error in errors))
+
+    def test_registry_preflight_rejects_ambiguous_registered_evidence_owners(self):
+        registry = self._registry()
+        registry["projects"][0]["objectives"][0]["measurement_contracts"][0]["evidence_owner"] = "another-owner"
+        errors = validate_observation_against_registry(VALID, registry)
+        self.assertTrue(any("exactly one unambiguous" in error for error in errors))
+
     def test_maps_validated_report_to_existing_sbd_signal_contract(self):
         payload = to_sbd_signal_payload(VALID)
         self.assertEqual(payload["author"], "mojtaba-arvin")
