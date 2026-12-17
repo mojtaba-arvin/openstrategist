@@ -1,7 +1,8 @@
 from __future__ import annotations
 import json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
-from scripts.process_ingestion import build_projection
+from scripts.process_ingestion import build_projection, collect_decision_claim_bundle_paths
+from scripts.decision_claims import build_decision_claim_manifest
 from scripts.evidence_ledger import build_ledger
 from scripts.source_candidates import build_github_repository_candidate
 
@@ -115,6 +116,62 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 1)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_count"], 0)
             self.assertIsNone(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_traceability_ratio"])
+
+    def test_artifact_processing_resolves_claims_against_historical_canonical_bundles(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repository"
+            canonical_dir = root / "data" / "ingestion" / "github"
+            canonical_dir.mkdir(parents=True)
+            existing = sample_bundle()
+            existing["bundle_id"] = "github-bundle:historical"
+            existing["evidence"][0]["evidence_id"] = "github:sha256:historical-evidence"
+            existing_path = canonical_dir / "historical.json"
+            existing_path.write_text(json.dumps(existing), encoding="utf-8")
+
+            imported_dir = Path(temporary) / "imported"
+            imported_dir.mkdir()
+            imported = sample_bundle()
+            imported["bundle_id"] = "github-bundle:imported"
+            imported["evidence"][0]["evidence_id"] = "github:sha256:imported-evidence"
+            imported_path = imported_dir / "imported.json"
+            imported_path.write_text(json.dumps(imported), encoding="utf-8")
+
+            ledger = build_ledger([existing_path, imported_path])
+            decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path])
+            pra_run = {
+                "schema_version": "1.0",
+                "protocol": "project-reality-assessment",
+                "protocol_version": "1.0",
+                "run_id": "pra:sha256:" + "b" * 64,
+                "generated_at": "2026-12-11T00:00:00Z",
+                "inputs": {},
+                "assessments": [{
+                    "subject": {
+                        "type": "source_candidate",
+                        "subject_id": "github:repository:123",
+                        "project_id": None,
+                        "source_resource_id": "github:repository:123",
+                    },
+                    "dimensions": [{
+                        "dimension": "product",
+                        "claim": "Historical source evidence remains resolvable after an artifact import.",
+                        "support_label": "partially_evidenced",
+                        "evidence_ids": ["github:sha256:historical-evidence"],
+                        "limitations": [],
+                    }],
+                }],
+            }
+            manifest = build_decision_claim_manifest(
+                pra_run, ledger, decision_bundle_paths,
+                build_sha="c" * 40,
+                generated_at="2026-12-11T00:00:00Z",
+            )
+            claim = manifest["claims"][0]
+            self.assertEqual(claim["evidence_refs"][0]["evidence_id"], "github:sha256:historical-evidence")
+            self.assertEqual(
+                claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"],
+                "github-bundle:historical",
+            )
 
 if __name__ == "__main__":
     unittest.main()
