@@ -1,0 +1,212 @@
+name: Gateway-dispatched execution preflight
+run-name: Execution preflight / ${{ inputs.gateway_request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: Correlation ID injected by the central Gateway
+        required: true
+        type: string
+      gateway_source_issue_number:
+        description: Owner-authored Gateway Inbox request Issue
+        required: true
+        type: string
+      execution_context_json:
+        description: Exact policy-evaluation context from the Gateway request
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: execution-preflight-${{ github.repository }}-${{ inputs.gateway_request_id }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify Gateway provenance and build exact-SHA plan
+    if: github.ref == 'refs/heads/main' && github.actor == 'mojtaba-repository-automation[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install pinned policy-test dependency
+        run: python3 -m pip install --disable-pip-version-check --requirement requirements-test.txt
+
+      - name: Verify owner-authored Gateway request and collect exact repository identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATEWAY_REQUEST_ID: ${{ inputs.gateway_request_id }}
+          GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}
+          EXECUTION_CONTEXT_JSON: ${{ inputs.execution_context_json }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, urllib.error, urllib.request
+          from pathlib import Path
+
+          def get_json(url, token=None):
+              headers = {
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "openstrategist-execution-preflight",
+              }
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return json.load(response)
+
+          request_id = os.environ["GATEWAY_REQUEST_ID"]
+          source_number = os.environ["GATEWAY_SOURCE_ISSUE_NUMBER"]
+          context_raw = os.environ["EXECUTION_CONTEXT_JSON"]
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", request_id):
+              raise SystemExit("invalid Gateway request ID")
+          if not source_number.isdigit() or int(source_number) <= 0:
+              raise SystemExit("invalid Gateway source Issue number")
+          if os.environ["GITHUB_ACTOR"] != "mojtaba-repository-automation[bot]":
+              raise SystemExit("only the qualified central Gateway App may dispatch preflight")
+          try:
+              context = json.loads(context_raw)
+          except json.JSONDecodeError:
+              raise SystemExit("execution_context_json must be valid JSON") from None
+          if not isinstance(context, dict):
+              raise SystemExit("execution context must be a JSON object")
+
+          issue = get_json(
+              f"https://api.github.com/repos/mojtaba-arvin/github-agent-gateway/issues/{int(source_number)}"
+          )
+          author = issue.get("user") or {}
+          if issue.get("pull_request") or author.get("id") != 6056661 or author.get("login") != "mojtaba-arvin":
+              raise SystemExit("Gateway source must be an owner-authored Issue")
+          lines = (issue.get("body") or "").splitlines()
+          if not lines or lines[0].strip() != "gateway-request:v1":
+              raise SystemExit("source Issue is not a gateway-request:v1 request")
+          try:
+              payload = json.loads("\n".join(lines[1:]))
+          except json.JSONDecodeError:
+              raise SystemExit("Gateway request payload is invalid JSON") from None
+          params = payload.get("params") or {}
+          inputs = params.get("inputs") or {}
+          if (
+              payload.get("request_id") != request_id
+              or payload.get("operation") != "workflow.dispatch"
+              or (payload.get("target") or {}).get("repository") != os.environ["GITHUB_REPOSITORY"]
+              or params.get("workflow") != ".github/workflows/execution-controller.yml"
+              or params.get("ref") != "main"
+              or params.get("request_id_input") != "gateway_request_id"
+              or params.get("source_issue_number_input") != "gateway_source_issue_number"
+              or params.get("inputs", {}).get("execution_context_json") != context_raw
+          ):
+              raise SystemExit("Gateway request does not match this exact preflight dispatch")
+          if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))):
+              raise SystemExit("context must bind an exact source SHA")
+          if context.get("ref") != "main":
+              raise SystemExit("downstream workflow ref must be protected main")
+          if context.get("gateway_registered") is not True or context.get("gateway_instance_qualified") is not True:
+              raise SystemExit("Gateway registration and qualification must be asserted by the authenticated Gateway request")
+
+          api = "https://api.github.com"
+          token = os.environ["GH_TOKEN"]
+          repository = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}", token)
+          owner = repository.get("owner") or {}
+          if (
+              repository.get("id") != 1484734686
+              or owner.get("id") != 6056661
+              or owner.get("login") != "mojtaba-arvin"
+              or repository.get("default_branch") != "main"
+              or repository.get("private") is not False
+              or repository.get("archived") is True
+              or repository.get("disabled") is True
+          ):
+              raise SystemExit("repository identity or eligibility does not match the policy scope")
+          ref = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/heads/main", token)
+          base_sha = ((ref.get("object") or {}).get("sha"))
+          if not re.fullmatch(r"[0-9a-f]{40}", str(base_sha)):
+              raise SystemExit("could not resolve exact protected-main SHA")
+          if context.get("base_sha") != base_sha:
+              raise SystemExit("context base_sha is stale; refresh the proposal before retrying")
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          (root / "repository.json").write_text(json.dumps({
+              "id": repository["id"],
+              "full_name": repository["full_name"],
+              "owner": {"id": owner["id"], "login": owner["login"]},
+              "visibility": "public",
+              "archived": repository.get("archived", False),
+              "disabled": repository.get("disabled", False),
+              "default_branch": repository["default_branch"],
+              "default_branch_sha": base_sha,
+          }, sort_keys=True), encoding="utf-8")
+          (root / "actor.json").write_text(json.dumps({
+              "id": author["id"], "login": author["login"]
+          }, sort_keys=True), encoding="utf-8")
+          (root / "context.json").write_text(json.dumps(context, sort_keys=True), encoding="utf-8")
+          print("Verified Gateway App dispatch, owner-authored source Issue, repository identity, and exact main SHA.")
+          PY
+
+      - name: Build fail-closed execution plan
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          python3 scripts/execution_controller.py \
+            --repository "$RUNNER_TEMP/repository.json" \
+            --actor "$RUNNER_TEMP/actor.json" \
+            --context "$RUNNER_TEMP/context.json" \
+            --action workflow.dispatch \
+            --timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --output "$RUNNER_TEMP/execution-plan.json"
+          python3 - "$RUNNER_TEMP/execution-plan.json" "$RUNNER_TEMP" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          plan_path = Path(sys.argv[1])
+          root = Path(sys.argv[2])
+          plan = json.loads(plan_path.read_text(encoding="utf-8"))
+          if plan["disposition"] == "authorized_pending_execution":
+              if plan["decision"].get("allowed") is not True or plan["route"] != "gateway" or not plan.get("gateway_request"):
+                  raise SystemExit("inconsistent allowed plan; refusing to emit Gateway request")
+              digest = hashlib.sha256(plan_path.read_bytes()).hexdigest()
+              envelope = {
+                  "schema_version": 1,
+                  "execution_id": plan["execution_id"],
+                  "plan_sha256": digest,
+                  "request": plan["gateway_request"],
+                  "disposition": "authorized_pending_execution"
+              }
+              (root / "gateway-request.json").write_text(
+                  json.dumps(envelope, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+              )
+          else:
+              if plan["decision"].get("allowed") is not False or plan["route"] != "none" or plan.get("gateway_request") is not None:
+                  raise SystemExit("denied plan contains an executable route; refusing artifact")
+          print(json.dumps({
+              "execution_id": plan["execution_id"],
+              "disposition": plan["disposition"],
+              "decision_reason": plan["decision"]["reason"],
+              "gateway_request_emitted": (root / "gateway-request.json").exists()
+          }, sort_keys=True))
+          PY
+
+      - name: Publish immutable plan artifact for Gateway consumption
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: execution-preflight-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/execution-plan.json
+            ${{ runner.temp }}/gateway-request.json
+          if-no-files-found: error
+          retention-days: 90
