@@ -17,20 +17,20 @@
   "display_name": "mojtaba-arvin/video-service",
   "lifecycle": {
     "first_seen_at": "2026-12-13T11:13:53Z",
-    "last_seen_at": "2026-12-17T03:33:29Z",
+    "last_seen_at": "2026-12-17T06:17:29Z",
     "state": "active"
   },
   "project_id": "github-repository-340950715",
   "provenance": {
     "discovery_method": "github_app_installation",
     "installation_id": "189590100",
-    "observed_at": "2026-12-17T03:33:29Z",
+    "observed_at": "2026-12-17T06:17:29Z",
     "source_identity": "immutable_github_repository_id"
   },
   "schema_version": "1.0",
   "source_resources": [
     {
-      "default_branch": "develop",
+      "default_branch": "main",
       "locator": "mojtaba-arvin/video-service",
       "provider": "github",
       "resource_id": "340950715",
@@ -39,5 +39,5 @@
     }
   ],
   "status": "provisional",
-  "updated_at": "2026-12-17T03:33:29Z"
+  "updated_at": "2026-12-17T06:17:29Z"
 }
