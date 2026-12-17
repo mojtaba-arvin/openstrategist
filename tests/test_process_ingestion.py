@@ -136,8 +136,7 @@ class IngestionProcessingTests(unittest.TestCase):
             imported_path = imported_dir / "imported.json"
             imported_path.write_text(json.dumps(imported), encoding="utf-8")
 
-            registry = {"source_resources": [{"source_resource_id": "github:repository:123", "locator": "example/project"}]}
-            ledger = build_ledger([existing_path, imported_path], project_registry=registry)
+            ledger = build_ledger([existing_path, imported_path])
             decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path])
             pra_run = {
                 "schema_version": "1.0",
@@ -164,7 +163,7 @@ class IngestionProcessingTests(unittest.TestCase):
             }
             manifest = build_decision_claim_manifest(
                 pra_run, ledger, decision_bundle_paths,
-                project_registry=registry, build_sha="c" * 40,
+                build_sha="c" * 40,
                 generated_at="2026-12-11T00:00:00Z",
             )
             claim = manifest["claims"][0]
