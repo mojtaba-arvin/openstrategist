@@ -128,6 +128,10 @@
           ],
           "minimum": 0,
           "maximum": 1
+        },
+        "skipped_unlinked_dimension_count": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -135,6 +139,78 @@
       "type": "array",
       "items": {
         "type": "object"
+      }
+    },
+    "skipped_unlinked_dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject",
+          "dimension",
+          "claim",
+          "support_label",
+          "reason"
+        ],
+        "properties": {
+          "subject": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "subject_id",
+              "project_id",
+              "source_resource_id"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "strategic_project",
+                  "source_candidate"
+                ]
+              },
+              "subject_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "project_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_resource_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "dimension": {
+            "enum": [
+              "value",
+              "product",
+              "engineering",
+              "operational",
+              "sustainability"
+            ]
+          },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "support_label": {
+            "enum": [
+              "partially_evidenced",
+              "contradicted"
+            ]
+          },
+          "reason": {
+            "const": "claim_has_no_evidence_ids"
+          }
+        }
       }
     }
   }
