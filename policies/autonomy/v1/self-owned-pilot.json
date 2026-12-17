@@ -46,7 +46,7 @@
         "exception_id": "owner-approved-issue-227-execution-controller",
         "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/227",
         "approved_by": 6056661,
-        "approved_at": "2026-12-17T06:00:00Z",
+        "approved_at": "2026-12-17T05:53:58Z",
         "rationale": "Owner-approved, single-file exception to introduce the Gateway-dispatched exact-SHA execution preflight. It grants no workflow write token, direct dispatch, arbitrary task execution, or ledger write; all downstream actions remain separately policy-gated."
       }
     ]
