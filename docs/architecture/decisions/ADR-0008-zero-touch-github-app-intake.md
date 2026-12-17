@@ -1,8 +1,10 @@
 # ADR-0008: Zero-touch GitHub App evidence intake
 
-- Status: Accepted
+- Status: Accepted for future third-party sources; deferred and not deployed for the operator-owned portfolio
 - Date: 2026-12-10
 - Owners: OpenStrategist architecture; Gateway control plane
+
+> Scope note: this ADR describes a future public-source integration for repositories owned by independent third parties. No dedicated OpenStrategist Collector App is currently registered or installed. The operator-owned portfolio uses the existing Gateway App under [ADR-0012](ADR-0012-single-gateway-app-owner-portfolio.md); this ADR does not require a second App for that path.
 
 ## Context
 
