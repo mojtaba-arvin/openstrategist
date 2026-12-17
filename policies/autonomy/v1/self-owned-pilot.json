@@ -36,7 +36,19 @@
     ],
     "allowed_workflows": [
       ".github/workflows/collect-github-evidence.yml",
-      ".github/workflows/openstrategist-evidence-processing.yml"
+      ".github/workflows/openstrategist-evidence-processing.yml",
+      ".github/workflows/execution-controller.yml"
+    ],
+    "path_exceptions": [
+      {
+        "path": ".github/workflows/execution-controller.yml",
+        "action": "pull_request.create",
+        "exception_id": "owner-approved-issue-227-execution-controller",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/227",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-17T06:00:00Z",
+        "rationale": "Owner-approved, single-file exception to introduce the Gateway-dispatched exact-SHA execution preflight. It grants no workflow write token, direct dispatch, arbitrary task execution, or ledger write; all downstream actions remain separately policy-gated."
+      }
     ]
   },
   "operations": {
