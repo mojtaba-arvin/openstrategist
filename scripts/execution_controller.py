@@ -220,7 +220,9 @@ def _validate_human_decision(
         or decision_owner.get("actor_id") != owner.get("login")
         or record.get("selected_option_id") != selected_option_id
         or not record.get("decision_at")
+        or not record.get("recorded_at")
         or _parse_iso_datetime(record["decision_at"]) > _parse_iso_datetime(timestamp)
+        or _parse_iso_datetime(record["recorded_at"]) > _parse_iso_datetime(timestamp)
     ):
         raise ExecutionPlanError("human_decision_record_does_not_match_current_proposal")
     return record["decision_id"]

@@ -215,6 +215,20 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["decision"]["reason"], "workflow_inputs_not_read_only")
         self.assertIsNone(plan["gateway_request"])
 
+
+    def test_gateway_dispatch_denies_decision_record_persisted_after_action_time(self):
+        records = copy.deepcopy(DECISION_RECORDS_FIXTURE)
+        records[0]["recorded_at"] = "2026-12-12T07:30:00Z"
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=workflow_context(), timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=PROPOSAL_HISTORY_FIXTURE, decision_records=records,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "human_decision_record_does_not_match_current_proposal")
+        self.assertIsNone(plan["gateway_request"])
+
     def test_gateway_dispatch_denies_when_current_proposal_has_no_accepted_decision(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
