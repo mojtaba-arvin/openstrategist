@@ -103,7 +103,7 @@ def validate_policy(policy: Any) -> None:
             or not re.fullmatch(r"[a-z0-9][a-z0-9-]{7,100}", exception["exception_id"])
             or exception.get("approved_by") != owner["github_user_id"]
             or not isinstance(exception.get("issue"), str)
-            or not re.fullmatch(r"https://github\\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*", exception["issue"])
+            or not re.fullmatch(r"https://github\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*", exception["issue"])
             or not isinstance(exception.get("approved_at"), str)
             or not exception.get("rationale", "").strip()
         ):
