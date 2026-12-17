@@ -34,7 +34,8 @@
       "**/*.key",
       "**/secrets/**"
     ],
-    "allowed_workflows": []
+    "allowed_workflows": [],
+    "path_exceptions": []
   },
   "operations": {
     "allowed": [
