@@ -82,6 +82,32 @@ def validate_policy(policy: Any) -> None:
             raise PolicyError(f"scope.{field} must be an array")
     if not scope["allowed_paths"] or not scope["denied_paths"]:
         raise PolicyError("path allowlist and denylist must be non-empty")
+    exceptions = scope.get("path_exceptions", [])
+    if not isinstance(exceptions, list):
+        raise PolicyError("scope.path_exceptions must be an array")
+    seen_exception_paths = set()
+    for exception in exceptions:
+        if not isinstance(exception, dict):
+            raise PolicyError("path exceptions must be objects")
+        path = exception.get("path")
+        if (
+            not isinstance(path, str) or not path or path.startswith("/")
+            or ".." in path.split("/") or any(char in path for char in "*?[]{}")
+            or path in seen_exception_paths
+        ):
+            raise PolicyError("path exceptions require unique exact repository-relative paths")
+        seen_exception_paths.add(path)
+        if (
+            exception.get("action") != "pull_request.create"
+            or not isinstance(exception.get("exception_id"), str)
+            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{7,100}", exception["exception_id"])
+            or exception.get("approved_by") != owner["github_user_id"]
+            or not isinstance(exception.get("issue"), str)
+            or not re.fullmatch(r"https://github\\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*", exception["issue"])
+            or not isinstance(exception.get("approved_at"), str)
+            or not exception.get("rationale", "").strip()
+        ):
+            raise PolicyError("path exception must be exact, owner-approved, issue-linked, and scoped to PR creation")
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
@@ -226,9 +252,17 @@ def evaluate_action(
             if len(paths) > limits["max_diff_files"] or diff_lines > limits["max_diff_lines"]:
                 return deny("diff_limit_exceeded")
             for changed_path in paths:
-                if not isinstance(changed_path, str) or any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]):
+                exception = next((
+                    item for item in scope.get("path_exceptions", [])
+                    if item["path"] == changed_path
+                    and item["action"] == action
+                    and context.get("governance_exception_id") == item["exception_id"]
+                ), None)
+                if not isinstance(changed_path, str):
                     return deny("path_explicitly_denied")
-                if not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
+                if any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]) and not exception:
+                    return deny("path_explicitly_denied")
+                if not exception and not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
             workflow = context.get("workflow")
