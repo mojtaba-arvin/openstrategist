@@ -1,8 +1,8 @@
-# Register the OpenStrategist Collector GitHub App
+# Deferred: OpenStrategist Collector GitHub App
 
-The Collector App is the only integration a third-party public repository maintainer needs to install. It is a public GitHub App with read-only permissions and no webhook events, OAuth grant, repository workflow, or source-side secret.
+**Status: Deferred; no OpenStrategist Collector App is currently registered or deployed. Do not register a second App for the operator-owned repository portfolio.** Current collection of the operator's own repositories uses the existing Gateway GitHub App for both source reads and destination writes, with separately scoped installation tokens; see [ADR-0012](../architecture/decisions/ADR-0012-single-gateway-app-owner-portfolio.md). This guide and manifest are retained only as a possible future design for independently owned third-party repositories.
 
-## One-time operator registration
+## Future third-party App registration (not part of the current deployment)
 
 1. Open GitHub **Settings → Developer settings → GitHub Apps → New GitHub App**.
 2. Use [the versioned manifest](openstrategist-collector-app-manifest.json) as the exact configuration source.
@@ -16,11 +16,11 @@ The Collector App is the only integration a third-party public repository mainta
 
 The private key must exist only in the operator-controlled Gateway repository. Do not put it in OpenStrategist source files, a third-party repository, an Issue, an artifact, or a log.
 
-## Third-party maintainer experience
+## Future third-party maintainer experience
 
 The maintainer opens the public App installation page, installs the App, and selects the repository or repositories to authorize. That is the entire source-side setup. No workflow, secret, Issue, collaborator invitation, CLI command, or code change is needed.
 
-## Permission rationale
+## Proposed permission rationale
 
 | Permission | Why it is read |
 |---|---|
@@ -32,7 +32,7 @@ The maintainer opens the public App installation page, installs the App, and sel
 
 The Gateway creates a short-lived installation token scoped to one repository ID immediately before collection. Private, internal, and unknown-visibility repositories are excluded from the public destination.
 
-## Operational ownership
+## Proposed operational ownership
 
 - OpenStrategist owns the Evidence Bundle and provisional source-candidate contracts.
 - Gateway owns scheduled discovery, exact-source token creation, collection orchestration, destination PRs, and the machine-populated Issue Inbox.
