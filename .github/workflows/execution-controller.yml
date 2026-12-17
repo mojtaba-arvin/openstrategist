@@ -159,6 +159,8 @@ jobs:
               or params.get("source_issue_number_input") != "gateway_source_issue_number"
               or params.get("actor_id_input") != "gateway_requester_id"
               or params.get("actor_login_input") != "gateway_requester_login"
+              or params.get("idempotency_key") != request_id
+              or set(params.get("inputs", {})) != {"execution_context_json"}
               or params.get("inputs", {}).get("execution_context_json") != context_raw
           ):
               raise SystemExit("Gateway request does not match this exact preflight dispatch")
