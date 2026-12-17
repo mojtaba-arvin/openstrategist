@@ -513,7 +513,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
         self.assertEqual(record["disposition"], "failed")
         self.assertEqual(record["gateway_request_id"], "openstrategist-collector-001")
-        self.assertIsNone(record["head_sha"])
+        self.assertEqual(record["head_sha"], "b" * 40)
         self.assertIsNone(record["merge_sha"])
         self.assertEqual(record["result"]["side_effect_state"], "unknown")
 
