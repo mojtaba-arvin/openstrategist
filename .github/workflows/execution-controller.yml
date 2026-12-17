@@ -23,7 +23,6 @@ permissions:
   pull-requests: read
   actions: read
   checks: read
-  administration: read
 
 concurrency:
   group: execution-preflight-${{ github.repository }}-${{ inputs.gateway_request_id }}
@@ -176,7 +175,7 @@ jobs:
           if context.get("base_sha") != base_sha:
               raise SystemExit("context base_sha is stale; refresh the proposal before retrying")
 
-          rulesets = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets?includes_parents=true", token)
+          rulesets = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets?includes_parents=true")
           candidates = [
               item for item in rulesets
               if item.get("name") == "openstrategist-main-policy-gate"
@@ -185,7 +184,7 @@ jobs:
           ]
           if len(candidates) != 1:
               raise SystemExit("the protected-main policy ruleset is missing or ambiguous")
-          ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}", token)
+          ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}")
           includes = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
           rules = ruleset.get("rules") or []
           pr_rule = next((item for item in rules if item.get("type") == "pull_request"), None)
