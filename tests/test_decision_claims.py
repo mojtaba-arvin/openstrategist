@@ -273,6 +273,21 @@ class DecisionClaimTests(unittest.TestCase):
         with self.assertRaisesRegex(DecisionClaimError, "schema validation failed"):
             self.build(bundle_path=path)
 
+    def test_dimension_without_evidence_is_audited_but_not_emitted_as_a_claim(self):
+        pra = make_pra(self.evidence_id)
+        pra["assessments"][0]["dimensions"][0]["evidence_ids"] = []
+        manifest = self.build(pra=pra)
+
+        self.assertEqual(manifest["claims"], [])
+        self.assertEqual(manifest["summary"]["claim_count"], 0)
+        self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
+        self.assertEqual(len(manifest["skipped_unlinked_dimensions"]), 1)
+        self.assertEqual(
+            manifest["skipped_unlinked_dimensions"][0]["reason"],
+            "claim_has_no_evidence_ids",
+        )
+        self.assertIsNone(manifest["summary"]["traceability_ratio"])
+
 
 if __name__ == "__main__":
     unittest.main()
