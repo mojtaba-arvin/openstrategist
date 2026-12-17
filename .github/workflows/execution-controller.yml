@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, re, urllib.error, urllib.request
+          import json, os, re, subprocess, urllib.error, urllib.request
           from pathlib import Path
 
           def get_json(url, token=None):
