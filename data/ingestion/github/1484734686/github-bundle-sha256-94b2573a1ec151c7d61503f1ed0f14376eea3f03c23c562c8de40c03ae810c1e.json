@@ -1,0 +1,489 @@
+{
+  "bundle_id": "github-bundle:sha256:94b2573a1ec151c7d61503f1ed0f14376eea3f03c23c562c8de40c03ae810c1e",
+  "collector": {
+    "capture_method": "github_actions",
+    "name": "openstrategist-github-collector",
+    "version": "0.1.0"
+  },
+  "coverage": [
+    {
+      "cursor": null,
+      "observed_from": "2026-12-17T08:40:51Z",
+      "observed_to": "2026-12-17T08:40:51Z",
+      "query_descriptor": {
+        "api_version": "2022-11-28",
+        "coverage_reason": null,
+        "coverage_status": "complete_for_declared_scope",
+        "cursor": null,
+        "max_pages": 1,
+        "method": "GET",
+        "provider": "github",
+        "repository_ref": "1484734686",
+        "request_url": "https://api.github.com/repos/mojtaba-arvin/openstrategist/actions/runs?head_sha=06050983f74a8e2c11d3cb88242487eefe6078db&per_page=100",
+        "scope": "exact:pull_request:226:workflow_runs"
+      },
+      "query_hash": "sha256:08a2ab3cdde43f80a2f4e177bea33615a86ff04db81e3eb1fff1a901b241e698",
+      "reason": null,
+      "scope": "exact:pull_request:226:workflow_runs",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-17T08:40:51Z",
+      "observed_to": "2026-12-17T08:40:51Z",
+      "query_descriptor": {
+        "api_version": "2022-11-28",
+        "coverage_reason": null,
+        "coverage_status": "complete_for_declared_scope",
+        "cursor": null,
+        "max_pages": 1,
+        "method": "GET",
+        "provider": "github",
+        "repository_ref": "1484734686",
+        "request_url": "https://api.github.com/repos/mojtaba-arvin/openstrategist/commits/06050983f74a8e2c11d3cb88242487eefe6078db/check-runs?per_page=100",
+        "scope": "exact:check_runs:06050983f74a8e2c11d3cb88242487eefe6078db"
+      },
+      "query_hash": "sha256:f1671ac36be3b2fc84d23b7f1d9e97ae288a90ef525688209b9e31d30e2fc7bf",
+      "reason": null,
+      "scope": "exact:check_runs:06050983f74a8e2c11d3cb88242487eefe6078db",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-17T08:40:51Z",
+      "observed_to": "2026-12-17T08:40:51Z",
+      "query_descriptor": {
+        "api_version": "2022-11-28",
+        "coverage_reason": "statusCheckRollup returned zero StatusContext nodes; explicit empty-context result",
+        "coverage_status": "complete_for_declared_scope",
+        "cursor": null,
+        "max_pages": 1,
+        "method": "GET",
+        "provider": "github",
+        "repository_ref": "1484734686",
+        "request_url": "https://api.github.com/graphql",
+        "scope": "exact:commit_statuses:06050983f74a8e2c11d3cb88242487eefe6078db"
+      },
+      "query_hash": "sha256:9179cddaceee5484f2421e30ae9c8eec3fd6091df3594c673f35ddbf10ed9b59",
+      "reason": "statusCheckRollup returned zero StatusContext nodes; explicit empty-context result",
+      "scope": "exact:commit_statuses:06050983f74a8e2c11d3cb88242487eefe6078db",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    },
+    {
+      "cursor": null,
+      "observed_from": "2026-12-17T08:40:51Z",
+      "observed_to": "2026-12-17T08:40:51Z",
+      "query_descriptor": {
+        "api_version": "2022-11-28",
+        "coverage_reason": null,
+        "coverage_status": "complete_for_declared_scope",
+        "cursor": null,
+        "max_pages": 1,
+        "method": "GET",
+        "provider": "github",
+        "repository_ref": "1484734686",
+        "request_url": "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls/226",
+        "scope": "exact:pull_request:226"
+      },
+      "query_hash": "sha256:c63dbea6da940e69804b91d99c651639fe1200513491b2d102b8a5a64adeeb12",
+      "reason": null,
+      "scope": "exact:pull_request:226",
+      "source_ref": "github:repository:1484734686",
+      "status": "complete_for_declared_scope"
+    }
+  ],
+  "created_at": "2026-12-17T08:40:51Z",
+  "evidence": [
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:08184f8e8a4f6564c1b836b2e036e450a769505d94f98e363cae8e44cef3f8d1",
+      "observation_type": "github.check_run.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:54:31Z",
+      "payload": {
+        "app_slug": "github-actions",
+        "check_suite_id": 134554740901,
+        "completed_at": "2026-12-16T10:54:31Z",
+        "conclusion": "success",
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": 153360039269,
+        "name": "policy-gate",
+        "started_at": "2026-12-16T10:54:22Z",
+        "status": "completed"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:516bc716cb0fe88b66a1dcc711866212db7cab5096782e75aeb894d1e0f94626",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "153360039269",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:e5f21f672bc59b88afe81ac8d1cdb904386ece8d62f0da558737c0bd1705c285",
+      "observation_type": "github.check_run.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:51:54Z",
+      "payload": {
+        "app_slug": "github-actions",
+        "check_suite_id": 134554740901,
+        "completed_at": "2026-12-16T10:51:54Z",
+        "conclusion": "success",
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": 153358444196,
+        "name": "branch-name",
+        "started_at": "2026-12-16T10:51:45Z",
+        "status": "completed"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:7648d371a861c9b7824b4486dd0805fd4d49e61595ca9c9fa4aa748e4920a8d6",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "153358444196",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:21b0f572df3f4f10fa7ad6f66eb00bc6746a0556d6cdff322a2e4560f165a8d9",
+      "observation_type": "github.check_run.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:51:53Z",
+      "payload": {
+        "app_slug": "github-actions",
+        "check_suite_id": 134554740901,
+        "completed_at": "2026-12-16T10:51:53Z",
+        "conclusion": "success",
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": 153358444001,
+        "name": "commit-messages",
+        "started_at": "2026-12-16T10:51:43Z",
+        "status": "completed"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:4fdd243dba047ffb8e93ecf4d7a261432bf4fb4486f0830fbffb5aedc3ca23a6",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "153358444001",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:c6603f169ca960963c47bcd1c84d6a3f704d272b6aeac3f72a8938d534975121",
+      "observation_type": "github.check_run.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:54:16Z",
+      "payload": {
+        "app_slug": "github-actions",
+        "check_suite_id": 134554740901,
+        "completed_at": "2026-12-16T10:54:16Z",
+        "conclusion": "success",
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": 153358443652,
+        "name": "policy-tests",
+        "started_at": "2026-12-16T10:51:43Z",
+        "status": "completed"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:ea4158a7b047a7535c7889dd230255dacee3aa5ef54e3029114c5e50a5978b7f",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "153358443652",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "check_run",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:29875787fc59010a21e1ccea4cf3882398bbfc3e2a433b5d37409302bde23605",
+      "observation_type": "github.check_run.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:52:09Z",
+      "payload": {
+        "app_slug": "github-actions",
+        "check_suite_id": 134554727341,
+        "completed_at": "2026-12-16T10:52:09Z",
+        "conclusion": "success",
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": 153358423609,
+        "name": "Rebuild current pending work",
+        "started_at": "2026-12-16T10:51:54Z",
+        "status": "completed"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:361626308e152e579dd22d17106bb943bfb0ab8dfa66b64a285c02aed557bc7a",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "153358423609",
+        "object_type": "check_run",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": "statusCheckRollup returned zero StatusContext nodes; explicit empty-context result",
+        "scope": "commit_status",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:1bcb5d9d4c99b434b4eb46b2d037fbeda3b679d036b7904ffa4856d46ecf2513",
+      "observation_type": "github.commit_status.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-17T08:40:50Z",
+      "payload": {
+        "context": "__status_check_rollup__",
+        "created_at": "2026-12-17T08:40:50Z",
+        "exact_head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "id": "status-check-rollup:06050983f74a8e2c11d3cb88242487eefe6078db",
+        "rollup_state": "SUCCESS",
+        "sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "snapshot_type": "status_check_rollup",
+        "state": "SUCCESS",
+        "status_context_count_on_page": 0,
+        "status_contexts_complete": true,
+        "status_contexts_empty": true,
+        "total_rollup_context_count": 5,
+        "updated_at": "2026-12-17T08:40:50Z"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:16b77064c143cf7e9238b4c331ceba3b0a613bcd9d1e2562745f7b65356b1160",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "status-check-rollup:06050983f74a8e2c11d3cb88242487eefe6078db",
+        "object_type": "commit_status",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    },
+    {
+      "coverage": {
+        "reason": null,
+        "scope": "pull_request",
+        "status": "complete_for_declared_scope"
+      },
+      "evidence_class": "source_observed",
+      "evidence_id": "github:sha256:5f59c65a2fd9ca51685701bf16f7a5d36d31c0cea7adab8a91c86100027cbe2d",
+      "observation_type": "github.pull_request.snapshot",
+      "observed_at": "2026-12-17T08:40:50Z",
+      "occurred_at": "2026-12-16T10:55:27Z",
+      "payload": {
+        "base_ref": "main",
+        "base_repository_id": 1484734686,
+        "closed_at": "2026-12-16T10:55:27Z",
+        "created_at": "2026-12-16T10:43:12Z",
+        "draft": false,
+        "head_repository_id": 1484734686,
+        "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+        "labels": [],
+        "linked_check_runs": [
+          {
+            "app_slug": "github-actions",
+            "completed_at": "2026-12-16T10:54:31Z",
+            "conclusion": "success",
+            "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+            "id": 153360039269,
+            "name": "policy-gate",
+            "started_at": "2026-12-16T10:54:22Z",
+            "status": "completed"
+          },
+          {
+            "app_slug": "github-actions",
+            "completed_at": "2026-12-16T10:51:54Z",
+            "conclusion": "success",
+            "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+            "id": 153358444196,
+            "name": "branch-name",
+            "started_at": "2026-12-16T10:51:45Z",
+            "status": "completed"
+          },
+          {
+            "app_slug": "github-actions",
+            "completed_at": "2026-12-16T10:51:53Z",
+            "conclusion": "success",
+            "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+            "id": 153358444001,
+            "name": "commit-messages",
+            "started_at": "2026-12-16T10:51:43Z",
+            "status": "completed"
+          },
+          {
+            "app_slug": "github-actions",
+            "completed_at": "2026-12-16T10:54:16Z",
+            "conclusion": "success",
+            "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+            "id": 153358443652,
+            "name": "policy-tests",
+            "started_at": "2026-12-16T10:51:43Z",
+            "status": "completed"
+          },
+          {
+            "app_slug": "github-actions",
+            "completed_at": "2026-12-16T10:52:09Z",
+            "conclusion": "success",
+            "head_sha": "06050983f74a8e2c11d3cb88242487eefe6078db",
+            "id": 153358423609,
+            "name": "Rebuild current pending work",
+            "started_at": "2026-12-16T10:51:54Z",
+            "status": "completed"
+          }
+        ],
+        "linked_workflow_runs": [
+          {
+            "conclusion": "startup_failure",
+            "created_at": "2026-12-16T10:55:29Z",
+            "event": "pull_request_target",
+            "id": 49780092586,
+            "name": "Refresh pending work index",
+            "status": "completed",
+            "updated_at": "2026-12-16T10:55:29Z"
+          },
+          {
+            "conclusion": "startup_failure",
+            "created_at": "2026-12-16T10:51:39Z",
+            "event": "pull_request_target",
+            "id": 49779414044,
+            "name": "Refresh pending work index",
+            "status": "completed",
+            "updated_at": "2026-12-16T10:51:39Z"
+          },
+          {
+            "conclusion": "success",
+            "created_at": "2026-12-16T10:51:39Z",
+            "event": "pull_request",
+            "id": 49779414169,
+            "name": "Repository policy",
+            "status": "completed",
+            "updated_at": "2026-12-16T10:54:32Z"
+          },
+          {
+            "conclusion": "success",
+            "created_at": "2026-12-16T10:51:38Z",
+            "event": "push",
+            "id": 49779408850,
+            "name": "Refresh pending work index",
+            "status": "completed",
+            "updated_at": "2026-12-16T10:52:10Z"
+          }
+        ],
+        "merged": true,
+        "merged_at": "2026-12-16T10:55:27Z",
+        "milestone": null,
+        "number": 226,
+        "state": "closed",
+        "updated_at": "2026-12-16T10:55:28Z"
+      },
+      "provenance": {
+        "capture_method": "github_actions",
+        "collector_version": "0.1.0",
+        "delivery_id": null,
+        "normalizer_version": "1",
+        "payload_digest": "sha256:0412050b17b93abbdf91d307f350fb0124229a46a5151608fa7a5fa91d6d5065",
+        "signature_status": "not_applicable"
+      },
+      "recorded_at": "2026-12-17T08:40:51Z",
+      "source": {
+        "connection_id": null,
+        "object_id": "5863143336",
+        "object_type": "pull_request",
+        "provider": "github",
+        "resource_id": "1484734686",
+        "resource_type": "repository"
+      },
+      "supersedes": null
+    }
+  ],
+  "project_id": "github-repository-1484734686",
+  "schema_version": "1.0"
+}
