@@ -403,6 +403,7 @@ def build_decision_claim_manifest(
     claim_schema = _load_json(CLAIM_SCHEMA)
     evidence_ref_cache: dict[str, tuple[dict[str, Any], list[str], bool]] = {}
     claims: list[dict[str, Any]] = []
+    skipped_unlinked_dimensions: list[dict[str, Any]] = []
     for assessment in pra_run.get("assessments", []):
         subject = assessment["subject"]
         for dimension in assessment.get("dimensions", []):
@@ -410,10 +411,17 @@ def build_decision_claim_manifest(
             if not isinstance(claim_text, str) or not claim_text.strip():
                 continue
             evidence_ids = sorted(set(dimension.get("evidence_ids", [])))
+            if not evidence_ids:
+                skipped_unlinked_dimensions.append({
+                    "subject": subject,
+                    "dimension": dimension["dimension"],
+                    "claim": claim_text,
+                    "support_label": dimension["support_label"],
+                    "reason": "claim_has_no_evidence_ids",
+                })
+                continue
             blockers: list[str] = []
             limitations = list(dimension.get("limitations", []))
-            if not evidence_ids:
-                blockers.append("claim_has_no_evidence_ids")
             if schema_freshness["state"] != "current":
                 blockers.append("evidence_bundle_schema_version_stale")
             evidence_refs = []
@@ -506,8 +514,10 @@ def build_decision_claim_manifest(
                 )
             claims.append(claim)
 
+    skipped_unlinked_dimensions.sort(key=canonical_json)
     counts = {
         "claim_count": len(claims),
+        "skipped_unlinked_dimension_count": len(skipped_unlinked_dimensions),
         "captured_query_claim_count": sum(item["traceability_status"] == "captured" for item in claims),
         "reconstructed_query_claim_count": sum(item["traceability_status"] == "reconstructed" for item in claims),
         "blocked_claim_count": sum(item["traceability_status"] == "blocked" for item in claims),
@@ -529,7 +539,11 @@ def build_decision_claim_manifest(
         "planner_version": pra_run["protocol_version"],
         "build_sha": planner["build_sha"],
     }
-    manifest_material = {"inputs": inputs, "claim_ids": [item["claim_id"] for item in claims]}
+    manifest_material = {
+        "inputs": inputs,
+        "claim_ids": [item["claim_id"] for item in claims],
+        "skipped_unlinked_dimensions": skipped_unlinked_dimensions,
+    }
     manifest = {
         "schema_version": "1.0",
         "manifest_id": "decision-claims:sha256:" + sha256_bytes(canonical_json(manifest_material).encode("utf-8")),
@@ -537,6 +551,7 @@ def build_decision_claim_manifest(
         "inputs": inputs,
         "summary": counts,
         "claims": claims,
+        "skipped_unlinked_dimensions": skipped_unlinked_dimensions,
     }
     manifest_schema = _load_json(MANIFEST_SCHEMA)
     manifest_errors = list(Draft202012Validator(
