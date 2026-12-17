@@ -16,16 +16,15 @@
   "created_at": "2026-12-13T11:16:16Z",
   "display_name": "mojtaba-arvin/prefetchguard",
   "lifecycle": {
-    "availability_reason": "source installation repository inventory could not be read; exact cause is unknown",
     "first_seen_at": "2026-12-13T11:16:16Z",
-    "last_seen_at": "2026-12-13T11:16:16Z",
-    "state": "unavailable"
+    "last_seen_at": "2026-12-17T03:37:07Z",
+    "state": "active"
   },
   "project_id": "github-repository-1477360575",
   "provenance": {
     "discovery_method": "github_app_installation",
-    "installation_id": "191132662",
-    "observed_at": "2026-12-13T11:16:16Z",
+    "installation_id": "189590100",
+    "observed_at": "2026-12-17T03:37:07Z",
     "source_identity": "immutable_github_repository_id"
   },
   "schema_version": "1.0",
@@ -40,5 +39,5 @@
     }
   ],
   "status": "provisional",
-  "updated_at": "2026-12-16T11:33:35Z"
+  "updated_at": "2026-12-17T03:37:07Z"
 }
