@@ -268,6 +268,9 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "gateway_registered": True, "gateway_instance_qualified": True,
             "gateway_operation": "workflow.dispatch", "gateway_request_id": "openstrategist-collector-001",
             "workflow_inputs": {"mapping_path": "data/projects/collector-map.json"},
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "protection_verified": True, "required_checks_state": "success",
+            "review_threads_resolved": True, "mergeable": True, "admin_override": False,
         }
         self.assertTrue(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=context)["allowed"])
         wrong_workflow = {**context, "workflow": ".github/workflows/deploy.yml"}
@@ -276,6 +279,10 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=secret_input)["reason"], "workflow_secret_inputs_are_forbidden")
         unqualified = {**context, "gateway_instance_qualified": False}
         self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=unqualified)["reason"], "workflow_not_allowlisted_or_gateway_not_verified")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "review_threads_resolved": False})["reason"], "review_threads_not_resolved")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "admin_override": True})["reason"], "mergeability_or_normal_merge_path_not_verified")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "required_checks_state": "failure"})["reason"], "required_checks_not_successful")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "base_sha": "c" * 40})["reason"], "base_sha_changed")
 
 
     def test_production_policy_pre_authorizes_merge_only_with_normal_governance(self):
