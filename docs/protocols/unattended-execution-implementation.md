@@ -102,8 +102,13 @@ The new workflow is a read-only preflight entry point and is dispatched only by 
 - the immutable Gateway repository/App pin and the authenticated App dispatch actor;
 - immutable OpenStrategist repository identity and current `main` SHA;
 - that the proposed source SHA is the exact head of one merged same-repository PR targeting `main`, and that its merge commit is an ancestor of current `main`;
-- the active `openstrategist-main-policy-gate` ruleset, required `policy-gate` context, exact source-head successful check from the GitHub Actions integration, resolved review threads, and absence of ruleset bypass actors;
-- the existing execution controller's registered measurement contract, evidence-ledger digest, project attribution, source-observed baseline/target evidence, idempotency, and policy limits.
+- the active `openstrategist-main-policy-gate` ruleset, exact required `policy-gate` context, latest successful exact-source-head check from the GitHub Actions integration, resolved review threads, non-fast-forward/deletion protections, and absence of ruleset bypass actors;
+- the digest-validated Decision Proposal history and exactly one accepted Decision Record for the latest proposal version, assigned to the configured owner, selecting the exact proposed option before its execution timestamp;
+- exact equality between the accepted proposal's measurement contracts and the contracts supplied to preflight, plus the execution controller's registered project objective, evidence-ledger digest, project attribution, source-observed baseline/target evidence, idempotency, and policy limits.
+
+Only read-only evidence-gathering and falsification-test workflows can be dispatched under an accepted decision. A proposal without a matching accepted Decision Record, an older proposal superseded by a newer one, a changed measurement contract, or an intervention option produces no Gateway request.
+
+The latest proposal currently recorded in `data/decision-proposals/history.json` is `decision-proposal:sha256:59a3b000833984f28314a6e0c43161d97ad0dad02cda6b3c8ce781d30c3efefd`; it has no matching accepted Decision Record. The accepted record for the earlier proposal `decision-proposal:sha256:3a75954cf512c97bbb4377fa5b1b268ca309e0866f018b9e662bc111d8a9c7f0` is not transferable to the newer proposal. The preflight therefore remains fail-closed even after the owner-approved workflow-path exception.
 
 It publishes a 90-day immutable plan artifact. The `gateway-request.json` envelope is emitted only for an `authorized_pending_execution` plan and binds the exact plan SHA-256 to its downstream Gateway request. A denied plan must have `route=none` and no request artifact. This workflow has no contents, issue, pull-request, or Actions write permission; it cannot dispatch the downstream request or mutate the Execution Ledger.
 
