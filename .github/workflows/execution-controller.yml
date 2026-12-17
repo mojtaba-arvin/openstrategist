@@ -22,6 +22,8 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
+  checks: read
+  administration: read
 
 concurrency:
   group: execution-preflight-${{ github.repository }}-${{ inputs.gateway_request_id }}
@@ -70,6 +72,24 @@ jobs:
               request = urllib.request.Request(url, headers=headers)
               with urllib.request.urlopen(request, timeout=20) as response:
                   return json.load(response)
+
+          def graphql(query, variables, token):
+              request = urllib.request.Request(
+                  "https://api.github.com/graphql",
+                  data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": "Bearer " + token,
+                      "Content-Type": "application/json",
+                      "User-Agent": "openstrategist-execution-preflight",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  result = json.load(response)
+              if result.get("errors"):
+                  raise SystemExit("GitHub review-thread query failed closed")
+              return result.get("data") or {}
 
           request_id = os.environ["GATEWAY_REQUEST_ID"]
           source_number = os.environ["GATEWAY_SOURCE_ISSUE_NUMBER"]
@@ -155,11 +175,101 @@ jobs:
               raise SystemExit("could not resolve exact protected-main SHA")
           if context.get("base_sha") != base_sha:
               raise SystemExit("context base_sha is stale; refresh the proposal before retrying")
-          import subprocess
-          subprocess.run(
-              ["git", "merge-base", "--is-ancestor", context["source_sha"], "origin/main"],
-              check=True, cwd=Path.cwd()
+
+          rulesets = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets?includes_parents=true", token)
+          candidates = [
+              item for item in rulesets
+              if item.get("name") == "openstrategist-main-policy-gate"
+              and item.get("target") == "branch"
+              and item.get("enforcement") == "active"
+          ]
+          if len(candidates) != 1:
+              raise SystemExit("the protected-main policy ruleset is missing or ambiguous")
+          ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}", token)
+          includes = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
+          rules = ruleset.get("rules") or []
+          pr_rule = next((item for item in rules if item.get("type") == "pull_request"), None)
+          check_rule = next((item for item in rules if item.get("type") == "required_status_checks"), None)
+          required_contexts = {
+              item.get("context") for item in ((check_rule or {}).get("parameters") or {}).get("required_status_checks", [])
+          }
+          if (
+              "refs/heads/main" not in includes
+              or not pr_rule
+              or (pr_rule.get("parameters") or {}).get("required_review_thread_resolution") is not True
+              or "policy-gate" not in required_contexts
+              or ruleset.get("bypass_actors")
+          ):
+              raise SystemExit("protected-main ruleset does not prove normal non-bypass merge requirements")
+
+          source_pulls = get_json(
+              f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/commits/{context['source_sha']}/pulls?per_page=100",
+              token,
           )
+          matches = [
+              item for item in source_pulls
+              if ((item.get("head") or {}).get("sha") == context["source_sha"])
+              and (item.get("base") or {}).get("ref") == "main"
+              and item.get("merged_at")
+          ]
+          if len(matches) != 1:
+              raise SystemExit("source SHA must identify exactly one merged same-repository PR to main")
+          source_pr = get_json(
+              f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{matches[0]['number']}", token
+          )
+          if (
+              source_pr.get("merged") is not True
+              or (source_pr.get("head") or {}).get("sha") != context["source_sha"]
+              or (source_pr.get("base") or {}).get("ref") != "main"
+              or not source_pr.get("merge_commit_sha")
+          ):
+              raise SystemExit("source PR is not verified as merged at the exact source SHA")
+
+          check_data = get_json(
+              f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/commits/{context['source_sha']}/check-runs?per_page=100",
+              token,
+          )
+          policy_checks = [
+              item for item in check_data.get("check_runs", [])
+              if item.get("name") == "policy-gate"
+              and item.get("head_sha") == context["source_sha"]
+              and (item.get("app") or {}).get("id") == 15368
+          ]
+          if not policy_checks or not any(
+              item.get("status") == "completed" and item.get("conclusion") == "success"
+              for item in policy_checks
+          ):
+              raise SystemExit("the exact source PR head has no successful required policy-gate check")
+
+          thread_data = graphql(
+              "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}",
+              {"owner": "mojtaba-arvin", "name": "openstrategist", "number": source_pr["number"]},
+              token,
+          )
+          pull = ((thread_data.get("repository") or {}).get("pullRequest") or {})
+          threads = pull.get("reviewThreads") or {}
+          if threads.get("pageInfo", {}).get("hasNextPage") or any(
+              item.get("isResolved") is not True for item in threads.get("nodes", [])
+          ):
+              raise SystemExit("source PR has unresolved or incompletely paginated review threads")
+
+          import subprocess
+          for sha in (context["source_sha"], source_pr["merge_commit_sha"]):
+              subprocess.run(
+                  ["git", "merge-base", "--is-ancestor", sha, "origin/main"],
+                  check=True, cwd=Path.cwd()
+              )
+          context["head_sha"] = context["source_sha"]
+          context["merge_sha"] = source_pr["merge_commit_sha"]
+          context["protection_verified"] = True
+          context["required_checks_state"] = "success"
+          context["review_threads_resolved"] = True
+          context["mergeable"] = True
+          context["admin_override"] = False
+          context["checks"] = [{
+              "name": "policy-gate", "status": "completed", "conclusion": "success",
+              "head_sha": context["source_sha"], "app_id": 15368,
+          }]
 
           root = Path(os.environ["RUNNER_TEMP"])
           (root / "repository.json").write_text(json.dumps({
