@@ -16,6 +16,16 @@ class WorkflowDispatchContractTests(unittest.TestCase):
         self.assertIn("if-no-files-found: warn", workflow)
         self.assertNotIn("if-no-files-found: error", workflow)
 
+    def test_squash_merged_source_head_is_verified_by_pr_metadata_not_main_ancestry(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/execution-controller.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('(item.get("head") or {}).get("sha") == context["source_sha"]', workflow)
+        self.assertIn('item.get("head_sha") == context["source_sha"]', workflow)
+        self.assertIn('["git", "merge-base", "--is-ancestor", source_pr["merge_commit_sha"], "origin/main"]', workflow)
+        self.assertNotIn('for sha in (context["source_sha"], source_pr["merge_commit_sha"]):', workflow)
+
     def test_repeat_verification_nonce_is_optional_and_auditable(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/openstrategist-evidence-processing.yml").read_text(
