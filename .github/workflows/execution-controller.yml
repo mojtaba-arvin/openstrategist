@@ -298,11 +298,12 @@ jobs:
               raise SystemExit("source PR has unresolved or incompletely paginated review threads")
 
           import subprocess
-          for sha in (context["source_sha"], source_pr["merge_commit_sha"]):
-              subprocess.run(
-                  ["git", "merge-base", "--is-ancestor", sha, "origin/main"],
-                  check=True, cwd=Path.cwd()
-              )
+          # A squash-merged PR head is not an ancestor of main; GitHub's exact PR metadata
+          # and check-run lookup bind source_sha, while only the merge commit must be in main.
+          subprocess.run(
+              ["git", "merge-base", "--is-ancestor", source_pr["merge_commit_sha"], "origin/main"],
+              check=True, cwd=Path.cwd()
+          )
           context["head_sha"] = context["source_sha"]
           context["merge_sha"] = source_pr["merge_commit_sha"]
           context["protection_verified"] = True
