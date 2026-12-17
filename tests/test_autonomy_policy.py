@@ -222,6 +222,10 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             context={**base, "branch": "feat/issue-227-gateway-execution-controller", "force_push": False},
         )
         self.assertEqual(wrong_action["reason"], "path_explicitly_denied")
+        invalid_policy = json.loads(json.dumps(PRODUCTION_POLICY))
+        invalid_policy["scope"]["path_exceptions"][0]["issue"] = "https://github.com/mojtaba-arvin/openstrategist/issues/228"
+        with self.assertRaises(PolicyError):
+            validate_policy(invalid_policy)
 
     def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
         Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
