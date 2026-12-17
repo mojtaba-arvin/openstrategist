@@ -226,6 +226,10 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         invalid_policy["scope"]["path_exceptions"][0]["issue"] = "https://github.com/mojtaba-arvin/openstrategist/issues/228"
         with self.assertRaises(PolicyError):
             validate_policy(invalid_policy)
+        weakened = json.loads(json.dumps(PRODUCTION_POLICY))
+        weakened["scope"]["denied_paths"].remove(".github/workflows/**")
+        with self.assertRaises(PolicyError):
+            validate_policy(weakened)
 
     def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
         Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
