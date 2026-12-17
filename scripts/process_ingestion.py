@@ -107,6 +107,27 @@ def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[
         paths = [path for path in paths if "checkpoints" not in path.relative_to(directory).parts]
     return paths
 
+
+def collect_decision_claim_bundle_paths(root: Path, imported_bundle_paths: list[Path]) -> list[Path]:
+    """Resolve all ledger-referenced bundles, preferring exact imported recaptures."""
+    bundles_by_id: dict[str, Path] = {}
+    canonical_dir = root / "data" / "ingestion" / "github"
+    for path in collect_json(canonical_dir, exclude_checkpoints=True):
+        bundle = load_json(path)
+        bundle_id = bundle.get("bundle_id")
+        if not isinstance(bundle_id, str) or not bundle_id:
+            raise ValueError(f"{path}: missing bundle_id in canonical ingestion corpus")
+        if bundle_id in bundles_by_id:
+            raise ValueError(f"{path}: duplicate bundle_id in canonical ingestion corpus")
+        bundles_by_id[bundle_id] = path
+    for path in imported_bundle_paths:
+        bundle = load_json(path)
+        bundle_id = bundle.get("bundle_id")
+        if not isinstance(bundle_id, str) or not bundle_id:
+            raise ValueError(f"{path}: missing bundle_id in imported evidence")
+        bundles_by_id[bundle_id] = path
+    return sorted(bundles_by_id.values(), key=lambda item: item.as_posix())
+
 def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = ROOT, assessment_at: str | None = None) -> dict[str, Any]:
     assessment_at = assessment_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     parsed_assessment_at = datetime.fromisoformat(assessment_at.replace("Z", "+00:00"))
@@ -205,8 +226,9 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         for sbd_run in sbd_runs
     ]
     proposal_history = build_proposal_history(prior_proposal_history, nba_proposals)
+    decision_claim_bundle_paths = collect_decision_claim_bundle_paths(root, bundle_paths)
     decision_claims = build_decision_claim_manifest(
-        pra_run, evidence_ledger, bundle_paths,
+        pra_run, evidence_ledger, decision_claim_bundle_paths,
         project_registry=project_registry,
         policy=load_json(root / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
         build_sha=os.environ.get("GITHUB_SHA"),
