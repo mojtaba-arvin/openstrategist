@@ -304,7 +304,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             result={"status": "completed"},
             stop_or_rollback_status="none",
         )
-        self.assertEqual(record["policy_version"], "1.1")
+        self.assertEqual(record["policy_version"], "1.2")
         self.assertEqual(record["input_evidence_ids"], ["ev-2", "ev-1"])
         self.assertEqual(record["repository_id"], 101)
         with self.assertRaises(PolicyError):
