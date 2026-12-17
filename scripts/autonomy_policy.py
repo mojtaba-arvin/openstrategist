@@ -11,7 +11,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-POLICY_VERSION = "1.1"
+POLICY_VERSION = "1.2"
 BRANCH_RE = re.compile(
     r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/"
     r"issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$"
