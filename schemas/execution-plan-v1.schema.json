@@ -8,6 +8,7 @@
     "schema_version",
     "execution_id",
     "proposal_id",
+    "decision_id",
     "policy_id",
     "policy_version",
     "actor",
@@ -40,6 +41,12 @@
     },
     "proposal_id": {
       "type": "string"
+    },
+    "decision_id": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "policy_id": {
       "type": "string"
