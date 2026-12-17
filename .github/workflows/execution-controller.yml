@@ -376,6 +376,13 @@ jobs:
           }, sort_keys=True))
           PY
 
+      - name: Verify execution plan artifact exists
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/execution-plan.json"
+
       - name: Publish immutable plan artifact for Gateway consumption
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -383,5 +390,6 @@ jobs:
           path: |
             ${{ runner.temp }}/execution-plan.json
             ${{ runner.temp }}/gateway-request.json
-          if-no-files-found: error
+          # gateway-request.json is emitted only for authorized plans; denied plans still publish execution-plan.json.
+          if-no-files-found: warn
           retention-days: 90
