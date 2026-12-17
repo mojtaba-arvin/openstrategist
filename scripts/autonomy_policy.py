@@ -270,6 +270,7 @@ def evaluate_action(
                 return deny("workflow_dispatch_must_target_default_branch")
             if (
                 workflow not in scope["allowed_workflows"]
+                or workflow == ".github/workflows/execution-controller.yml"
                 or context.get("gateway_registered") is not True
                 or context.get("gateway_instance_qualified") is not True
                 or context.get("gateway_operation") != "workflow.dispatch"
