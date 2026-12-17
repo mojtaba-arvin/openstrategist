@@ -40,3 +40,15 @@ class WorkflowDispatchContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_imported_collector_artifact_can_persist_merged_ledger_when_opted_in(self):
+        workflow = (root / ".github/workflows/openstrategist-evidence-processing.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            "inputs.persist_ledger == true || inputs.persist_decision_proposals == true",
+            workflow,
+        )
+        self.assertIn("if os.environ['PERSIST_LEDGER'] == 'true':", workflow)
+        self.assertIn('if [ "$PERSIST_LEDGER" = "true" ]; then', workflow)
+        self.assertIn('default: false', workflow)
