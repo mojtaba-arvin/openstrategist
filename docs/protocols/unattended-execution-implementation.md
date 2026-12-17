@@ -91,3 +91,22 @@ This section supersedes the earlier replay/run summary above where the figures o
 - The current gate is not a CI or observer defect: OpenStrategist still needs a valid, current, project-specific symptom observation with an alternative explanation and falsification test before SBD can support an intervention. No symptom, action, execution, or outcome is inferred from repository activity. Exact-SHA policy preflight remains mandatory before any permitted action.
 
 The pilot remains open under Issues #69–#71. Do not close Phase 6 or Phase 7 based on the successful empty-state observer run or the replay alone.
+
+
+## Gateway-dispatched exact-SHA preflight — Issue #227 (2026-12-17)
+
+The owner-approved governance exception is recorded in production autonomy policy v1.2. The global denied-path patterns remain unchanged. The only exception is the exact path `.github/workflows/execution-controller.yml`, scoped to `pull_request.create`, owner ID `6056661`, and Issue #227. The runtime requires the matching exception ID; sibling workflow files, other policy files, and other actions remain denied. The example policy has no exceptions.
+
+The new workflow is a read-only preflight entry point and is dispatched only by the central Gateway App on protected `main`. It verifies:
+- the owner-authored Gateway Inbox Issue and exact request ID, target repository, workflow, ref, and context input;
+- the immutable Gateway repository/App pin and the authenticated App dispatch actor;
+- immutable OpenStrategist repository identity and current `main` SHA;
+- that the proposed source SHA is the exact head of one merged same-repository PR targeting `main`, and that its merge commit is an ancestor of current `main`;
+- the active `openstrategist-main-policy-gate` ruleset, required `policy-gate` context, exact source-head successful check from the GitHub Actions integration, resolved review threads, and absence of ruleset bypass actors;
+- the existing execution controller's registered measurement contract, evidence-ledger digest, project attribution, source-observed baseline/target evidence, idempotency, and policy limits.
+
+It publishes a 90-day immutable plan artifact. The `gateway-request.json` envelope is emitted only for an `authorized_pending_execution` plan and binds the exact plan SHA-256 to its downstream Gateway request. A denied plan must have `route=none` and no request artifact. This workflow has no contents, issue, pull-request, or Actions write permission; it cannot dispatch the downstream request or mutate the Execution Ledger.
+
+Gateway follow-through is tracked in [Gateway Issue #7666](https://github.com/mojtaba-arvin/github-agent-gateway/issues/7666): verify the exact artifact and plan digest, dispatch only the bound request, correlate the terminal workflow result, and persist the immutable execution record through a normal topic-branch PR. OpenStrategist [PR #239](https://github.com/mojtaba-arvin/openstrategist/pull/239) contains the owner-approved policy/schema/runtime changes, regression tests, workflow, and this documentation.
+
+The current measurement contract's evaluation window expired at `2026-12-14T12:17:00Z`. The current Execution Ledger is still empty (`records: []`). The expired contract cannot authorize execution; no window is silently extended and no execution/outcome is claimed. A new source-backed baseline/threshold and future observation window must be merged, and the active objective still needs a valid current project-specific symptom with an alternative explanation and falsification test before an intervention can be authorized. The preflight must continue to deny until those independent evidence gates are satisfied.
