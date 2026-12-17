@@ -265,6 +265,22 @@ def evaluate_action(
                 if not exception and not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
+            if (
+                not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", "")))
+                or context.get("head_sha") != context.get("source_sha")
+                or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", "")))
+            ):
+                return deny("workflow_dispatch_requires_exact_source_head_and_base_shas")
+            if repository.get("default_branch_sha") and context["base_sha"] != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
+            if context.get("protection_verified") is not True:
+                return deny("repository_protection_not_verified")
+            if context.get("required_checks_state") != "success":
+                return deny("required_checks_not_successful")
+            if context.get("review_threads_resolved") is not True:
+                return deny("review_threads_not_resolved")
+            if context.get("mergeable") is not True or context.get("admin_override") is not False:
+                return deny("mergeability_or_normal_merge_path_not_verified")
             workflow = context.get("workflow")
             if context.get("ref") != repository.get("default_branch"):
                 return deny("workflow_dispatch_must_target_default_branch")
