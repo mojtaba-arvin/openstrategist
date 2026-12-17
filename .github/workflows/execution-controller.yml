@@ -187,6 +187,7 @@ jobs:
           ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}")
           includes = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
           rules = ruleset.get("rules") or []
+          rule_types = {item.get("type") for item in rules}
           pr_rule = next((item for item in rules if item.get("type") == "pull_request"), None)
           check_rule = next((item for item in rules if item.get("type") == "required_status_checks"), None)
           required_contexts = {
