@@ -140,8 +140,7 @@
             "properties": {
               "path": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "^(?!/)(?!.*\\\\.\\\\.)(?!.*[*?\\\\[\\\\]{}]).+$"
+                "minLength": 1
               },
               "action": {
                 "const": "pull_request.create"
@@ -152,8 +151,7 @@
               },
               "issue": {
                 "type": "string",
-                "format": "uri",
-                "pattern": "^https://github\\\\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*$"
+                "format": "uri"
               },
               "approved_by": {
                 "type": "integer",
