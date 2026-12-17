@@ -82,6 +82,12 @@ def validate_policy(policy: Any) -> None:
             raise PolicyError(f"scope.{field} must be an array")
     if not scope["allowed_paths"] or not scope["denied_paths"]:
         raise PolicyError("path allowlist and denylist must be non-empty")
+    mandatory_denied_paths = {
+        ".github/workflows/**", ".github/agent-*", "policies/**",
+        "**/.env*", "**/*.pem", "**/*.key", "**/secrets/**",
+    }
+    if not mandatory_denied_paths.issubset(set(scope["denied_paths"])):
+        raise PolicyError("the global workflow, policy, credential, and secret deny patterns cannot be removed")
     exceptions = scope.get("path_exceptions", [])
     if not isinstance(exceptions, list):
         raise PolicyError("scope.path_exceptions must be an array")
@@ -113,6 +119,8 @@ def validate_policy(policy: Any) -> None:
         ):
             raise PolicyError("path exception must match the single owner-approved Issue #227 workflow exception")
         seen_exception_ids.add(exception_id)
+        if path not in scope["allowed_workflows"]:
+            raise PolicyError("the single execution-controller exception must also be an explicitly allowlisted Gateway workflow")
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
