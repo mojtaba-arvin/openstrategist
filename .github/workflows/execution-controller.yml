@@ -196,7 +196,7 @@ jobs:
               "refs/heads/main" not in includes
               or not pr_rule
               or (pr_rule.get("parameters") or {}).get("required_review_thread_resolution") is not True
-              or "policy-gate" not in required_contexts
+              or required_contexts != {"policy-gate"}
               or ruleset.get("bypass_actors")
           ):
               raise SystemExit("protected-main ruleset does not prove normal non-bypass merge requirements")
@@ -234,11 +234,16 @@ jobs:
               and item.get("head_sha") == context["source_sha"]
               and (item.get("app") or {}).get("id") == 15368
           ]
-          if not policy_checks or not any(
-              item.get("status") == "completed" and item.get("conclusion") == "success"
-              for item in policy_checks
+          policy_checks.sort(
+              key=lambda item: (item.get("completed_at") or "", item.get("id") or 0)
+          )
+          latest_policy_check = policy_checks[-1] if policy_checks else None
+          if (
+              not latest_policy_check
+              or latest_policy_check.get("status") != "completed"
+              or latest_policy_check.get("conclusion") != "success"
           ):
-              raise SystemExit("the exact source PR head has no successful required policy-gate check")
+              raise SystemExit("the latest exact-head policy-gate check is not successful")
 
           thread_data = graphql(
               "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}",
