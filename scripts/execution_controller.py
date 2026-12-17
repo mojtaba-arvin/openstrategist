@@ -489,8 +489,8 @@ def main() -> int:
             existing_execution_records=execution_ledger["records"],
             project_registry=_load(args.project_registry),
             evidence_ledger=_load(args.evidence_ledger),
-            proposal_history=load_proposal_history(),
-            decision_records=load_decision_records(),
+            proposal_history=load_proposal_history() if args.action == "workflow.dispatch" else None,
+            decision_records=load_decision_records() if args.action == "workflow.dispatch" else None,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
