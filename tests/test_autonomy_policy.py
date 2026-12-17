@@ -190,12 +190,47 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
                                                policy=merge_policy)["reason"], reason)
 
 
+    def test_owner_approved_workflow_exception_is_exact_and_pr_creation_only(self):
+        exception = PRODUCTION_POLICY["scope"]["path_exceptions"][0]
+        base = {
+            "head_branch": "feat/issue-227-gateway-execution-controller",
+            "base_branch": "main", "head_repo_id": 101, "issue_number": 227,
+            "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-227-workflow-exception",
+            "input_evidence_ids": ["ev-1"],
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": [exception["path"]], "diff_lines": 120,
+            "governance_exception_id": exception["exception_id"],
+        }
+        self.assertTrue(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=base,
+        )["allowed"])
+        without_id = {**base, "governance_exception_id": "wrong-exception"}
+        self.assertEqual(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=without_id,
+        )["reason"], "path_explicitly_denied")
+        sibling = {**base, "changed_paths": [".github/workflows/other.yml"]}
+        self.assertEqual(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=sibling,
+        )["reason"], "path_explicitly_denied")
+        wrong_action = evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "branch.update", actor_id=6056661,
+            context={**base, "branch": "feat/issue-227-gateway-execution-controller", "force_push": False},
+        )
+        self.assertEqual(wrong_action["reason"], "path_explicitly_denied")
+
     def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
         Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
         self.assertTrue(PRODUCTION_POLICY["merge"]["enabled"])
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 1)
+        self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
 
     def test_changed_paths_diff_limits_and_required_evidence_fail_closed(self):
         context = {
