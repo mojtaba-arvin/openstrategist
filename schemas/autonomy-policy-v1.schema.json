@@ -61,7 +61,8 @@
         "require_verified_owner",
         "allowed_paths",
         "denied_paths",
-        "allowed_workflows"
+        "allowed_workflows",
+        "path_exceptions"
       ],
       "properties": {
         "repository_selection": {
@@ -119,6 +120,54 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "path_exceptions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "action",
+              "exception_id",
+              "issue",
+              "approved_by",
+              "approved_at",
+              "rationale"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?!.*\\\\.\\\\.)(?!.*[*?\\\\[\\\\]{}]).+$"
+              },
+              "action": {
+                "const": "pull_request.create"
+              },
+              "exception_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{7,100}$"
+              },
+              "issue": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://github\\\\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*$"
+              },
+              "approved_by": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "approved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 20
+              }
+            }
           }
         }
       },
