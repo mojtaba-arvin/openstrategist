@@ -190,12 +190,55 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
                                                policy=merge_policy)["reason"], reason)
 
 
+    def test_owner_approved_workflow_exception_is_exact_and_pr_creation_only(self):
+        exception = PRODUCTION_POLICY["scope"]["path_exceptions"][0]
+        base = {
+            "head_branch": "feat/issue-227-gateway-execution-controller",
+            "base_branch": "main", "head_repo_id": 101, "issue_number": 227,
+            "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-227-workflow-exception",
+            "input_evidence_ids": ["ev-1"],
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": [exception["path"]], "diff_lines": 120,
+            "governance_exception_id": exception["exception_id"],
+        }
+        self.assertTrue(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=base,
+        )["allowed"])
+        without_id = {**base, "governance_exception_id": "wrong-exception"}
+        self.assertEqual(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=without_id,
+        )["reason"], "path_explicitly_denied")
+        sibling = {**base, "changed_paths": [".github/workflows/other.yml"]}
+        self.assertEqual(evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "pull_request.create",
+            actor_id=6056661, context=sibling,
+        )["reason"], "path_explicitly_denied")
+        wrong_action = evaluate_action(
+            PRODUCTION_POLICY, REPOSITORY, "branch.update", actor_id=6056661,
+            context={**base, "branch": "feat/issue-227-gateway-execution-controller", "force_push": False},
+        )
+        self.assertEqual(wrong_action["reason"], "path_explicitly_denied")
+        invalid_policy = json.loads(json.dumps(PRODUCTION_POLICY))
+        invalid_policy["scope"]["path_exceptions"][0]["issue"] = "https://github.com/mojtaba-arvin/openstrategist/issues/228"
+        with self.assertRaises(PolicyError):
+            validate_policy(invalid_policy)
+        weakened = json.loads(json.dumps(PRODUCTION_POLICY))
+        weakened["scope"]["denied_paths"].remove(".github/workflows/**")
+        with self.assertRaises(PolicyError):
+            validate_policy(weakened)
+
     def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
         Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
         self.assertTrue(PRODUCTION_POLICY["merge"]["enabled"])
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 1)
+        self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
 
     def test_changed_paths_diff_limits_and_required_evidence_fail_closed(self):
         context = {
@@ -233,6 +276,9 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "gateway_registered": True, "gateway_instance_qualified": True,
             "gateway_operation": "workflow.dispatch", "gateway_request_id": "openstrategist-collector-001",
             "workflow_inputs": {"mapping_path": "data/projects/collector-map.json"},
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "protection_verified": True, "required_checks_state": "success",
+            "review_threads_resolved": True, "mergeable": True, "admin_override": False,
         }
         self.assertTrue(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=context)["allowed"])
         wrong_workflow = {**context, "workflow": ".github/workflows/deploy.yml"}
@@ -241,6 +287,10 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=secret_input)["reason"], "workflow_secret_inputs_are_forbidden")
         unqualified = {**context, "gateway_instance_qualified": False}
         self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context=unqualified)["reason"], "workflow_not_allowlisted_or_gateway_not_verified")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "review_threads_resolved": False})["reason"], "review_threads_not_resolved")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "admin_override": True})["reason"], "mergeability_or_normal_merge_path_not_verified")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "required_checks_state": "failure"})["reason"], "required_checks_not_successful")
+        self.assertEqual(evaluate_action(PRODUCTION_POLICY, repository, "workflow.dispatch", actor_id=6056661, context={**context, "base_sha": "c" * 40})["reason"], "base_sha_changed")
 
 
     def test_production_policy_pre_authorizes_merge_only_with_normal_governance(self):
@@ -269,7 +319,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             result={"status": "completed"},
             stop_or_rollback_status="none",
         )
-        self.assertEqual(record["policy_version"], "1.1")
+        self.assertEqual(record["policy_version"], "1.2")
         self.assertEqual(record["input_evidence_ids"], ["ev-2", "ev-1"])
         self.assertEqual(record["repository_id"], 101)
         with self.assertRaises(PolicyError):

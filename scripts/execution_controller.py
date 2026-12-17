@@ -25,6 +25,11 @@ DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
 DEFAULT_PROJECT_REGISTRY = ROOT / "data" / "projects" / "registry.json"
 DEFAULT_EVIDENCE_LEDGER = ROOT / "data" / "evidence-ledger" / "ledger.json"
 EVIDENCE_LEDGER_SCHEMA = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
+DEFAULT_PROPOSAL_HISTORY = ROOT / "data" / "decision-proposals" / "history.json"
+PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
+PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
+DEFAULT_DECISION_RECORDS_DIR = ROOT / "data" / "decision-records"
+DECISION_RECORD_SCHEMA = ROOT / "schemas" / "decision-record.schema.json"
 
 
 class ExecutionPlanError(ValueError):
@@ -88,6 +93,113 @@ def load_execution_ledger(path: str | Path = DEFAULT_EXECUTION_LEDGER) -> dict[s
     return ledger
 
 
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _validate_proposal_history(history: dict[str, Any]) -> dict[str, Any]:
+    history_schema = _load(PROPOSAL_HISTORY_SCHEMA)
+    proposal_schema = _load(PROPOSAL_SCHEMA)
+    errors = list(Draft202012Validator(history_schema, format_checker=FormatChecker()).iter_errors(history))
+    if errors:
+        raise ExecutionPlanError("decision_proposal_history_invalid")
+    body = {key: value for key, value in history.items() if key != "history_digest"}
+    actual = hashlib.sha256(_canonical_json(body).encode("utf-8")).hexdigest()
+    if history.get("history_digest") != actual:
+        raise ExecutionPlanError("decision_proposal_history_digest_mismatch")
+    identifiers = set()
+    for proposal in history["proposals"]:
+        errors = list(Draft202012Validator(proposal_schema, format_checker=FormatChecker()).iter_errors(proposal))
+        if errors or proposal["proposal_id"] in identifiers:
+            raise ExecutionPlanError("decision_proposal_history_invalid")
+        identifiers.add(proposal["proposal_id"])
+    return history
+
+
+def load_proposal_history(path: str | Path = DEFAULT_PROPOSAL_HISTORY) -> dict[str, Any]:
+    return _validate_proposal_history(_load(Path(path)))
+
+
+def _validate_decision_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    schema = _load(DECISION_RECORD_SCHEMA)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    identifiers = set()
+    for record in records:
+        errors = list(validator.iter_errors(record))
+        if errors or record["decision_id"] in identifiers:
+            raise ExecutionPlanError("decision_record_invalid")
+        identifiers.add(record["decision_id"])
+    return records
+
+
+def load_decision_records(directory: str | Path = DEFAULT_DECISION_RECORDS_DIR) -> list[dict[str, Any]]:
+    root = Path(directory)
+    paths = sorted(root.glob("*.json")) if root.exists() else []
+    if len(paths) > 100:
+        raise ExecutionPlanError("decision_record_count_exceeds_limit")
+    records = [_load(path) for path in paths]
+    return _validate_decision_records(records)
+
+
+def _validate_human_decision(
+    proposal_id: str,
+    project_id: str,
+    workflow: str,
+    timestamp: str,
+    policy: dict[str, Any],
+    proposal_history: dict[str, Any],
+    decision_records: list[dict[str, Any]],
+    measurement_contracts: list[dict[str, Any]],
+) -> str:
+    history = _validate_proposal_history(proposal_history)
+    records = _validate_decision_records(decision_records)
+    proposals = [item for item in history["proposals"] if item.get("project_id") == project_id]
+    if not proposals:
+        raise ExecutionPlanError("decision_proposal_missing")
+    latest = max(proposals, key=lambda item: (item.get("created_at", ""), item.get("version", 0), item.get("proposal_id", "")))
+    if latest.get("proposal_id") != proposal_id:
+        raise ExecutionPlanError("decision_proposal_not_current")
+    if latest.get("proposal_status") not in {"proposed", "ready_for_human_review"}:
+        raise ExecutionPlanError("decision_proposal_not_executable")
+    if latest.get("project_id") != project_id:
+        raise ExecutionPlanError("decision_proposal_project_mismatch")
+    proposal_contracts = sorted(
+        latest.get("measurement_contracts", []), key=lambda item: str(item.get("indicator_id", ""))
+    )
+    if proposal_contracts != measurement_contracts:
+        raise ExecutionPlanError("measurement_contracts_do_not_match_current_proposal")
+    selected_option_id = latest.get("recommended_option_id")
+    selected_option = next(
+        (item for item in latest.get("options", []) if item.get("option_id") == selected_option_id),
+        None,
+    )
+    allowed_option_types = {
+        ".github/workflows/collect-github-evidence.yml": {"gather_evidence", "falsification_test"},
+        ".github/workflows/openstrategist-evidence-processing.yml": {"falsification_test"},
+    }
+    if not selected_option or selected_option.get("option_type") not in allowed_option_types.get(workflow, set()):
+        raise ExecutionPlanError("human_decision_does_not_authorize_workflow")
+    matches = [item for item in records if item.get("proposal_id") == proposal_id]
+    if len(matches) != 1:
+        raise ExecutionPlanError("human_decision_record_missing_or_ambiguous")
+    record = matches[0]
+    owner = policy.get("owner") or {}
+    decision_owner = record.get("decision_owner") or {}
+    if (
+        record.get("project_id") != project_id
+        or record.get("proposal_version") != latest.get("version")
+        or record.get("disposition") != "accepted"
+        or record.get("owner_status") != "assigned"
+        or decision_owner.get("actor_id") != owner.get("login")
+        or record.get("selected_option_id") != selected_option_id
+        or not record.get("decision_at")
+        or _parse_iso_datetime(record["decision_at"]) > _parse_iso_datetime(timestamp)
+    ):
+        raise ExecutionPlanError("human_decision_record_does_not_match_current_proposal")
+    return record["decision_id"]
+
+
 def build_execution_plan(
     policy: dict[str, Any],
     repository: dict[str, Any],
@@ -99,6 +211,8 @@ def build_execution_plan(
     existing_execution_records: list[dict[str, Any]] | None = None,
     project_registry: dict[str, Any] | None = None,
     evidence_ledger: dict[str, Any] | None = None,
+    proposal_history: dict[str, Any] | None = None,
+    decision_records: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Evaluate one proposed action and emit an auditable plan, never execute it."""
     existing_execution_records = existing_execution_records or []
@@ -200,6 +314,21 @@ def build_execution_plan(
                         if evidence_error:
                             decision = {**decision, "allowed": False, "reason": evidence_error}
 
+    decision_id = None
+    if decision["allowed"] and action == "workflow.dispatch":
+        try:
+            if proposal_history is None:
+                proposal_history = load_proposal_history()
+            if decision_records is None:
+                decision_records = load_decision_records()
+            decision_id = _validate_human_decision(
+                context.get("proposal_id", ""), context.get("project_id", ""),
+                context.get("workflow", ""), timestamp, policy, proposal_history, decision_records,
+                measurement_contracts,
+            )
+        except ExecutionPlanError as exc:
+            decision = {**decision, "allowed": False, "reason": str(exc)}
+
     allowed = decision["allowed"]
     disposition = "authorized_pending_execution" if allowed else "denied"
     route = "none" if not allowed else ("gateway" if action == "workflow.dispatch" else "github_connector")
@@ -229,7 +358,7 @@ def build_execution_plan(
     execution_material = {
         "policy_id": policy.get("policy_id"), "repository_id": repository.get("id"),
         "action": action, "proposal_id": context.get("proposal_id"),
-        "idempotency_key": idempotency_key,
+        "decision_id": decision_id, "idempotency_key": idempotency_key,
     }
     execution_id = "execution:sha256:" + hashlib.sha256(
         json.dumps(execution_material, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -254,8 +383,9 @@ def build_execution_plan(
         "gateway_request_id": context.get("gateway_request_id"),
     })
     plan = {
-        "schema_version": "1.0", "execution_id": execution_id,
-        "proposal_id": context.get("proposal_id", ""), "project_id": context.get("project_id", ""),
+        "schema_version": "1.1", "execution_id": execution_id,
+        "proposal_id": context.get("proposal_id", ""), "decision_id": decision_id,
+        "project_id": context.get("project_id", ""),
         "measurement_contracts": measurement_contracts,
         "hypothesis_ids": sorted(set(context.get("hypothesis_ids", []))),
         "policy_id": policy.get("policy_id", ""),
@@ -294,9 +424,9 @@ def build_execution_record(
     if plan.get("disposition") == "denied" and disposition != "not_executed":
         raise ExecutionPlanError("a denied plan cannot be recorded as executed")
     record = {
-        "schema_version": "1.0", "execution_id": plan["execution_id"],
-        "proposal_id": plan["proposal_id"], "project_id": plan["project_id"],
-        "measurement_contracts": plan["measurement_contracts"],
+        "schema_version": "1.1", "execution_id": plan["execution_id"],
+        "proposal_id": plan["proposal_id"], "decision_id": plan["decision_id"],
+        "project_id": plan["project_id"], "measurement_contracts": plan["measurement_contracts"],
         "hypothesis_ids": plan["hypothesis_ids"], "policy_id": plan["policy_id"],
         "policy_version": plan["policy_version"], "actor": plan["actor"],
         "repository_id": plan["repository"]["id"], "action": plan["action"],
@@ -366,6 +496,8 @@ def main() -> int:
             existing_execution_records=execution_ledger["records"],
             project_registry=_load(args.project_registry),
             evidence_ledger=_load(args.evidence_ledger),
+            proposal_history=load_proposal_history() if args.action == "workflow.dispatch" else None,
+            decision_records=load_decision_records() if args.action == "workflow.dispatch" else None,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")

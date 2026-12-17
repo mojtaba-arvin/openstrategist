@@ -94,9 +94,9 @@ def build_inputs(*, post_value=50.0, post_sample=15, confounders=None, include_b
         path.write_text(json.dumps(bundle), encoding="utf-8")
         evidence_ledger = build_ledger([path], project_registry=registry)
     execution = {
-        "schema_version": "1.0", "execution_id": "execution:sha256:" + "1" * 64,
-        "proposal_id": "decision-proposal:sha256:" + "2" * 64, "project_id": PROJECT_ID,
-        "policy_id": "openstrategist-self-owned-public-pilot", "policy_version": "1.1",
+        "schema_version": "1.1", "execution_id": "execution:sha256:" + "1" * 64,
+        "proposal_id": "decision-proposal:sha256:" + "2" * 64, "decision_id": None, "project_id": PROJECT_ID,
+        "policy_id": "openstrategist-self-owned-public-pilot", "policy_version": "1.2",
         "actor": {"id": 6056661, "login": "mojtaba-arvin"}, "repository_id": 1484734686,
         "action": "pull_request.merge", "request_id": None, "gateway_request_id": None,
         "idempotency_key": "outcome-execution-001", "input_evidence_ids": ["baseline-1"] if include_baseline else [],

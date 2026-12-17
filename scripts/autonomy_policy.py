@@ -11,7 +11,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-POLICY_VERSION = "1.1"
+POLICY_VERSION = "1.2"
 BRANCH_RE = re.compile(
     r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/"
     r"issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -82,6 +82,45 @@ def validate_policy(policy: Any) -> None:
             raise PolicyError(f"scope.{field} must be an array")
     if not scope["allowed_paths"] or not scope["denied_paths"]:
         raise PolicyError("path allowlist and denylist must be non-empty")
+    mandatory_denied_paths = {
+        ".github/workflows/**", ".github/agent-*", "policies/**",
+        "**/.env*", "**/*.pem", "**/*.key", "**/secrets/**",
+    }
+    if not mandatory_denied_paths.issubset(set(scope["denied_paths"])):
+        raise PolicyError("the global workflow, policy, credential, and secret deny patterns cannot be removed")
+    exceptions = scope.get("path_exceptions", [])
+    if not isinstance(exceptions, list):
+        raise PolicyError("scope.path_exceptions must be an array")
+    seen_exception_paths = set()
+    seen_exception_ids = set()
+    for exception in exceptions:
+        if not isinstance(exception, dict):
+            raise PolicyError("path exceptions must be objects")
+        path = exception.get("path")
+        if (
+            not isinstance(path, str) or not path or path.startswith("/")
+            or ".." in path.split("/") or any(char in path for char in "*?[]{}")
+            or path in seen_exception_paths
+        ):
+            raise PolicyError("path exceptions require unique exact repository-relative paths")
+        seen_exception_paths.add(path)
+        exception_id = exception.get("exception_id")
+        rationale = exception.get("rationale")
+        if (
+            path != ".github/workflows/execution-controller.yml"
+            or exception.get("action") != "pull_request.create"
+            or exception_id != "owner-approved-issue-227-execution-controller"
+            or exception_id in seen_exception_ids
+            or exception.get("approved_by") != owner["github_user_id"]
+            or exception.get("issue") != "https://github.com/mojtaba-arvin/openstrategist/issues/227"
+            or not isinstance(exception.get("approved_at"), str)
+            or not isinstance(rationale, str)
+            or not rationale.strip()
+        ):
+            raise PolicyError("path exception must match the single owner-approved Issue #227 workflow exception")
+        seen_exception_ids.add(exception_id)
+        if path not in scope["allowed_workflows"]:
+            raise PolicyError("the single execution-controller exception must also be an explicitly allowlisted Gateway workflow")
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
@@ -226,16 +265,41 @@ def evaluate_action(
             if len(paths) > limits["max_diff_files"] or diff_lines > limits["max_diff_lines"]:
                 return deny("diff_limit_exceeded")
             for changed_path in paths:
-                if not isinstance(changed_path, str) or any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]):
+                exception = next((
+                    item for item in scope.get("path_exceptions", [])
+                    if item["path"] == changed_path
+                    and item["action"] == action
+                    and context.get("governance_exception_id") == item["exception_id"]
+                ), None)
+                if not isinstance(changed_path, str):
                     return deny("path_explicitly_denied")
-                if not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
+                if any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]) and not exception:
+                    return deny("path_explicitly_denied")
+                if not exception and not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
+            if (
+                not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", "")))
+                or context.get("head_sha") != context.get("source_sha")
+                or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", "")))
+            ):
+                return deny("workflow_dispatch_requires_exact_source_head_and_base_shas")
+            if repository.get("default_branch_sha") and context["base_sha"] != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
+            if context.get("protection_verified") is not True:
+                return deny("repository_protection_not_verified")
+            if context.get("required_checks_state") != "success":
+                return deny("required_checks_not_successful")
+            if context.get("review_threads_resolved") is not True:
+                return deny("review_threads_not_resolved")
+            if context.get("mergeable") is not True or context.get("admin_override") is not False:
+                return deny("mergeability_or_normal_merge_path_not_verified")
             workflow = context.get("workflow")
             if context.get("ref") != repository.get("default_branch"):
                 return deny("workflow_dispatch_must_target_default_branch")
             if (
                 workflow not in scope["allowed_workflows"]
+                or workflow == ".github/workflows/execution-controller.yml"
                 or context.get("gateway_registered") is not True
                 or context.get("gateway_instance_qualified") is not True
                 or context.get("gateway_operation") != "workflow.dispatch"

@@ -22,6 +22,7 @@ def execution_record(*, repository_id=REPOSITORY_ID, disposition="executed", hea
     return {
         "execution_id": EXECUTION_ID,
         "proposal_id": PROPOSAL_ID,
+        "decision_id": None,
         "project_id": PROJECT_ID,
         "repository_id": repository_id,
         "timestamp": EXECUTED_AT,
