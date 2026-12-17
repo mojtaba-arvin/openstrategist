@@ -150,6 +150,7 @@ def _validate_human_decision(
     policy: dict[str, Any],
     proposal_history: dict[str, Any],
     decision_records: list[dict[str, Any]],
+    measurement_contracts: list[dict[str, Any]],
 ) -> str:
     history = _validate_proposal_history(proposal_history)
     records = _validate_decision_records(decision_records)
@@ -163,6 +164,11 @@ def _validate_human_decision(
         raise ExecutionPlanError("decision_proposal_not_executable")
     if latest.get("project_id") != project_id:
         raise ExecutionPlanError("decision_proposal_project_mismatch")
+    proposal_contracts = sorted(
+        latest.get("measurement_contracts", []), key=lambda item: str(item.get("indicator_id", ""))
+    )
+    if proposal_contracts != measurement_contracts:
+        raise ExecutionPlanError("measurement_contracts_do_not_match_current_proposal")
     selected_option_id = latest.get("recommended_option_id")
     selected_option = next(
         (item for item in latest.get("options", []) if item.get("option_id") == selected_option_id),
@@ -318,6 +324,7 @@ def build_execution_plan(
             decision_id = _validate_human_decision(
                 context.get("proposal_id", ""), context.get("project_id", ""),
                 context.get("workflow", ""), timestamp, policy, proposal_history, decision_records,
+                measurement_contracts,
             )
         except ExecutionPlanError as exc:
             decision = {**decision, "allowed": False, "reason": str(exc)}
