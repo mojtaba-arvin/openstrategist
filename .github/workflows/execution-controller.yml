@@ -198,6 +198,7 @@ jobs:
               or not pr_rule
               or (pr_rule.get("parameters") or {}).get("required_review_thread_resolution") is not True
               or required_contexts != {"policy-gate"}
+              or not {"non_fast_forward", "deletion"}.issubset(rule_types)
               or ruleset.get("bypass_actors")
           ):
               raise SystemExit("protected-main ruleset does not prove normal non-bypass merge requirements")
