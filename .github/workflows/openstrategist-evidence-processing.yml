@@ -227,7 +227,7 @@ jobs:
   persist-ledger:
     name: Propose durable Decision Proposal history and optional Evidence Ledger
     needs: process
-    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.persist_ledger == true && inputs.process_repository_corpus == true) || inputs.persist_decision_proposals == true) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.persist_ledger == true || inputs.persist_decision_proposals == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -287,7 +287,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               destination.write_text(json.dumps(history, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
               print(f'Verified durable Decision Proposal history: {len(identifiers)} proposals, digest {actual}')
-          if os.environ['PERSIST_LEDGER'] == 'true' and os.environ['PROCESS_REPOSITORY_CORPUS'] == 'true':
+          if os.environ['PERSIST_LEDGER'] == 'true':
               ledger = report.get('evidence_ledger')
               if not isinstance(ledger, dict):
                   raise SystemExit('ERROR: processing report has no Evidence Ledger')
@@ -321,7 +321,7 @@ jobs:
           if [ "$PERSIST_PROPOSALS" = "true" ]; then
             git add data/decision-proposals/history.json
           fi
-          if [ "$PERSIST_LEDGER" = "true" ] && [ "$PROCESS_REPOSITORY_CORPUS" = "true" ]; then
+          if [ "$PERSIST_LEDGER" = "true" ]; then
             git add data/evidence-ledger/ledger.json
           fi
           if git diff --cached --quiet; then
