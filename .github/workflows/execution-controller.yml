@@ -12,6 +12,14 @@ on:
         description: Owner-authored Gateway Inbox request Issue
         required: true
         type: string
+      gateway_requester_id:
+        description: Authenticated Gateway requester user ID
+        required: true
+        type: string
+      gateway_requester_login:
+        description: Authenticated Gateway requester login
+        required: true
+        type: string
       execution_context_json:
         description: Exact policy-evaluation context from the Gateway request
         required: true
@@ -49,6 +57,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATEWAY_REQUEST_ID: ${{ inputs.gateway_request_id }}
           GATEWAY_SOURCE_ISSUE_NUMBER: ${{ inputs.gateway_source_issue_number }}
+          GATEWAY_REQUESTER_ID: ${{ inputs.gateway_requester_id }}
+          GATEWAY_REQUESTER_LOGIN: ${{ inputs.gateway_requester_login }}
           EXECUTION_CONTEXT_JSON: ${{ inputs.execution_context_json }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_ACTOR: ${{ github.actor }}
@@ -100,11 +110,15 @@ jobs:
 
           request_id = os.environ["GATEWAY_REQUEST_ID"]
           source_number = os.environ["GATEWAY_SOURCE_ISSUE_NUMBER"]
+          requester_id = os.environ["GATEWAY_REQUESTER_ID"]
+          requester_login = os.environ["GATEWAY_REQUESTER_LOGIN"]
           context_raw = os.environ["EXECUTION_CONTEXT_JSON"]
           if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", request_id):
               raise SystemExit("invalid Gateway request ID")
           if not source_number.isdigit() or int(source_number) <= 0:
               raise SystemExit("invalid Gateway source Issue number")
+          if not requester_id.isdigit() or int(requester_id) <= 0 or not re.fullmatch(r"[A-Za-z0-9-]+", requester_login):
+              raise SystemExit("invalid authenticated Gateway requester identity")
           if os.environ["GITHUB_ACTOR"] != "mojtaba-repository-automation[bot]":
               raise SystemExit("only the qualified central Gateway App may dispatch preflight")
           try:
@@ -118,8 +132,14 @@ jobs:
               f"https://api.github.com/repos/mojtaba-arvin/github-agent-gateway/issues/{int(source_number)}"
           )
           author = issue.get("user") or {}
-          if issue.get("pull_request") or author.get("id") != 6056661 or author.get("login") != "mojtaba-arvin":
-              raise SystemExit("Gateway source must be an owner-authored Issue")
+          if (
+              issue.get("pull_request")
+              or author.get("id") != 6056661
+              or author.get("login") != "mojtaba-arvin"
+              or author.get("id") != int(requester_id)
+              or author.get("login") != requester_login
+          ):
+              raise SystemExit("Gateway source Issue and authenticated requester identity do not match the repository owner")
           lines = (issue.get("body") or "").splitlines()
           if not lines or lines[0].strip() != "gateway-request:v1":
               raise SystemExit("source Issue is not a gateway-request:v1 request")
@@ -137,6 +157,8 @@ jobs:
               or params.get("ref") != "main"
               or params.get("request_id_input") != "gateway_request_id"
               or params.get("source_issue_number_input") != "gateway_source_issue_number"
+              or params.get("actor_id_input") != "gateway_requester_id"
+              or params.get("actor_login_input") != "gateway_requester_login"
               or params.get("inputs", {}).get("execution_context_json") != context_raw
           ):
               raise SystemExit("Gateway request does not match this exact preflight dispatch")
