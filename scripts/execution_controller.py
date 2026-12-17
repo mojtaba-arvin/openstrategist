@@ -383,7 +383,7 @@ def build_execution_plan(
         "gateway_request_id": context.get("gateway_request_id"),
     })
     plan = {
-        "schema_version": "1.0", "execution_id": execution_id,
+        "schema_version": "1.1", "execution_id": execution_id,
         "proposal_id": context.get("proposal_id", ""), "decision_id": decision_id,
         "project_id": context.get("project_id", ""),
         "measurement_contracts": measurement_contracts,
@@ -424,7 +424,7 @@ def build_execution_record(
     if plan.get("disposition") == "denied" and disposition != "not_executed":
         raise ExecutionPlanError("a denied plan cannot be recorded as executed")
     record = {
-        "schema_version": "1.0", "execution_id": plan["execution_id"],
+        "schema_version": "1.1", "execution_id": plan["execution_id"],
         "proposal_id": plan["proposal_id"], "decision_id": plan["decision_id"],
         "project_id": plan["project_id"], "measurement_contracts": plan["measurement_contracts"],
         "hypothesis_ids": plan["hypothesis_ids"], "policy_id": plan["policy_id"],
