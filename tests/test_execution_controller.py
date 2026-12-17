@@ -129,6 +129,7 @@ def proposal_authority_fixture():
     proposal["proposal_id"] = "decision-proposal:sha256:" + "1" * 64
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
+    proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
     body = {"schema_version": "1.0", "proposals": [proposal]}
     history = {
         **body,
@@ -179,7 +180,11 @@ def workflow_context():
         "checks": [{"name": "policy-gate", "status": "completed", "conclusion": "success"}],
         "upstream_run_ids": ["pra:sha256:" + "2" * 64],
         "measurement_contracts": [copy.deepcopy(CONTRACT)],
-        "input_evidence_ids": ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"],
+        "input_evidence_ids": sorted(set(
+            ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+            + BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"]
+        )),
+        "hypothesis_ids": BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["hypothesis_ids"],
     }
 
 
@@ -228,6 +233,47 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "human_decision_record_does_not_match_current_proposal")
         self.assertIsNone(plan["gateway_request"])
+
+
+    def test_gateway_dispatch_denies_when_proposal_evidence_inputs_differ(self):
+        context = workflow_context()
+        context["input_evidence_ids"].remove(BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"][0])
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=PROPOSAL_HISTORY_FIXTURE, decision_records=DECISION_RECORDS_FIXTURE,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "decision_proposal_evidence_inputs_mismatch")
+
+    def test_gateway_dispatch_denies_when_hypothesis_ids_differ_from_proposal(self):
+        context = workflow_context()
+        context["hypothesis_ids"] = []
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=PROPOSAL_HISTORY_FIXTURE, decision_records=DECISION_RECORDS_FIXTURE,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "decision_proposal_hypotheses_mismatch")
+
+    def test_gateway_dispatch_denies_when_proposal_ledger_digest_is_stale(self):
+        history = copy.deepcopy(PROPOSAL_HISTORY_FIXTURE)
+        history["proposals"][0]["upstream"]["ledger_digest"] = "f" * 64
+        body = {key: value for key, value in history.items() if key != "history_digest"}
+        history["history_digest"] = hashlib.sha256(
+            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=workflow_context(), timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=history, decision_records=DECISION_RECORDS_FIXTURE,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "decision_proposal_ledger_digest_mismatch")
 
     def test_gateway_dispatch_denies_when_current_proposal_has_no_accepted_decision(self):
         plan = build_execution_plan(

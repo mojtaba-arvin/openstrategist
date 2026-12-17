@@ -153,6 +153,9 @@ def _validate_human_decision(
     decision_records: list[dict[str, Any]],
     measurement_contracts: list[dict[str, Any]],
     workflow_inputs: dict[str, str],
+    input_evidence_ids: list[str],
+    hypothesis_ids: list[str],
+    evidence_ledger_digest: str | None,
 ) -> str:
     history = _validate_proposal_history(proposal_history)
     records = _validate_decision_records(decision_records)
@@ -171,6 +174,17 @@ def _validate_human_decision(
     )
     if proposal_contracts != measurement_contracts:
         raise ExecutionPlanError("measurement_contracts_do_not_match_current_proposal")
+    upstream = latest.get("upstream") or {}
+    expected_input_ids = set(upstream.get("evidence_ids", []))
+    for contract in proposal_contracts:
+        expected_input_ids.update(contract["baseline"]["evidence_ids"])
+        expected_input_ids.update(contract["target"]["evidence_ids"])
+    if expected_input_ids != set(input_evidence_ids):
+        raise ExecutionPlanError("decision_proposal_evidence_inputs_mismatch")
+    if sorted(upstream.get("hypothesis_ids", [])) != sorted(hypothesis_ids):
+        raise ExecutionPlanError("decision_proposal_hypotheses_mismatch")
+    if upstream.get("ledger_digest") != evidence_ledger_digest:
+        raise ExecutionPlanError("decision_proposal_ledger_digest_mismatch")
     selected_option_id = latest.get("recommended_option_id")
     selected_option = next(
         (item for item in latest.get("options", []) if item.get("option_id") == selected_option_id),
@@ -258,6 +272,7 @@ def build_execution_plan(
     if not isinstance(measurement_contracts, list) or any(not isinstance(item, dict) for item in measurement_contracts):
         raise ExecutionPlanError("measurement_contracts must be an array of contract objects")
     measurement_contracts = sorted(measurement_contracts, key=lambda item: str(item.get("indicator_id", "")))
+    evidence_ledger_digest = None
     if decision["allowed"]:
         if not measurement_contracts:
             decision = {**decision, "allowed": False, "reason": "measurement_contract_missing"}
@@ -291,6 +306,7 @@ def build_execution_plan(
                     if evidence_ledger is None:
                         evidence_ledger = _load(DEFAULT_EVIDENCE_LEDGER)
                     evidence_by_id = _validate_evidence_ledger(evidence_ledger)
+                    evidence_ledger_digest = evidence_ledger["ledger_digest"]
                     baseline_source_by_id = {
                         evidence_id: contract["source_resource_id"]
                         for contract in measurement_contracts
@@ -353,6 +369,7 @@ def build_execution_plan(
                 context.get("proposal_id", ""), context.get("project_id", ""),
                 context.get("workflow", ""), timestamp, policy, proposal_history, decision_records,
                 measurement_contracts, context.get("workflow_inputs", {}),
+                input_ids, sorted(set(context.get("hypothesis_ids", []))), evidence_ledger_digest,
             )
         except ExecutionPlanError as exc:
             decision = {**decision, "allowed": False, "reason": str(exc)}
