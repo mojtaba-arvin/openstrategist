@@ -196,6 +196,20 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["audit"]["stop_or_rollback_status"], "not_started")
 
 
+
+    def test_gateway_dispatch_denies_any_evidence_processing_persistence_input(self):
+        context = workflow_context()
+        context["workflow_inputs"]["persist_decision_proposals"] = "true"
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP,
+            project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=PROPOSAL_HISTORY_FIXTURE, decision_records=DECISION_RECORDS_FIXTURE,
+        )
+        self.assertEqual(plan["disposition"], "denied")
+        self.assertEqual(plan["decision"]["reason"], "workflow_inputs_not_read_only")
+        self.assertIsNone(plan["gateway_request"])
+
     def test_gateway_dispatch_denies_when_current_proposal_has_no_accepted_decision(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,

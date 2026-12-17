@@ -151,6 +151,7 @@ def _validate_human_decision(
     proposal_history: dict[str, Any],
     decision_records: list[dict[str, Any]],
     measurement_contracts: list[dict[str, Any]],
+    workflow_inputs: dict[str, str],
 ) -> str:
     history = _validate_proposal_history(proposal_history)
     records = _validate_decision_records(decision_records)
@@ -175,11 +176,35 @@ def _validate_human_decision(
         None,
     )
     allowed_option_types = {
-        ".github/workflows/collect-github-evidence.yml": {"gather_evidence", "falsification_test"},
+        ".github/workflows/collect-github-evidence.yml": {"gather_evidence"},
         ".github/workflows/openstrategist-evidence-processing.yml": {"falsification_test"},
     }
     if not selected_option or selected_option.get("option_type") not in allowed_option_types.get(workflow, set()):
         raise ExecutionPlanError("human_decision_does_not_authorize_workflow")
+    if workflow == ".github/workflows/openstrategist-evidence-processing.yml":
+        nonce = workflow_inputs.get("verification_nonce", "")
+        if (
+            set(workflow_inputs) != {
+                "process_repository_corpus", "persist_ledger",
+                "persist_decision_proposals", "verification_nonce",
+            }
+            or workflow_inputs.get("process_repository_corpus") != "true"
+            or workflow_inputs.get("persist_ledger") != "false"
+            or workflow_inputs.get("persist_decision_proposals") != "false"
+            or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", nonce)
+        ):
+            raise ExecutionPlanError("workflow_inputs_not_read_only")
+    elif workflow == ".github/workflows/collect-github-evidence.yml":
+        try:
+            page_limit = int(workflow_inputs.get("max_pages_per_endpoint", ""))
+        except (TypeError, ValueError):
+            page_limit = 0
+        if (
+            set(workflow_inputs) != {"mapping_path", "max_pages_per_endpoint"}
+            or workflow_inputs.get("mapping_path") != "data/projects/collector-map.json"
+            or not 1 <= page_limit <= 10
+        ):
+            raise ExecutionPlanError("workflow_inputs_outside_read_only_collection_scope")
     matches = [item for item in records if item.get("proposal_id") == proposal_id]
     if len(matches) != 1:
         raise ExecutionPlanError("human_decision_record_missing_or_ambiguous")
@@ -324,7 +349,7 @@ def build_execution_plan(
             decision_id = _validate_human_decision(
                 context.get("proposal_id", ""), context.get("project_id", ""),
                 context.get("workflow", ""), timestamp, policy, proposal_history, decision_records,
-                measurement_contracts,
+                measurement_contracts, context.get("workflow_inputs", {}),
             )
         except ExecutionPlanError as exc:
             decision = {**decision, "allowed": False, "reason": str(exc)}
