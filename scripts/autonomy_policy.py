@@ -86,6 +86,7 @@ def validate_policy(policy: Any) -> None:
     if not isinstance(exceptions, list):
         raise PolicyError("scope.path_exceptions must be an array")
     seen_exception_paths = set()
+    seen_exception_ids = set()
     for exception in exceptions:
         if not isinstance(exception, dict):
             raise PolicyError("path exceptions must be objects")
@@ -97,17 +98,21 @@ def validate_policy(policy: Any) -> None:
         ):
             raise PolicyError("path exceptions require unique exact repository-relative paths")
         seen_exception_paths.add(path)
+        exception_id = exception.get("exception_id")
+        rationale = exception.get("rationale")
         if (
-            exception.get("action") != "pull_request.create"
-            or not isinstance(exception.get("exception_id"), str)
-            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{7,100}", exception["exception_id"])
+            path != ".github/workflows/execution-controller.yml"
+            or exception.get("action") != "pull_request.create"
+            or exception_id != "owner-approved-issue-227-execution-controller"
+            or exception_id in seen_exception_ids
             or exception.get("approved_by") != owner["github_user_id"]
-            or not isinstance(exception.get("issue"), str)
-            or not re.fullmatch(r"https://github\.com/mojtaba-arvin/openstrategist/issues/[1-9][0-9]*", exception["issue"])
+            or exception.get("issue") != "https://github.com/mojtaba-arvin/openstrategist/issues/227"
             or not isinstance(exception.get("approved_at"), str)
-            or not exception.get("rationale", "").strip()
+            or not isinstance(rationale, str)
+            or not rationale.strip()
         ):
-            raise PolicyError("path exception must be exact, owner-approved, issue-linked, and scoped to PR creation")
+            raise PolicyError("path exception must match the single owner-approved Issue #227 workflow exception")
+        seen_exception_ids.add(exception_id)
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
