@@ -8,13 +8,13 @@
     {
       "access_scope": "owner",
       "archived": false,
-      "default_branch": "develop",
+      "default_branch": "main",
       "disabled": false,
       "eligible_for_collection": true,
       "first_seen_at": "2026-12-10T12:08:19.352456Z",
       "full_name": "mojtaba-arvin/video-service",
-      "last_changed_at": "2026-12-10T12:08:19.352456Z",
-      "last_transition": "discovered",
+      "last_changed_at": "2026-12-17T11:03:37.529677Z",
+      "last_transition": "updated",
       "lifecycle_state": "active",
       "owner": {
         "github_user_id": 6056661,
@@ -179,13 +179,13 @@
     {
       "access_scope": "owner",
       "archived": false,
-      "default_branch": "research/reboot-core",
+      "default_branch": "main",
       "disabled": false,
       "eligible_for_collection": true,
       "first_seen_at": "2026-12-10T12:08:19.352456Z",
       "full_name": "mojtaba-arvin/agent-native",
-      "last_changed_at": "2026-12-10T12:08:19.352456Z",
-      "last_transition": "discovered",
+      "last_changed_at": "2026-12-17T11:03:37.529677Z",
+      "last_transition": "updated",
       "lifecycle_state": "active",
       "owner": {
         "github_user_id": 6056661,
