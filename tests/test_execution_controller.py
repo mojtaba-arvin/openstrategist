@@ -482,6 +482,7 @@ class ExecutionControllerTests(unittest.TestCase):
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
             context=workflow_context(), timestamp=TIMESTAMP,
             project_registry=PROJECT_REGISTRY, evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=PROPOSAL_HISTORY_FIXTURE, decision_records=DECISION_RECORDS_FIXTURE,
         )
         self.assertEqual(plan["disposition"], "authorized_pending_execution")
         self.assertEqual(plan["route"], "gateway")
