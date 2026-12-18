@@ -97,6 +97,22 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
             },
             "record_digest": "b" * 64,
         })
+    owner_record = copy.deepcopy(records[0])
+    owner_record.update({
+        "evidence_id": "evidence-owner-observation",
+        "evidence_class": "human_reported",
+        "observation_type": "human_reported",
+        "occurred_at": "2026-12-12T06:00:00Z",
+        "observed_at": "2026-12-12T06:00:00Z",
+        "recorded_at": "2026-12-12T06:00:01Z",
+        "record_digest": "c" * 64,
+    })
+    owner_record["source"]["object_type"] = "human_observation"
+    owner_record["source"]["object_id"] = "owner-observation-test"
+    owner_record["provenance"] = {"method": "human_input", "reference": "owner-observation:owner-observation-test"}
+    owner_record["coverage"] = {"status": "complete_for_declared_scope", "scope": "owner observation"}
+    owner_record["payload"] = {"observation_id": "owner-observation-test"}
+    records.append(owner_record)
     body = {
         "schema_version": "1.0", "ledger_id": "openstrategist-evidence-ledger",
         "normalizer_version": "1",
@@ -111,7 +127,7 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "records": records, "metrics": [],
         "summary": {
             "bundle_count": 1, "record_count": len(records), "coverage_by_status": {},
-            "evidence_by_class": {"model_inferred" if model_inferred else "source_observed": len(records)},
+            "evidence_by_class": {"model_inferred" if model_inferred else "source_observed": len(records) - 1, "human_reported": 1},
             "attribution_by_state": {"shared" if shared else "project_specific": len(records)},
         },
     }
@@ -144,7 +160,7 @@ def proposal_authority_fixture():
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
     proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
-    proposal["upstream"]["evidence_ids"] = ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+    proposal["upstream"]["evidence_ids"] = ["evidence-owner-observation"]
     body = {"schema_version": "1.0", "proposals": [proposal]}
     history = {
         **body,
