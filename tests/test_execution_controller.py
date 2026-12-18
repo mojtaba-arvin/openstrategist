@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import ast
 import copy
 import hashlib
 import json
 import unittest
+import textwrap
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -588,3 +590,22 @@ class ExecutionControllerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class ExecutionControllerWorkflowAuthenticationTests(unittest.TestCase):
+    def test_every_preflight_github_rest_read_uses_the_gateway_app_token(self):
+        workflow = (ROOT / ".github/workflows/execution-controller.yml").read_text(encoding="utf-8")
+        script = workflow.split("python3 - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
+        tree = ast.parse(textwrap.dedent(script))
+        calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "get_json"
+        ]
+        self.assertGreater(len(calls), 0)
+        for call in calls:
+            self.assertGreaterEqual(len(call.args), 2, f"unauthenticated get_json call at line {call.lineno}")
+            self.assertIsInstance(call.args[1], ast.Name)
+            self.assertEqual(call.args[1].id, "token")

@@ -129,7 +129,8 @@ jobs:
               raise SystemExit("execution context must be a JSON object")
 
           issue = get_json(
-              f"https://api.github.com/repos/mojtaba-arvin/github-agent-gateway/issues/{int(source_number)}"
+              f"https://api.github.com/repos/mojtaba-arvin/github-agent-gateway/issues/{int(source_number)}",
+              token,
           )
           author = issue.get("user") or {}
           if (
@@ -211,7 +212,7 @@ jobs:
           ).strip() != base_sha:
               raise SystemExit("workflow run SHA and checked-out protected-main SHA must match exactly")
 
-          rulesets = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets?includes_parents=true")
+          rulesets = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets?includes_parents=true", token)
           candidates = [
               item for item in rulesets
               if item.get("name") == "openstrategist-main-policy-gate"
@@ -220,7 +221,7 @@ jobs:
           ]
           if len(candidates) != 1:
               raise SystemExit("the protected-main policy ruleset is missing or ambiguous")
-          ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}")
+          ruleset = get_json(f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/rulesets/{candidates[0]['id']}", token)
           includes = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
           rules = ruleset.get("rules") or []
           rule_types = {item.get("type") for item in rules}
