@@ -210,7 +210,7 @@ class DecisionClaimTests(unittest.TestCase):
         self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
         skipped = manifest["skipped_unlinked_dimensions"][0]
         self.assertEqual(skipped["reason"], "claim_has_no_resolvable_evidence_refs")
-        self.assertIn("evidence_bundle_reference_missing", skipped["blockers"][0])
+        self.assertIn("bundle_reference_unresolved", skipped["blockers"][0])
 
     def test_strategic_project_claim_uses_registry_not_legacy_bundle_project_id(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
