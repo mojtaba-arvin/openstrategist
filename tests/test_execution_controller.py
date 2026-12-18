@@ -313,7 +313,7 @@ class ExecutionControllerTests(unittest.TestCase):
             decision_records=records,
         )
         self.assertFalse(plan["decision"]["allowed"])
-        self.assertEqual(plan["decision"]["reason"], "human_decision_record_does_not_match_current_proposal")
+        self.assertEqual(plan["decision"]["reason"], "decision_record_invalid")
 
     def test_gateway_plan_is_authorized_but_not_executed_and_contains_request(self):
         plan = build_execution_plan(
