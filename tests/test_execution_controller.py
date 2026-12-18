@@ -97,6 +97,31 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
             },
             "record_digest": "b" * 64,
         })
+    owner_record = {
+        "evidence_id": "evidence-owner-observation",
+        "source": {
+            "provider": "github", "resource_type": "repository", "resource_id": "1484734686",
+            "object_type": "human_observation", "object_id": "owner-observation-test",
+        },
+        "evidence_class": "human_reported",
+        "observation_type": "human_reported",
+        "occurred_at": "2026-12-12T06:00:00Z",
+        "observed_at": "2026-12-12T06:00:00Z",
+        "recorded_at": "2026-12-12T06:00:01Z",
+        "provenance": {"method": "human_input", "reference": "owner-observation:owner-observation-test"},
+        "coverage": {"status": "complete_for_declared_scope", "scope": "owner observation"},
+        "payload": {"observation_id": "owner-observation-test"},
+        "supersedes": None,
+        "bundle_ids": [bundle_id],
+        "bundle_project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+        "attribution": {
+            "state": "project_specific",
+            "project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+            "freshness_state": "not_assessed",
+        },
+        "record_digest": "c" * 64,
+    }
+    records.append(owner_record)
     body = {
         "schema_version": "1.0", "ledger_id": "openstrategist-evidence-ledger",
         "normalizer_version": "1",
@@ -111,7 +136,7 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "records": records, "metrics": [],
         "summary": {
             "bundle_count": 1, "record_count": len(records), "coverage_by_status": {},
-            "evidence_by_class": {"model_inferred" if model_inferred else "source_observed": len(records)},
+            "evidence_by_class": {"model_inferred" if model_inferred else "source_observed": len(records) - 1, "human_reported": 1},
             "attribution_by_state": {"shared" if shared else "project_specific": len(records)},
         },
     }
@@ -120,6 +145,18 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
 
 
 EVIDENCE_LEDGER = evidence_ledger_fixture()
+
+
+def empty_execution_ledger():
+    body = {
+        "schema_version": "1.0",
+        "ledger_id": "openstrategist-execution-ledger",
+        "records": [],
+    }
+    digest = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    return {**body, "ledger_digest": digest}
 
 
 BASE_PROPOSAL_HISTORY = json.loads((ROOT / "data/decision-proposals/history.json").read_text(encoding="utf-8"))
@@ -132,6 +169,7 @@ def proposal_authority_fixture():
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
     proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
+    proposal["upstream"]["evidence_ids"] = ["evidence-owner-observation"]
     body = {"schema_version": "1.0", "proposals": [proposal]}
     history = {
         **body,
@@ -184,9 +222,9 @@ def workflow_context():
         "measurement_contracts": [copy.deepcopy(CONTRACT)],
         "input_evidence_ids": sorted(set(
             ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
-            + BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"]
+            + PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["evidence_ids"]
         )),
-        "hypothesis_ids": BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["hypothesis_ids"],
+        "hypothesis_ids": PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["hypothesis_ids"],
     }
 
 
@@ -239,7 +277,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_gateway_dispatch_denies_when_proposal_evidence_inputs_differ(self):
         context = workflow_context()
-        context["input_evidence_ids"].remove(BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"][0])
+        context["input_evidence_ids"].remove(PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["evidence_ids"][0])
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
             context=context, timestamp=TIMESTAMP,
@@ -497,7 +535,7 @@ class ExecutionControllerTests(unittest.TestCase):
             stop_or_rollback_status="none", head_sha="b" * 40,
             checks=[{"name": "tests", "conclusion": "success"}],
         )
-        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        ledger = empty_execution_ledger()
         updated = append_execution_record(ledger, record)
         self.assertEqual(len(updated["records"]), 1)
         self.assertNotEqual(updated["ledger_digest"], ledger["ledger_digest"])
@@ -509,11 +547,14 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_persistent_execution_ledger_is_loaded_and_digest_checked(self):
         ledger = load_execution_ledger()
-        self.assertEqual(ledger["records"], [])
         self.assertEqual(ledger["ledger_id"], "openstrategist-execution-ledger")
+        body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+        expected = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+        self.assertEqual(ledger["ledger_digest"], expected)
+        self.assertIsInstance(ledger["records"], list)
 
     def test_tampered_execution_ledger_is_rejected(self):
-        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        ledger = empty_execution_ledger()
         ledger["records"].append({"unexpected": "record"})
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             append_execution_record(ledger, {"unexpected": "record"})
@@ -565,7 +606,7 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertIsNone(record["merge_sha"])
         self.assertEqual(record["result"]["side_effect_state"], "unknown")
 
-        ledger = load_execution_ledger()
+        ledger = empty_execution_ledger()
         updated = append_execution_record(ledger, record)
         self.assertEqual(updated["records"][-1]["disposition"], "failed")
         self.assertEqual(append_execution_record(updated, record), updated)
