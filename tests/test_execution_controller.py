@@ -145,7 +145,6 @@ def proposal_authority_fixture():
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
     proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
     proposal["upstream"]["evidence_ids"] = ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
-    proposal["upstream"]["hypothesis_ids"] = ["sbd-hypothesis:sha256:" + "2" * 64]
     body = {"schema_version": "1.0", "proposals": [proposal]}
     history = {
         **body,
