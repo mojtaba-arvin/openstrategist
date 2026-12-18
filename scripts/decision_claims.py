@@ -473,6 +473,17 @@ def build_decision_claim_manifest(
                 status = "captured"
             else:
                 status = "reconstructed"
+            if not evidence_refs:
+                skipped_unlinked_dimensions.append({
+                    "subject": subject,
+                    "dimension": dimension["dimension"],
+                    "claim": claim_text,
+                    "support_label": dimension["support_label"],
+                    "evidence_ids": evidence_ids,
+                    "reason": "claim_has_no_resolvable_evidence_refs",
+                    "blockers": sorted(set(blockers)),
+                })
+                continue
             identity = {
                 "subject": subject,
                 "dimension": dimension["dimension"],
@@ -512,17 +523,6 @@ def build_decision_claim_manifest(
                 raise DecisionClaimError(
                     f"DecisionClaim schema validation failed for {claim_id}: {claim_errors[0].message}"
                 )
-            if not evidence_refs:
-                skipped_unlinked_dimensions.append({
-                    "subject": subject,
-                    "dimension": dimension["dimension"],
-                    "claim": claim_text,
-                    "support_label": dimension["support_label"],
-                    "evidence_ids": evidence_ids,
-                    "reason": "claim_has_no_resolvable_evidence_refs",
-                    "blockers": blockers,
-                })
-                continue
             claims.append(claim)
 
     skipped_unlinked_dimensions.sort(key=canonical_json)
