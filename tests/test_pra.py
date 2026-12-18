@@ -204,7 +204,7 @@ class PRATests(unittest.TestCase):
         self.assertEqual(engineering["evidence_ids"], ["evidence-example-001"])
         self.assertEqual(engineering["freshness_state"], "stale")
         self.assertEqual(report["inputs"]["assessment_at"], AS_OF)
-        self.assertEqual(report["inputs"]["freshness_policy_version"], "1")
+        self.assertEqual(report["inputs"]["freshness_policy_version"], "2")
 
 
 
