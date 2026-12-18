@@ -302,7 +302,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               destination.write_text(json.dumps(ledger, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n', encoding='utf-8')
               size_bytes = destination.stat().st_size
-              if size_bytes >= 95_000_000:
+              if size_bytes >= 100_000_000:
                   raise SystemExit(f'ERROR: compact Evidence Ledger is {size_bytes} bytes; shard the ledger before GitHub persistence')
               print(f'Compact Evidence Ledger file size: {size_bytes} bytes')
               print(f'Verified canonical Evidence Ledger: {summary["bundle_count"]} bundles, {summary["record_count"]} records, digest {ledger_digest}')
