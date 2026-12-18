@@ -439,7 +439,10 @@ def build_decision_claim_manifest(
                         assessment_at=generated_at or pra_run["generated_at"],
                     )
                 ref, ref_blockers, captured_query = evidence_ref_cache[evidence_id]
-                evidence_refs.append(ref)
+                if ref.get("bundle_refs"):
+                    evidence_refs.append(ref)
+                else:
+                    blockers.append(f"{evidence_id}:bundle_reference_unresolved")
                 blockers.extend(f"{evidence_id}:{item}" for item in ref_blockers)
                 captured_only = captured_only and captured_query
                 source_id = (
