@@ -27,9 +27,9 @@
               "cohort": "Same-repository pull requests targeting protected main with the required policy-gate check context",
               "baseline": {
                 "value": 1,
-                "window": "2026-12-13T19:33:10Z/2026-12-13T19:33:14Z",
+                "window": "2026-12-17T14:11:38Z/2026-12-17T14:11:49Z",
                 "evidence_ids": [
-                  "github:sha256:29432f94ad2f4c8cb349647b0b129e6fcd1594b933820e2f442d9d81a1be74e5"
+                  "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7"
                 ],
                 "sample_size": 1
               },
@@ -42,8 +42,8 @@
                 ]
               },
               "evaluation_window": {
-                "start": "2026-12-13T20:00:00Z",
-                "end": "2026-12-14T12:17:00Z"
+                "start": "2026-12-18T05:00:00Z",
+                "end": "2026-12-19T05:00:00Z"
               },
               "minimum_sample_size": 1,
               "expected_direction": "maintain",
