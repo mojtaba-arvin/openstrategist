@@ -94,7 +94,7 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertEqual(snapshot["status"], "accepted")
         self.assertEqual(snapshot["evidence"]["completeness_state"], "complete")
         self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
-        self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
+        self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "2")
         self.assertEqual(snapshot["evidence"]["assessment_at"], observation["captured_at"])
         self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
         self.assertTrue(all(item["freshness_state"] == "current" for item in snapshot["evidence"]["references"]))
@@ -243,6 +243,21 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertEqual(snapshot["evidence"]["resolved_contradicting_evidence_ids"], ["github:sha256:" + "c" * 64])
         self.assertIn("contradictory_evidence_requires_review", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
 
+
+    def test_snapshot_schema_accepts_historical_and_current_freshness_policy_versions(self):
+        from jsonschema import Draft202012Validator
+
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        snapshot = self._extract(observation, ledger)["snapshots"][0]
+        schema = json.loads((ROOT / "schemas/semantic-context-snapshot-v1.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        for version in ("1", "2"):
+            candidate = copy.deepcopy(snapshot)
+            candidate["evidence"]["freshness_policy_version"] = version
+            for reference in candidate["evidence"]["references"]:
+                reference["freshness_assessment"]["policy_version"] = version
+            validator.validate(candidate)
 
     def test_schema_references_resolve_locally_without_network(self):
         with patch("urllib.request.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):

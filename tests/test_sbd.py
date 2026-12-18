@@ -169,6 +169,25 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(contradicting["evidence-contradiction"]["attribution_state"], "project_specific")
         self.assertEqual(contradicting["evidence-contradiction"]["evidence_class"], "source_observed")
 
+    def test_source_observed_bottleneck_signal_uses_versioned_freshness_and_becomes_candidate(self):
+        registry = registry_with_objective()
+        bundle = make_bundle(registry, [signal_payload()], evidence_class="source_observed")
+        record = bundle["evidence"][0]
+        record["source"]["object_type"] = "workflow_run"
+        record["source"]["object_id"] = "50173375351"
+        record["provenance"]["capture_method"] = "github_actions"
+        record["occurred_at"] = "2026-12-10T22:32:46Z"
+        record["observed_at"] = "2026-12-11T14:00:00Z"
+        record["recorded_at"] = "2026-12-11T14:00:01Z"
+        bundle["created_at"] = "2026-12-11T14:00:01Z"
+
+        _, _, report = run_with_bundle(registry, bundle)
+        self.assertEqual(len(report["candidates"]), 1)
+        evidence = report["candidates"][0]["supporting_evidence"][0]
+        self.assertEqual(evidence["evidence_class"], "source_observed")
+        self.assertEqual(evidence["freshness_state"], "current")
+        self.assertEqual(report["rejected_signals"], [])
+
     def test_model_inferred_signal_is_only_a_hint_and_model_prompt_replay_is_traceable(self):
         registry = registry_with_objective()
         model_payloads = [
