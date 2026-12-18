@@ -14,7 +14,7 @@ It pre-authorizes unattended work for verified, public repositories owned by the
 - Auto-merge only when the production policy enables it and the exact head/base, mergeability, repository protection, all required checks, and resolved review threads are verified. Admin merge is never allowed.
 - Workflow dispatch only for the two allowlisted evidence-collection/processing workflows, through the qualified central Gateway.
 
-There is no per-action approval for actions already pre-authorized by this policy. The Decision Proposal itself is not execution permission; the policy evaluator is the authority boundary.
+There is no per-action approval for actions already pre-authorized by this policy. The Decision Proposal itself is not execution permission; the policy evaluator is the authority boundary. When NBA has no defensible single recommendation, the assigned owner may record a `modified` Decision Record selecting another option already present in the immutable proposal, but only with a non-empty `modification_summary`; the selected option must still match the exact allowlisted workflow type and all evidence, contract, timestamp, and policy checks. This permits an explicit, bounded evidence-gathering choice without promoting an unranked hypothesis or authorizing an intervention.
 
 ## Bounded execution controls
 
@@ -103,7 +103,7 @@ The new workflow is a read-only preflight entry point and is dispatched only by 
 - immutable OpenStrategist repository identity and current `main` SHA;
 - that the proposed source SHA is the exact head of one merged same-repository PR targeting `main`, and that its merge commit is an ancestor of current `main`;
 - the active `openstrategist-main-policy-gate` ruleset, exact required `policy-gate` context, latest successful exact-source-head check from the GitHub Actions integration, resolved review threads, non-fast-forward/deletion protections, and absence of ruleset bypass actors;
-- the digest-validated Decision Proposal history and exactly one accepted Decision Record for the latest proposal version, assigned to the configured owner, selecting the exact proposed option before its execution timestamp; the plan's evidence IDs and hypothesis IDs must exactly match the proposal's upstream references, and the proposal's upstream ledger digest must equal the currently validated evidence ledger digest;
+- the digest-validated Decision Proposal history and exactly one accepted or modified Decision Record for the latest proposal version, assigned to the configured owner, selecting an option present in that proposal before its execution timestamp; a modified selection must include a non-empty modification summary; the plan's evidence IDs and hypothesis IDs must exactly match the proposal's upstream references, and the proposal's upstream ledger digest must equal the currently validated evidence ledger digest;
 - exact equality between the accepted proposal's measurement contracts and the contracts supplied to preflight, plus the execution controller's registered project objective, evidence-ledger digest, project attribution, source-observed baseline/target evidence, idempotency, and policy limits.
 
 Only read-only evidence-gathering and falsification-test workflows can be dispatched under an accepted decision. A proposal without a matching accepted Decision Record, an older proposal superseded by a newer one, a changed measurement contract, or an intervention option produces no Gateway request.
