@@ -185,17 +185,10 @@ def _validate_human_decision(
         raise ExecutionPlanError("decision_proposal_hypotheses_mismatch")
     if upstream.get("ledger_digest") != evidence_ledger_digest:
         raise ExecutionPlanError("decision_proposal_ledger_digest_mismatch")
-    selected_option_id = latest.get("recommended_option_id")
-    selected_option = next(
-        (item for item in latest.get("options", []) if item.get("option_id") == selected_option_id),
-        None,
-    )
     allowed_option_types = {
         ".github/workflows/collect-github-evidence.yml": {"gather_evidence"},
         ".github/workflows/openstrategist-evidence-processing.yml": {"falsification_test"},
     }
-    if not selected_option or selected_option.get("option_type") not in allowed_option_types.get(workflow, set()):
-        raise ExecutionPlanError("human_decision_does_not_authorize_workflow")
     if workflow == ".github/workflows/openstrategist-evidence-processing.yml":
         nonce = workflow_inputs.get("verification_nonce", "")
         if (
@@ -226,13 +219,27 @@ def _validate_human_decision(
     record = matches[0]
     owner = policy.get("owner") or {}
     decision_owner = record.get("decision_owner") or {}
+    selected_option_id = record.get("selected_option_id")
+    selected_option = next(
+        (item for item in latest.get("options", []) if item.get("option_id") == selected_option_id),
+        None,
+    )
+    recommended_option_id = latest.get("recommended_option_id")
+    selection_matches_recommendation = selected_option_id == recommended_option_id
+    owner_modified_selection = (
+        record.get("disposition") == "modified"
+        and isinstance(record.get("modification_summary"), str)
+        and bool(record["modification_summary"].strip())
+    )
     if (
         record.get("project_id") != project_id
         or record.get("proposal_version") != latest.get("version")
-        or record.get("disposition") != "accepted"
+        or record.get("disposition") not in {"accepted", "modified"}
         or record.get("owner_status") != "assigned"
         or decision_owner.get("actor_id") != owner.get("login")
-        or record.get("selected_option_id") != selected_option_id
+        or selected_option is None
+        or (not selection_matches_recommendation and not owner_modified_selection)
+        or selected_option.get("option_type") not in allowed_option_types.get(workflow, set())
         or not record.get("decision_at")
         or not record.get("recorded_at")
         or _parse_iso_datetime(record["decision_at"]) > _parse_iso_datetime(timestamp)
