@@ -16,6 +16,14 @@ class WorkflowDispatchContractTests(unittest.TestCase):
         self.assertIn("if-no-files-found: warn", workflow)
         self.assertNotIn("if-no-files-found: error", workflow)
 
+    def test_compact_ledger_guard_stays_below_github_blob_limit(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/openstrategist-evidence-processing.yml").read_text(encoding="utf-8")
+        guard = next(line for line in workflow.splitlines() if "if size_bytes >=" in line)
+        limit = int(guard.split(">=")[1].split(":")[0].strip())
+        self.assertGreaterEqual(limit, 95_000_000)
+        self.assertLess(limit, 104_857_600)
+
     def test_gateway_api_token_is_initialized_before_first_api_read(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/execution-controller.yml").read_text(encoding="utf-8")
