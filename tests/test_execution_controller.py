@@ -253,7 +253,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_gateway_dispatch_denies_when_proposal_evidence_inputs_differ(self):
         context = workflow_context()
-        context["input_evidence_ids"].remove(BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"][0])
+        context["input_evidence_ids"].remove(PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["evidence_ids"][0])
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
             context=context, timestamp=TIMESTAMP,
