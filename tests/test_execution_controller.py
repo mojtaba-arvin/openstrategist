@@ -122,6 +122,18 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
 EVIDENCE_LEDGER = evidence_ledger_fixture()
 
 
+def empty_execution_ledger():
+    body = {
+        "schema_version": "1.0",
+        "ledger_id": "openstrategist-execution-ledger",
+        "records": [],
+    }
+    digest = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    return {**body, "ledger_digest": digest}
+
+
 BASE_PROPOSAL_HISTORY = json.loads((ROOT / "data/decision-proposals/history.json").read_text(encoding="utf-8"))
 BASE_APPROVED_DECISION = json.loads((ROOT / "data/decision-records/2026-12-16-openstrategist-falsification-test-approved.json").read_text(encoding="utf-8"))
 
@@ -132,6 +144,8 @@ def proposal_authority_fixture():
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
     proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
+    proposal["upstream"]["evidence_ids"] = ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+    proposal["upstream"]["hypothesis_ids"] = ["sbd-hypothesis:sha256:" + "2" * 64]
     body = {"schema_version": "1.0", "proposals": [proposal]}
     history = {
         **body,
@@ -184,9 +198,9 @@ def workflow_context():
         "measurement_contracts": [copy.deepcopy(CONTRACT)],
         "input_evidence_ids": sorted(set(
             ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
-            + BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["evidence_ids"]
+            + PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["evidence_ids"]
         )),
-        "hypothesis_ids": BASE_PROPOSAL_HISTORY["proposals"][-1]["upstream"]["hypothesis_ids"],
+        "hypothesis_ids": PROPOSAL_HISTORY_FIXTURE["proposals"][0]["upstream"]["hypothesis_ids"],
     }
 
 
@@ -497,7 +511,7 @@ class ExecutionControllerTests(unittest.TestCase):
             stop_or_rollback_status="none", head_sha="b" * 40,
             checks=[{"name": "tests", "conclusion": "success"}],
         )
-        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        ledger = empty_execution_ledger()
         updated = append_execution_record(ledger, record)
         self.assertEqual(len(updated["records"]), 1)
         self.assertNotEqual(updated["ledger_digest"], ledger["ledger_digest"])
@@ -509,11 +523,14 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_persistent_execution_ledger_is_loaded_and_digest_checked(self):
         ledger = load_execution_ledger()
-        self.assertEqual(ledger["records"], [])
         self.assertEqual(ledger["ledger_id"], "openstrategist-execution-ledger")
+        body = {key: value for key, value in ledger.items() if key != "ledger_digest"}
+        expected = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+        self.assertEqual(ledger["ledger_digest"], expected)
+        self.assertIsInstance(ledger["records"], list)
 
     def test_tampered_execution_ledger_is_rejected(self):
-        ledger = json.loads((ROOT / "data/executions/ledger.json").read_text(encoding="utf-8"))
+        ledger = empty_execution_ledger()
         ledger["records"].append({"unexpected": "record"})
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             append_execution_record(ledger, {"unexpected": "record"})
@@ -565,7 +582,7 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertIsNone(record["merge_sha"])
         self.assertEqual(record["result"]["side_effect_state"], "unknown")
 
-        ledger = load_execution_ledger()
+        ledger = empty_execution_ledger()
         updated = append_execution_record(ledger, record)
         self.assertEqual(updated["records"][-1]["disposition"], "failed")
         self.assertEqual(append_execution_record(updated, record), updated)
