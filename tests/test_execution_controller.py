@@ -596,7 +596,7 @@ if __name__ == "__main__":
 class ExecutionControllerWorkflowAuthenticationTests(unittest.TestCase):
     def test_every_preflight_github_rest_read_uses_the_gateway_app_token(self):
         workflow = (ROOT / ".github/workflows/execution-controller.yml").read_text(encoding="utf-8")
-        script = workflow.split("python3 - <<'PY'\\n", 1)[1].split("\\n          PY", 1)[0]
+        script = workflow.split("python3 - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
         tree = ast.parse(textwrap.dedent(script))
         calls = [
             node for node in ast.walk(tree)
