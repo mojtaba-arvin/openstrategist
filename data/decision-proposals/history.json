@@ -1,5 +1,5 @@
 {
-  "history_digest": "08239170c7d8204ef6d70318ed3f467afcc06bae632ebf6597aaef47e1b3e0a9",
+  "history_digest": "75b39b0f85503a88267de6c9bef114e87e05e82fe2b0cf521feeb201ef956cd0",
   "proposals": [
     {
       "assumptions": [
@@ -1636,6 +1636,382 @@
         "outcome_ids": [],
         "pra_run_id": "pra:sha256:71a766f4bbf0b1dd055d8c20195808313230d28d45d4e7a8de56df7214b8c7a1",
         "sbd_run_id": "sbd:sha256:33ae55b1fe66cf2ed27df83a6f81c0c96c5988cac49cf871b6fbf60f40a808c1"
+      },
+      "version": 1
+    },
+    {
+      "assumptions": [
+        "No objective, baseline, target, owner, or cost is inferred when absent from the registry or evidence."
+      ],
+      "author": "openstrategist",
+      "baseline": {
+        "cohort": null,
+        "quality": "Unknown; no baseline has been declared or measured.",
+        "value": null,
+        "window": null
+      },
+      "comparison_result": "insufficient_evidence_to_recommend",
+      "context": {
+        "assessment_window": {
+          "end": "2026-12-18T05:47:24Z",
+          "start": "2026-12-13T11:16:57Z"
+        },
+        "constraints": [
+          "Activity is not progress; repository events are signals, not proof of value.",
+          "Consequential claims must reference evidence, explicit assumptions, or labeled inference.",
+          "GitHub references are locator metadata only; no raw Issue bodies, comments, commit messages, or personal data are copied into this report.",
+          "Missing evidence is an evidence gap, not evidence of failure or success.",
+          "No contradicting source reference was identified in the reviewed source set; this absence is not proof that none exists.",
+          "No current, accepted owner-reported bottleneck signal is available to SBD for this pilot objective, so the exact-signal eligibility gate produces no current hypothesis.",
+          "No execution record, post-action observation, or outcome is claimed. Any mutation still requires the separate exact-SHA policy preflight and normal pull-request path.",
+          "No universal numeric health score is used.",
+          "Persisted ledger freshness metadata remains not_assessed; the shared versioned freshness policy assesses the four declared source records from their source occurred_at timestamps. This report does not authorize an intervention.",
+          "Recommendation, commitment, authorization, execution, and outcome remain separate states.",
+          "Source locators were checked through read-only GitHub issue metadata; no raw issue text is promoted into the evidence payload.",
+          "The persisted ledger freshness field remains not_assessed; policy version 1 assesses the four declared source records as current at replay time using their source occurred_at timestamps.",
+          "The registered project owner is the author of this report and explicitly requested its admission as human_reported evidence.",
+          "This is an owner-reported observation of the pilot workflow, not evidence of customer dissatisfaction, revenue loss, production failure, or causal business impact."
+        ],
+        "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
+        "objective_id": "objective-evidence-grounded-decision-support-pilot",
+        "objective_statement": "Demonstrate that OpenStrategist can help an accountable maintainer make better-informed, evidence-grounded decisions for a real software project through a reproducible, auditable, human-governed assessment-to-outcome cycle."
+      },
+      "costs_and_risks": {
+        "adverse_effects": [
+          "Evidence collection may be incomplete or inconclusive.",
+          "Any test may create privacy, security, or operational risk and requires separate review."
+        ],
+        "effort": "Unknown; no estimate is available.",
+        "financial_cost": "Unknown; no estimate is available.",
+        "operating_cost": "Unknown; no estimate is available.",
+        "opportunity_cost": "Unknown; no estimate is available.",
+        "uncertainty": "High or unknown; no numeric estimate is assigned."
+      },
+      "counterfactual": {
+        "limitations": [
+          "A before/after comparison alone will not establish causality.",
+          "Concurrent changes, cohort selection, and missing observations must be recorded."
+        ],
+        "strategy": "Not declared; no causal comparison is available."
+      },
+      "created_at": "2026-12-18T06:19:50.094114Z",
+      "decision_owner": "mojtaba-arvin",
+      "decision_record": null,
+      "dependencies": [
+        "Any consequential action requires separate scoped authorization."
+      ],
+      "evaluation_plan": {
+        "analysis_method": "Compare predeclared observations against the stated falsification conditions; preserve inconclusive and not-attributable outcomes.",
+        "evidence_owner": "mojtaba-arvin",
+        "horizon": "Not defined; no recommended option.",
+        "review_trigger": "After the accountable owner accepts a bounded evidence plan and records its review trigger.",
+        "stop_change_conditions": [
+          "No execution or intervention until separate human authorization exists.",
+          "Revise if evidence coverage, attribution, or cohort validity is inadequate."
+        ]
+      },
+      "evidence_requests": [
+        {
+          "attempt_count": 6,
+          "decision_impact": "Only repaired, eligible records may enter the candidate set; rejected records cannot support a hypothesis or intervention.",
+          "decision_question": "Can each rejected signal be repaired with current source evidence and explicit project/objective attribution without changing its underlying meaning?",
+          "disposition": "terminal_no_new_qualifying_evidence",
+          "expected_discriminating_result": "Every repaired signal either passes the complete attribution/freshness/falsifiability screen or remains explicitly rejected with a field-level reason.",
+          "minimal_observation": "Corrected signal records whose evidence IDs resolve to current, explicitly project-specific source observations and whose required hypothesis fields validate.",
+          "new_qualifying_evidence_ids": [],
+          "priority": "medium",
+          "project_scope": {
+            "objective_id": "objective-evidence-grounded-decision-support-pilot",
+            "project_id": "project-openstrategist-demo",
+            "source_resource_ids": [
+              "1484734686"
+            ]
+          },
+          "reason": "One or more candidate signals were rejected because required structure, freshness, or project-specific evidence attribution was missing.",
+          "reassessment_trigger": "Re-run SBD after corrected immutable evidence records are appended; do not mutate prior evidence identities.",
+          "request_id": "evidence-request:sha256:28fc71ba8abe247c18d6bff116f5ca4f04ed2ed1188715240ed552bcf6b8b8f6",
+          "source_requirements": [
+            {
+              "access_mode": "explicit_human_report",
+              "actor": "mojtaba-arvin",
+              "privacy_boundary": "Submit only the structured observation and its source references. Do not ingest raw GitHub Issue/PR bodies or comments; any provider-side semantic capture requires a separately reviewed privacy and retention contract.",
+              "provider": "human",
+              "required_fields": [
+                "alternative_explanations",
+                "causal_mechanism",
+                "contradicting_evidence_ids",
+                "dimension",
+                "evidence_id",
+                "falsification_test",
+                "objective_id",
+                "proposed_constraint",
+                "supporting_evidence_ids",
+                "symptom"
+              ],
+              "resource_type": "structured_project_observation"
+            }
+          ],
+          "terminal_rule": "Do not retry a rejected record without new source evidence or a corrected immutable record. Preserve the rejection reason and stop unchanged retries.",
+          "time_window": {
+            "end": "2026-12-18T05:47:24Z",
+            "start": "2026-12-13T11:16:57Z"
+          }
+        }
+      ],
+      "execution_authorization": null,
+      "expected_mechanism": "No intervention mechanism is proposed; first resolve the evidence or objective gap.",
+      "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
+      "indicators": {
+        "lagging": [],
+        "leading": []
+      },
+      "measurement_contracts": [
+        {
+          "baseline": {
+            "evidence_ids": [
+              "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7"
+            ],
+            "sample_size": 1,
+            "value": 1,
+            "window": "2026-12-17T14:11:38Z/2026-12-17T14:11:49Z"
+          },
+          "cohort": "Same-repository pull requests targeting protected main with the required policy-gate check context",
+          "confounders_to_track": [
+            "Single-sample feasibility baseline; interpret as a pilot gate, not a statistically reliable rate estimate.",
+            "Production autonomy policy version and required check context.",
+            "Protected-main ruleset version and required status checks.",
+            "Workflow definition, runner image, dependency, or base-SHA changes during the evaluation window.",
+            "Concurrent pull requests and review-thread resolution."
+          ],
+          "decision_owner": "mojtaba-arvin",
+          "evaluation_window": {
+            "end": "2026-12-19T12:17:00Z",
+            "start": "2026-12-18T12:17:00Z"
+          },
+          "evidence_owner": "mojtaba-arvin",
+          "expected_direction": "maintain",
+          "indicator_id": "policy-gate-success-rate",
+          "indicator_type": "leading",
+          "metric": "Required policy-gate success rate for same-repository pull requests targeting protected main",
+          "minimum_sample_size": 1,
+          "source_resource_id": "github:repository:1484734686",
+          "stop_conditions": [
+            "The policy-gate check does not conclude success.",
+            "The required policy-gate status context is missing or changes during the window.",
+            "Branch protection cannot be verified for main.",
+            "Any unresolved review thread remains at merge time.",
+            "Admin override, bypass, force-push, or direct default-branch write would be required.",
+            "The post-action measurement is missing, outside the registered window, or lacks exact execution linkage."
+          ],
+          "target": {
+            "evidence_ids": [
+              "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"
+            ],
+            "operator": "gte",
+            "threshold_source": "Active production policy and protected-main ruleset require the policy-gate check and all required checks to succeed before a merge is permitted.",
+            "value": 1
+          },
+          "unit": "ratio"
+        }
+      ],
+      "options": [
+        {
+          "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+          "dependencies": [
+            "An accountable human must own the decision.",
+            "Any consequential test requires separate explicit authorization."
+          ],
+          "evidence_basis": [],
+          "expected_mechanism": "A targeted observation can distinguish competing explanations without committing to an intervention.",
+          "expected_outcome": "An evidence record with explicit source, cohort, attribution, coverage, and result.",
+          "label": "Gather distinguishing evidence",
+          "lagging_indicators": [],
+          "leading_indicators": [],
+          "option_id": "gather-distinguishing-evidence",
+          "option_type": "gather_evidence",
+          "rationale": "The available candidates cannot be compared defensibly; collect the smallest observation that resolves the key uncertainty.",
+          "reversibility": "Unknown; no intervention is authorized.",
+          "risks": [
+            "The option may produce incomplete or inconclusive evidence.",
+            "No intervention or repository/product write is authorized by this proposal."
+          ],
+          "stop_change_conditions": [
+            "Stop or revise if the predeclared measure is unavailable, the cohort changes, or the test cannot distinguish the competing explanations."
+          ],
+          "target_hypothesis_ids": [],
+          "time_to_signal": "Unknown; define an experiment-specific horizon before action.",
+          "uncertainty": "High or unknown; no numeric confidence is assigned."
+        },
+        {
+          "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+          "dependencies": [
+            "An accountable human must own the decision.",
+            "Any consequential test requires separate explicit authorization."
+          ],
+          "evidence_basis": [
+            "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+            "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6"
+          ],
+          "expected_mechanism": "Measure whether the proposed mechanism predicts the observed symptom under the declared cohort and horizon.",
+          "expected_outcome": "Determine whether the hypothesis is strengthened, weakened, rejected, or remains inconclusive.",
+          "label": "Run falsification test for operational hypothesis",
+          "lagging_indicators": [
+            "Complete the self-owned pilot's end-to-end evidence-to-decision-to-permitted-action-to-learning loop over the verified eligible public-repository portfolio: discover and attribute sources; collect and replay provenance-preserving evidence; produce a five-dimension PRA, falsifiable SBD hypotheses, and a traceable NBA proposal; execute only actions pre-authorized by the enabled versioned policy through topic branches and pull requests; collect exact-execution-linked post-action observations; and publish an outcome classification. The pilot passes its feasibility and process-integrity gate only when the cycle is reproducible, consequential claims and actions are auditable, denied actions are never dispatched, and missing evidence remains explicit. The production policy explicitly allows `pull_request.merge` only when the action is evidence-backed and verified branch protection, all required checks, resolved review threads, exact-SHA preconditions, and non-admin merge requirements pass; admin override, branch deletion, default-branch writes, and privileged or out-of-scope operations remain denied. This pilot does not establish customer value, adoption, revenue, production reliability, maintainer wellbeing, improved business outcomes, or causal impact."
+          ],
+          "leading_indicators": [
+            "Schema-invalid DecisionClaim count and full-corpus workflow conclusion."
+          ],
+          "option_id": "test-936ea00570a37563",
+          "option_type": "falsification_test",
+          "rationale": "The hypothesis remains proposed; test the mechanism before considering an intervention.",
+          "reversibility": "Only unresolved-claim representation changes; source evidence and authorization do not.",
+          "risks": [
+            "The option may produce incomplete or inconclusive evidence.",
+            "No intervention or repository/product write is authorized by this proposal."
+          ],
+          "stop_change_conditions": [
+            "Replay still fails with empty bundle_refs or emits invalid claims.",
+            "Do not proceed to an intervention based only on a proposed hypothesis."
+          ],
+          "target_hypothesis_ids": [
+            "sbd-hypothesis:sha256:936ea00570a375633e77207b694e967b8b5ab4bbc020ca85718e63c4ba639949"
+          ],
+          "time_to_signal": "One full-corpus replay after PR #262, then execution-linked observer within 24 hours.",
+          "uncertainty": "The workflow failure and schema error are observed; the causal explanation is inferred."
+        },
+        {
+          "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+          "dependencies": [
+            "An accountable human must own the decision.",
+            "Any consequential test requires separate explicit authorization."
+          ],
+          "evidence_basis": [
+            "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+            "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+            "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+            "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1"
+          ],
+          "expected_mechanism": "Measure whether the proposed mechanism predicts the observed symptom under the declared cohort and horizon.",
+          "expected_outcome": "Determine whether the hypothesis is strengthened, weakened, rejected, or remains inconclusive.",
+          "label": "Run falsification test for operational hypothesis",
+          "lagging_indicators": [
+            "Complete the self-owned pilot's end-to-end evidence-to-decision-to-permitted-action-to-learning loop over the verified eligible public-repository portfolio: discover and attribute sources; collect and replay provenance-preserving evidence; produce a five-dimension PRA, falsifiable SBD hypotheses, and a traceable NBA proposal; execute only actions pre-authorized by the enabled versioned policy through topic branches and pull requests; collect exact-execution-linked post-action observations; and publish an outcome classification. The pilot passes its feasibility and process-integrity gate only when the cycle is reproducible, consequential claims and actions are auditable, denied actions are never dispatched, and missing evidence remains explicit. The production policy explicitly allows `pull_request.merge` only when the action is evidence-backed and verified branch protection, all required checks, resolved review threads, exact-SHA preconditions, and non-admin merge requirements pass; admin override, branch deletion, default-branch writes, and privileged or out-of-scope operations remain denied. This pilot does not establish customer value, adoption, revenue, production reliability, maintainer wellbeing, improved business outcomes, or causal impact."
+          ],
+          "leading_indicators": [
+            "Whether the exact-corpus PRA/SBD/NBA replay emits at least one project-specific SBD candidate linked to this owner-reported signal and a traceable NBA disposition."
+          ],
+          "option_id": "test-f9cb8069bc635e8f",
+          "option_type": "falsification_test",
+          "rationale": "The hypothesis remains proposed; test the mechanism before considering an intervention.",
+          "reversibility": "The report and its derived evidence are append-only and can be superseded with a new observation without rewriting prior evidence.",
+          "risks": [
+            "The option may produce incomplete or inconclusive evidence.",
+            "No intervention or repository/product write is authorized by this proposal."
+          ],
+          "stop_change_conditions": [
+            "The report is admitted and resolves to project_openstrategist_demo, but SBD still emits no candidate or NBA concludes that no material bottleneck exists.",
+            "Do not proceed to an intervention based only on a proposed hypothesis."
+          ],
+          "target_hypothesis_ids": [
+            "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e"
+          ],
+          "time_to_signal": "One deterministic full-corpus replay at the commit that admits this report, followed by inspection of its SBD and NBA outputs.",
+          "uncertainty": "The no-hypothesis result and missing current signal are documented; the causal role of the intake gap remains to be tested by replay."
+        },
+        {
+          "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+          "dependencies": [
+            "An accountable human must own the decision.",
+            "Any consequential test requires separate explicit authorization."
+          ],
+          "evidence_basis": [],
+          "expected_mechanism": "Avoids premature commitment while preserving a defined reconsideration trigger.",
+          "expected_outcome": "Reconsider only after the stated trigger or new evidence is recorded.",
+          "label": "Defer until a declared trigger",
+          "lagging_indicators": [],
+          "leading_indicators": [],
+          "option_id": "defer-until-trigger",
+          "option_type": "defer",
+          "rationale": "Wait for the declared evidence, owner, or review condition before committing to a course of action.",
+          "reversibility": "Unknown; no intervention is authorized.",
+          "risks": [
+            "The option may produce incomplete or inconclusive evidence.",
+            "No intervention or repository/product write is authorized by this proposal."
+          ],
+          "stop_change_conditions": [
+            "Stop or revise if the predeclared measure is unavailable, the cohort changes, or the test cannot distinguish the competing explanations."
+          ],
+          "target_hypothesis_ids": [],
+          "time_to_signal": "At the next explicitly recorded review trigger.",
+          "uncertainty": "High or unknown; no numeric confidence is assigned."
+        },
+        {
+          "cost_effort": "Unknown; no estimate is available in the evidence inputs.",
+          "dependencies": [
+            "An accountable human must own the decision.",
+            "Any consequential test requires separate explicit authorization."
+          ],
+          "evidence_basis": [],
+          "expected_mechanism": "No intervention is made; existing state and uncertainty are preserved.",
+          "expected_outcome": "No project change is attributed to this proposal.",
+          "label": "Take no action",
+          "lagging_indicators": [],
+          "leading_indicators": [],
+          "option_id": "no-action",
+          "option_type": "no_action",
+          "rationale": "Preserve the status quo and avoid introducing unsupported changes.",
+          "reversibility": "Unknown; no intervention is authorized.",
+          "risks": [
+            "The option may produce incomplete or inconclusive evidence.",
+            "No intervention or repository/product write is authorized by this proposal."
+          ],
+          "stop_change_conditions": [
+            "Stop or revise if the predeclared measure is unavailable, the cohort changes, or the test cannot distinguish the competing explanations."
+          ],
+          "target_hypothesis_ids": [],
+          "time_to_signal": "Not applicable unless a future review trigger is declared.",
+          "uncertainty": "High or unknown; no numeric confidence is assigned."
+        }
+      ],
+      "prior_outcomes": [],
+      "problem_statement": "SBD produced proposed bottleneck hypotheses; only falsification tests are considered until a hypothesis is strengthened by independent evidence.",
+      "project_id": "project-openstrategist-demo",
+      "proposal_id": "decision-proposal:sha256:2ce7438d6d3aa0171b94616c877468ddc51fbf77ddbd63cb4f40320ba25fdc9d",
+      "proposal_status": "proposed",
+      "recommended_option_id": null,
+      "reversibility": "No product/repository intervention is proposed; reversibility of future tests must be declared separately.",
+      "schema_version": "1.0",
+      "target_outcome": {
+        "horizon": "Unknown; must be declared before any experiment.",
+        "population": "Unknown; must be declared by the project owner.",
+        "statement": "Demonstrate that OpenStrategist can help an accountable maintainer make better-informed, evidence-grounded decisions for a real software project through a reproducible, auditable, human-governed assessment-to-outcome cycle.",
+        "target": "Complete the self-owned pilot's end-to-end evidence-to-decision-to-permitted-action-to-learning loop over the verified eligible public-repository portfolio: discover and attribute sources; collect and replay provenance-preserving evidence; produce a five-dimension PRA, falsifiable SBD hypotheses, and a traceable NBA proposal; execute only actions pre-authorized by the enabled versioned policy through topic branches and pull requests; collect exact-execution-linked post-action observations; and publish an outcome classification. The pilot passes its feasibility and process-integrity gate only when the cycle is reproducible, consequential claims and actions are auditable, denied actions are never dispatched, and missing evidence remains explicit. The production policy explicitly allows `pull_request.merge` only when the action is evidence-backed and verified branch protection, all required checks, resolved review threads, exact-SHA preconditions, and non-admin merge requirements pass; admin override, branch deletion, default-branch writes, and privileged or out-of-scope operations remain denied. This pilot does not establish customer value, adoption, revenue, production reliability, maintainer wellbeing, improved business outcomes, or causal impact."
+      },
+      "upstream": {
+        "bottleneck_signal_evidence_ids": [
+          "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+          "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+          "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+          "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+          "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6",
+          "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1"
+        ],
+        "evidence_ids": [
+          "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+          "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+          "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+          "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+          "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6",
+          "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1"
+        ],
+        "hypothesis_ids": [
+          "sbd-hypothesis:sha256:936ea00570a375633e77207b694e967b8b5ab4bbc020ca85718e63c4ba639949",
+          "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e"
+        ],
+        "ledger_digest": "c973608c9ad176b39b0eef97af9b29c297bded60bb7a00e2379581c6ea4b2180",
+        "outcome_ids": [],
+        "pra_run_id": "pra:sha256:3199e55ffeaa43f30d1c4646a0ede8242a348241c59f70c523ea392ef767a61a",
+        "sbd_run_id": "sbd:sha256:7da981931b08d254b7f5bd7c383f6ae26db1ea32e3353bccf81d1ebcc35b4db9"
       },
       "version": 1
     }
