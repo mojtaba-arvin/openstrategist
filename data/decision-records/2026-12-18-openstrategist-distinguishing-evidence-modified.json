@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-distinguishing-evidence-2026-12-18",
+  "proposal_id": "decision-proposal:sha256:34175621f24977f54ad19ce9bc5b4269837b296da303af94c1781995b808356d",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "modified",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-18T05:51:32Z",
+  "decision_at": "2026-12-18T05:51:32Z",
+  "rationale": "The current NBA proposal identifies two competing operational hypotheses but explicitly reports insufficient evidence to rank them. The owner selects only the proposal's bounded gather-distinguishing-evidence option, using the allowlisted read-only GitHub evidence collector with a one-page-per-endpoint cap. This decision does not select either hypothesis for falsification, authorize a repository or product mutation, or infer a causal bottleneck. Reassess the exact collected evidence and preserve an inconclusive/no-action result if the alternatives remain indistinguishable.",
+  "selected_option_id": "gather-distinguishing-evidence",
+  "modification_summary": "Select the proposal's explicit gather-distinguishing-evidence option because NBA cannot defensibly rank the two proposed hypotheses; constrain collection to the existing approved mapping and one page per endpoint.",
+  "rejected_alternatives": [
+    {
+      "option_id": "test-936ea00570a37563",
+      "rationale": "Do not select one of two incomparable hypotheses before collecting the distinguishing evidence identified by the proposal."
+    },
+    {
+      "option_id": "test-f9cb8069bc635e8f",
+      "rationale": "Do not select one of two incomparable hypotheses before collecting the distinguishing evidence identified by the proposal."
+    },
+    {
+      "option_id": "defer-until-trigger",
+      "rationale": "A bounded, read-only collection is already explicitly available in the proposal and can reduce the current uncertainty without intervention."
+    },
+    {
+      "option_id": "no-action",
+      "rationale": "The bounded read-only collection is reversible and directly addresses the proposal's unresolved evidence comparison."
+    }
+  ],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "event",
+    "description": "Review the collector result and the subsequent exact-corpus PRA/SBD/NBA projection immediately after the Gateway execution and its linked outcome observation complete.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+    "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+    "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+    "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+    "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6",
+    "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
+    "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7",
+    "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309",
+    "sbd-hypothesis:sha256:936ea00570a375633e77207b694e967b8b5ab4bbc020ca85718e63c4ba639949",
+    "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e",
+    "decision-proposal:sha256:34175621f24977f54ad19ce9bc5b4269837b296da303af94c1781995b808356d"
+  ],
+  "not_reviewed_reason": null
+}
