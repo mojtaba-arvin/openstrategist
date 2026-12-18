@@ -113,6 +113,7 @@ jobs:
           requester_id = os.environ["GATEWAY_REQUESTER_ID"]
           requester_login = os.environ["GATEWAY_REQUESTER_LOGIN"]
           context_raw = os.environ["EXECUTION_CONTEXT_JSON"]
+          token = os.environ["GH_TOKEN"]
           if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", request_id):
               raise SystemExit("invalid Gateway request ID")
           if not source_number.isdigit() or int(source_number) <= 0:
@@ -171,7 +172,6 @@ jobs:
               raise SystemExit("downstream workflow ref must be protected main")
 
           api = "https://api.github.com"
-          token = os.environ["GH_TOKEN"]
           gateway_config = json.loads(Path(".github/agent-gateway.json").read_text(encoding="utf-8"))
           gateway_ref = gateway_config.get("gateway_ref")
           if (

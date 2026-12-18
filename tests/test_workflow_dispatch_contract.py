@@ -16,6 +16,11 @@ class WorkflowDispatchContractTests(unittest.TestCase):
         self.assertIn("if-no-files-found: warn", workflow)
         self.assertNotIn("if-no-files-found: error", workflow)
 
+    def test_gateway_api_token_is_initialized_before_first_api_read(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/execution-controller.yml").read_text(encoding="utf-8")
+        self.assertLess(workflow.index('token = os.environ["GH_TOKEN"]'), workflow.index("issue = get_json("))
+
     def test_squash_merged_source_head_is_verified_by_pr_metadata_not_main_ancestry(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/execution-controller.yml").read_text(
