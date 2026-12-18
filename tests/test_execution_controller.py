@@ -117,7 +117,7 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "attribution": {
             "state": "project_specific",
             "project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
-            "freshness_state": "current",
+            "freshness_state": "not_assessed",
         },
         "record_digest": "c" * 64,
     }
