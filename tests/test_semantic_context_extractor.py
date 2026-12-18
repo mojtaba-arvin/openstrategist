@@ -38,7 +38,7 @@ class SemanticContextTests(unittest.TestCase):
         self.assertEqual(snapshot["status"], "accepted")
         self.assertEqual(snapshot["evidence"]["completeness_state"], "complete")
         self.assertEqual(snapshot["evidence"]["freshness_state"], "current")
-        self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "1")
+        self.assertEqual(snapshot["evidence"]["freshness_policy_version"], "2")
         self.assertEqual(snapshot["evidence"]["observation_report_freshness_state"], "current")
         reference_freshness = {item["freshness_state"] for item in snapshot["evidence"]["references"]}
         self.assertEqual(reference_freshness, {"current"})
