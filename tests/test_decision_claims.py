@@ -180,7 +180,7 @@ class DecisionClaimTests(unittest.TestCase):
         self.assertTrue(any("result_hash_mismatch" in item for item in claim["blockers"]))
         self.assertTrue(any("record_digest_mismatch" in item for item in claim["blockers"]))
 
-    def test_missing_evidence_id_blocks_claim(self):
+    def test_missing_evidence_id_is_explicitly_skipped_without_fabricating_a_reference(self):
         ledger = copy.deepcopy(self.ledger)
         ledger["records"] = []
         ledger["summary"]["record_count"] = 0
@@ -188,9 +188,29 @@ class DecisionClaimTests(unittest.TestCase):
         ledger["summary"]["attribution_by_state"] = {}
         ledger["summary"]["coverage_by_status"] = {}
         ledger["ledger_digest"] = digest({key: value for key, value in ledger.items() if key != "ledger_digest"})
-        claim = self.build(ledger=ledger)["claims"][0]
-        self.assertEqual(claim["traceability_status"], "blocked")
-        self.assertIn(f"evidence_id_unresolved:{self.evidence_id}", claim["blockers"])
+        manifest = self.build(ledger=ledger)
+        self.assertEqual(manifest["claims"], [])
+        self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
+        skipped = manifest["skipped_unlinked_dimensions"][0]
+        self.assertEqual(skipped["reason"], "claim_has_no_resolvable_evidence_refs")
+        self.assertEqual(skipped["evidence_ids"], [self.evidence_id])
+        self.assertIn(f"evidence_id_unresolved:{self.evidence_id}", skipped["blockers"])
+
+    def test_missing_bundle_payload_is_explicitly_skipped(self):
+        manifest = build_decision_claim_manifest(
+            make_pra(self.evidence_id), self.ledger, [],
+            project_registry={"source_resources": [{
+                "source_resource_id": "github:repository:12345",
+                "locator": "example/repo",
+            }]},
+            build_sha="c" * 40,
+            generated_at=GENERATED_AT,
+        )
+        self.assertEqual(manifest["claims"], [])
+        self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
+        skipped = manifest["skipped_unlinked_dimensions"][0]
+        self.assertEqual(skipped["reason"], "claim_has_no_resolvable_evidence_refs")
+        self.assertIn("bundle_reference_unresolved", skipped["blockers"][0])
 
     def test_strategic_project_claim_uses_registry_not_legacy_bundle_project_id(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
