@@ -19,18 +19,24 @@ class FreshnessPolicyTests(unittest.TestCase):
         }
 
     def test_policy_version_and_source_specific_thresholds(self):
-        self.assertEqual(FRESHNESS_POLICY_VERSION, "1")
+        self.assertEqual(FRESHNESS_POLICY_VERSION, "2")
         self.assertEqual(threshold_days(self.record(evidence_class="human_reported")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.issue.snapshot")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.pull_request.snapshot")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="pull_request.merged")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="issue.opened")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.workflow_run.snapshot")), 14)
+        self.assertEqual(threshold_days(self.record(observation_type="bottleneck.signal")), 14)
         self.assertEqual(threshold_days(self.record(observation_type="github.commit.snapshot")), 30)
         self.assertEqual(threshold_days(self.record(observation_type="github.release.snapshot")), 90)
 
     def test_boundary_is_inclusive_and_stale_after_threshold(self):
         record = self.record(occurred_at="2026-11-01T00:00:00Z")
+        self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:00Z")["state"], "current")
+        self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:01Z")["state"], "stale")
+
+    def test_bottleneck_signal_uses_inclusive_fourteen_day_source_timestamp_window(self):
+        record = self.record(observation_type="bottleneck.signal", occurred_at="2026-11-17T00:00:00Z")
         self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:00Z")["state"], "current")
         self.assertEqual(assess_record_freshness(record, "2026-12-01T00:00:01Z")["state"], "stale")
 
