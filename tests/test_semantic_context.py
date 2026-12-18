@@ -244,6 +244,19 @@ class SemanticContextExtractionTests(unittest.TestCase):
         self.assertIn("contradictory_evidence_requires_review", result["evidence_requests"][0]["source_requirements"][0]["reason_codes"])
 
 
+    def test_snapshot_schema_accepts_historical_and_current_freshness_policy_versions(self):
+        observation = self._observation()
+        ledger = self._ledger_for_observation(observation)
+        snapshot = self._extract(observation, ledger)["snapshot"]
+        schema = json.loads((ROOT / "schemas/semantic-context-snapshot-v1.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        for version in ("1", "2"):
+            candidate = copy.deepcopy(snapshot)
+            candidate["evidence"]["freshness_policy_version"] = version
+            for reference in candidate["evidence"]["references"]:
+                reference["freshness_assessment"]["policy_version"] = version
+            validator.validate(candidate)
+
     def test_schema_references_resolve_locally_without_network(self):
         with patch("urllib.request.urlopen", side_effect=AssertionError("remote schema retrieval is forbidden")):
             report = self._extract(observation_fixture())
