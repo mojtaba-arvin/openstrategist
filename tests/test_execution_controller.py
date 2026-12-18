@@ -164,7 +164,8 @@ BASE_APPROVED_DECISION = json.loads((ROOT / "data/decision-records/2026-12-16-op
 
 
 def proposal_authority_fixture():
-    proposal = copy.deepcopy(BASE_PROPOSAL_HISTORY["proposals"][-1])
+    candidates = [item for item in BASE_PROPOSAL_HISTORY["proposals"] if item.get("recommended_option_id")]
+    proposal = copy.deepcopy(max(candidates, key=lambda item: item.get("created_at", "")))
     proposal["proposal_id"] = "decision-proposal:sha256:" + "1" * 64
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
@@ -190,6 +191,39 @@ def proposal_authority_fixture():
 
 
 PROPOSAL_HISTORY_FIXTURE, DECISION_RECORDS_FIXTURE = proposal_authority_fixture()
+
+
+def modified_gather_evidence_authority_fixture():
+    proposal = copy.deepcopy(BASE_PROPOSAL_HISTORY["proposals"][-1])
+    proposal["proposal_id"] = "decision-proposal:sha256:" + "2" * 64
+    proposal["created_at"] = "2026-12-12T06:00:00Z"
+    proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
+    proposal["upstream"]["ledger_digest"] = EVIDENCE_LEDGER["ledger_digest"]
+    proposal["upstream"]["evidence_ids"] = ["evidence-owner-observation"]
+    body = {"schema_version": "1.0", "proposals": [proposal]}
+    history = {
+        **body,
+        "history_digest": hashlib.sha256(
+            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest(),
+    }
+    decision = copy.deepcopy(BASE_APPROVED_DECISION)
+    decision["decision_id"] = "decision:issue-227-modified-gather-evidence-fixture"
+    decision["proposal_id"] = proposal["proposal_id"]
+    decision["proposal_version"] = proposal["version"]
+    decision["project_id"] = proposal["project_id"]
+    decision["disposition"] = "modified"
+    decision["modification_summary"] = (
+        "Select the explicit gather-distinguishing-evidence option because the proposal cannot rank its competing hypotheses."
+    )
+    decision["selected_option_id"] = "gather-distinguishing-evidence"
+    decision["recorded_at"] = "2026-12-12T06:30:00Z"
+    decision["decision_at"] = "2026-12-12T06:30:00Z"
+    decision["evidence_refs"] = [proposal["proposal_id"]]
+    return history, [decision]
+
+
+MODIFIED_PROPOSAL_HISTORY_FIXTURE, MODIFIED_DECISION_RECORDS_FIXTURE = modified_gather_evidence_authority_fixture()
 
 def with_measurement_contracts(context):
     context["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
@@ -229,6 +263,58 @@ def workflow_context():
 
 
 class ExecutionControllerTests(unittest.TestCase):
+    def test_owner_modified_gather_evidence_option_is_authorized_for_collector(self):
+        context = workflow_context()
+        proposal = MODIFIED_PROPOSAL_HISTORY_FIXTURE["proposals"][0]
+        context["proposal_id"] = proposal["proposal_id"]
+        context["workflow"] = ".github/workflows/collect-github-evidence.yml"
+        context["workflow_inputs"] = {
+            "mapping_path": "data/projects/collector-map.json",
+            "max_pages_per_endpoint": "1",
+        }
+        context["input_evidence_ids"] = sorted(set(
+            ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+            + proposal["upstream"]["evidence_ids"]
+        ))
+        context["hypothesis_ids"] = proposal["upstream"]["hypothesis_ids"]
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=MODIFIED_PROPOSAL_HISTORY_FIXTURE,
+            decision_records=MODIFIED_DECISION_RECORDS_FIXTURE,
+        )
+        self.assertEqual(plan["disposition"], "authorized_pending_execution")
+        self.assertEqual(plan["decision_id"], "decision:issue-227-modified-gather-evidence-fixture")
+        self.assertEqual(plan["gateway_request"]["params"]["workflow"], ".github/workflows/collect-github-evidence.yml")
+        self.assertEqual(plan["gateway_request"]["params"]["inputs"]["max_pages_per_endpoint"], "1")
+
+    def test_owner_modified_selection_requires_a_nonempty_modification_summary(self):
+        context = workflow_context()
+        proposal = MODIFIED_PROPOSAL_HISTORY_FIXTURE["proposals"][0]
+        context["proposal_id"] = proposal["proposal_id"]
+        context["workflow"] = ".github/workflows/collect-github-evidence.yml"
+        context["workflow_inputs"] = {
+            "mapping_path": "data/projects/collector-map.json",
+            "max_pages_per_endpoint": "1",
+        }
+        context["input_evidence_ids"] = sorted(set(
+            ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+            + proposal["upstream"]["evidence_ids"]
+        ))
+        context["hypothesis_ids"] = proposal["upstream"]["hypothesis_ids"]
+        records = copy.deepcopy(MODIFIED_DECISION_RECORDS_FIXTURE)
+        records[0]["modification_summary"] = None
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=PROJECT_REGISTRY,
+            evidence_ledger=EVIDENCE_LEDGER,
+            proposal_history=MODIFIED_PROPOSAL_HISTORY_FIXTURE,
+            decision_records=records,
+        )
+        self.assertFalse(plan["decision"]["allowed"])
+        self.assertEqual(plan["decision"]["reason"], "human_decision_record_does_not_match_current_proposal")
+
     def test_gateway_plan_is_authorized_but_not_executed_and_contains_request(self):
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
