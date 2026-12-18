@@ -207,8 +207,20 @@
               "contradicted"
             ]
           },
+          "evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "blockers": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
           "reason": {
-            "const": "claim_has_no_evidence_ids"
+            "enum": [
+              "claim_has_no_evidence_ids",
+              "claim_has_no_resolvable_evidence_refs"
+            ]
           }
         }
       }
