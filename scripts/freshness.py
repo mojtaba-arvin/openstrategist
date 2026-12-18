@@ -8,9 +8,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-FRESHNESS_POLICY_VERSION = "1"
+FRESHNESS_POLICY_VERSION = "2"
 FRESHNESS_THRESHOLDS_DAYS = {
     "human_reported": 30,
+    "bottleneck.signal": 14,
     "github.issue.snapshot": 30,
     "github.pull_request.snapshot": 30,
     "pull_request.merged": 30,
