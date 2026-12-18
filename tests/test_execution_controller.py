@@ -97,21 +97,30 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
             },
             "record_digest": "b" * 64,
         })
-    owner_record = copy.deepcopy(records[0])
-    owner_record.update({
+    owner_record = {
         "evidence_id": "evidence-owner-observation",
+        "source": {
+            "provider": "github", "resource_type": "repository", "resource_id": "1484734686",
+            "object_type": "human_observation", "object_id": "owner-observation-test",
+        },
         "evidence_class": "human_reported",
         "observation_type": "human_reported",
         "occurred_at": "2026-12-12T06:00:00Z",
         "observed_at": "2026-12-12T06:00:00Z",
         "recorded_at": "2026-12-12T06:00:01Z",
+        "provenance": {"method": "human_input", "reference": "owner-observation:owner-observation-test"},
+        "coverage": {"status": "complete_for_declared_scope", "scope": "owner observation"},
+        "payload": {"observation_id": "owner-observation-test"},
+        "supersedes": None,
+        "bundle_ids": [bundle_id],
+        "bundle_project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+        "attribution": {
+            "state": "project_specific",
+            "project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+            "freshness_state": "current",
+        },
         "record_digest": "c" * 64,
-    })
-    owner_record["source"]["object_type"] = "human_observation"
-    owner_record["source"]["object_id"] = "owner-observation-test"
-    owner_record["provenance"] = {"method": "human_input", "reference": "owner-observation:owner-observation-test"}
-    owner_record["coverage"] = {"status": "complete_for_declared_scope", "scope": "owner observation"}
-    owner_record["payload"] = {"observation_id": "owner-observation-test"}
+    }
     records.append(owner_record)
     body = {
         "schema_version": "1.0", "ledger_id": "openstrategist-evidence-ledger",
