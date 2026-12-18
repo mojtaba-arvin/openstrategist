@@ -245,9 +245,11 @@ class SemanticContextExtractionTests(unittest.TestCase):
 
 
     def test_snapshot_schema_accepts_historical_and_current_freshness_policy_versions(self):
-        observation = self._observation()
-        ledger = self._ledger_for_observation(observation)
-        snapshot = self._extract(observation, ledger)["snapshot"]
+        from jsonschema import Draft202012Validator
+
+        observation = observation_fixture()
+        ledger = ledger_fixture(observation)
+        snapshot = self._extract(observation, ledger)["snapshots"][0]
         schema = json.loads((ROOT / "schemas/semantic-context-snapshot-v1.schema.json").read_text(encoding="utf-8"))
         validator = Draft202012Validator(schema)
         for version in ("1", "2"):
