@@ -524,6 +524,25 @@
       "default_branch": "main",
       "disabled": false,
       "eligible_for_collection": true,
+      "first_seen_at": "2026-12-18T10:41:27.846647Z",
+      "full_name": "mojtaba-arvin/phdnews-md",
+      "last_changed_at": "2026-12-18T10:41:27.846647Z",
+      "last_transition": "discovered",
+      "lifecycle_state": "active",
+      "owner": {
+        "github_user_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "previous_names": [],
+      "repository_id": "1493661212",
+      "visibility": "public"
+    },
+    {
+      "access_scope": "owner",
+      "archived": false,
+      "default_branch": "main",
+      "disabled": false,
+      "eligible_for_collection": true,
       "first_seen_at": "2026-12-14T21:09:07.844845Z",
       "full_name": "mojtaba-arvin/original_performance_takehome",
       "last_changed_at": "2026-12-14T21:09:07.844845Z",
