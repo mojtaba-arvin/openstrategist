@@ -13,9 +13,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry
+    from scripts.evidence_ledger_storage import load_evidence_ledger
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry
+    from evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTCOME_SCHEMA = ROOT / "schemas" / "outcome-evaluation-v1.schema.json"
@@ -296,7 +298,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = run_outcome_evaluation(_load(args.registry), _load(args.evidence_ledger), _load(args.execution_ledger), args.project_id, args.generated_at)
+        report = run_outcome_evaluation(_load(args.registry), load_evidence_ledger(args.evidence_ledger), _load(args.execution_ledger), args.project_id, args.generated_at)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, OutcomeError, ValueError) as exc:
