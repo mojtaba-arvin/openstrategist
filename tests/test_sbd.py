@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
+from scripts.evidence_ledger_storage import load_evidence_ledger
 from scripts.pra import run_pra
 from scripts.sbd import SBD_SCHEMA, _compare, run_sbd
 
@@ -100,7 +101,7 @@ def run_with_bundle(registry, bundle):
 class SBDTests(unittest.TestCase):
     def test_empty_ledger_and_missing_objective_produce_no_bottleneck(self):
         registry = registry_with_objective(include_objective=False)
-        ledger = json.loads((ROOT / "data/evidence-ledger/ledger.json").read_text(encoding="utf-8"))
+        ledger = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
         pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
         report = run_sbd(registry, ledger, pra, PROJECT_ID)
         Draft202012Validator(json.loads(SBD_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
