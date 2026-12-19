@@ -88,7 +88,10 @@ class DecisionClaimTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
-    def build(self, *, pra: dict | None = None, ledger: dict | None = None, bundle_path: Path | None = None):
+    def build(
+        self, *, pra: dict | None = None, ledger: dict | None = None,
+        bundle_path: Path | None = None, provenance_resolution: dict | None = None,
+    ):
         return build_decision_claim_manifest(
             pra or make_pra(self.evidence_id),
             ledger or self.ledger,
@@ -99,6 +102,7 @@ class DecisionClaimTests(unittest.TestCase):
             }]},
             build_sha="c" * 40,
             generated_at=GENERATED_AT,
+            provenance_resolution=provenance_resolution,
         )
 
     def test_captured_query_and_result_hashes_produce_a_captured_claim(self):
@@ -117,6 +121,21 @@ class DecisionClaimTests(unittest.TestCase):
         self.assertEqual(manifest["summary"]["traceability_ratio"], 1.0)
         self.assertEqual(manifest["summary"]["captured_query_ratio"], 1.0)
 
+
+    def test_quarantined_bundle_blocks_claim_even_when_bundle_payload_is_available(self):
+        resolution_digest = "d" * 64
+        manifest = self.build(provenance_resolution={
+            "resolution_digest": resolution_digest,
+            "quarantined_bundle_ids": [self.bundle["bundle_id"]],
+        })
+        claim = manifest["claims"][0]
+
+        self.assertEqual(claim["traceability_status"], "blocked")
+        self.assertIn(
+            f"{self.evidence_id}:bundle_provenance_quarantined:{self.bundle['bundle_id']}",
+            claim["blockers"],
+        )
+        self.assertEqual(manifest["inputs"]["provenance_resolution_digest"], resolution_digest)
 
     def test_captured_query_descriptor_must_match_repository_endpoint_and_coverage(self):
         mutations = [
