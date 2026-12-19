@@ -358,6 +358,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     if project_quarantined_bundle_ids:
         recommended_option_id = None
         comparison_result = "insufficient_evidence_to_recommend"
+        leading, lagging = [], []
         expected_mechanism = "No recommendation is issued while source-bundle provenance remains quarantined."
         problem_statement += (
             " A recommendation is withheld until the original source bundle is restored and its exact bytes "
