@@ -111,6 +111,22 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
         ):
             raise ProvenanceResolutionError(f"{path}: Evidence Ledger identity or normalizer binding mismatch")
 
+        bundle_matches = [
+            item for item in ledger.get("bundles", [])
+            if item.get("bundle_id") == bundle_id
+        ]
+        if len(bundle_matches) != 1:
+            raise ProvenanceResolutionError(f"{path}: original bundle metadata is missing or ambiguous")
+        bundle_metadata = bundle_matches[0]
+        bundle_binding = manifest["bundle_binding"]
+        if (
+            bundle_metadata.get("bundle_digest") != bundle_binding["bundle_digest"]
+            or bundle_metadata.get("project_id") != bundle_binding["project_id"]
+            or bundle_binding["record_count"] != manifest["source"]["bundle_record_count"]
+            or bundle_binding["record_count"] != manifest["affected_records"]["count"]
+        ):
+            raise ProvenanceResolutionError(f"{path}: original bundle metadata mismatch")
+
         affected_records = [
             record for record in records
             if bundle_id in record.get("bundle_ids", [])
@@ -148,4 +164,5 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
             "record_count": len(quarantined_ids),
         },
     }
+
 
