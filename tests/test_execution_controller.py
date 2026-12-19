@@ -538,12 +538,54 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(plan["disposition"], "denied")
         self.assertEqual(plan["decision"]["reason"], "measurement_contract_source_mismatch")
 
-    def test_measurement_window_must_start_at_or_after_action_time(self):
+    def test_active_measurement_window_and_owner_accepted_unrecommended_option_are_authorized(self):
+        history, decisions = modified_gather_evidence_authority_fixture()
+        proposal = history["proposals"][0]
+        decision = decisions[0]
+        decision["disposition"] = "accepted"
+        decision["modification_summary"] = None
+
+        registry = copy.deepcopy(PROJECT_REGISTRY)
+        start = "2026-12-12T06:59:00Z"
+        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract["evaluation_window"]["start"] = start
+        proposal["measurement_contracts"][0]["evaluation_window"]["start"] = start
+
+        body = {"schema_version": history["schema_version"], "proposals": history["proposals"]}
+        history["history_digest"] = hashlib.sha256(
+            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+
+        context = workflow_context()
+        context["proposal_id"] = proposal["proposal_id"]
+        context["workflow"] = ".github/workflows/collect-github-evidence.yml"
+        context["workflow_inputs"] = {
+            "mapping_path": "data/projects/collector-map.json",
+            "max_pages_per_endpoint": "1",
+        }
+        context["measurement_contracts"][0]["evaluation_window"]["start"] = start
+        context["input_evidence_ids"] = sorted(set(
+            ["evidence-baseline-policy-gate", "evidence-policy-gate-threshold"]
+            + proposal["upstream"]["evidence_ids"]
+        ))
+        context["hypothesis_ids"] = proposal["upstream"]["hypothesis_ids"]
+
+        plan = build_execution_plan(
+            POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
+            context=context, timestamp=TIMESTAMP, project_registry=registry,
+            evidence_ledger=EVIDENCE_LEDGER, proposal_history=history,
+            decision_records=decisions,
+        )
+        self.assertEqual(plan["disposition"], "authorized_pending_execution")
+        self.assertEqual(plan["decision_id"], decision["decision_id"])
+        self.assertEqual(plan["route"], "gateway")
+
+    def test_expired_measurement_window_is_denied(self):
         registry = project_registry_fixture()
         registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
-        registry_contract["evaluation_window"]["start"] = "2026-12-12T06:59:00Z"
+        registry_contract["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"
         context = workflow_context()
-        context["measurement_contracts"][0]["evaluation_window"]["start"] = "2026-12-12T06:59:00Z"
+        context["measurement_contracts"][0]["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"
         plan = build_execution_plan(
             POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
             context=context, timestamp=TIMESTAMP, project_registry=registry, evidence_ledger=EVIDENCE_LEDGER,
