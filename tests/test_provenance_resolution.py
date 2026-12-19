@@ -90,10 +90,10 @@ def make_manifest(ledger: dict, bundle_id: str) -> dict:
             "encoding": "sorted-utf8-ids-lf-trailing-newline",
         },
         "recovery": {
-            "original_bundle_bytes_retrievable": False,
+            "original_collector_artifact_retrievable": False,
             "synthetic_replacement_created": False,
             "immutable_record_rewrite_allowed": False,
-            "required_resolution": "restore-exact-original-bytes-and-verify-digest",
+            "required_resolution": "remain-quarantined",
         },
     }
 
