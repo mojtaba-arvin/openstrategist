@@ -134,9 +134,7 @@
         "evidence_ids",
         "outcome_ids",
         "ledger_digest",
-        "bottleneck_signal_evidence_ids",
-        "provenance_resolution_digest",
-        "quarantined_bundle_ids"
+        "bottleneck_signal_evidence_ids"
       ],
       "properties": {
         "pra_run_id": {
