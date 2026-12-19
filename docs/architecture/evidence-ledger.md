@@ -2,9 +2,9 @@
 
 ## Contract and storage
 
-The canonical ledger contract is `schemas/evidence-ledger-v1.schema.json`. The repository-native current ledger is `data/evidence-ledger/ledger.json`; accepted source bundles remain immutable inputs and are not rewritten by normalization.
+The canonical payload contract is `schemas/evidence-ledger-v1.schema.json`. The stable repository entry point is `data/evidence-ledger/ledger.json`: it may contain a legacy plain ledger or a versioned gzip-storage manifest validated by `schemas/evidence-ledger-storage-manifest-v1.schema.json`. The compressed payload is stored beside it as `ledger.json.gz`; accepted source bundles remain immutable inputs and are not rewritten by normalization.
 
-`scripts/evidence_ledger.py` validates every bundle against the Evidence Bundle schema, runtime contract, and privacy audit before normalizing it. The ledger retains bundle digests, exact evidence provenance, source IDs, evidence class, timestamps, coverage, payload, and supersession links.
+`scripts/evidence_ledger.py` validates every bundle against the Evidence Bundle schema, runtime contract, and privacy audit before normalizing it. The ledger retains bundle digests, exact evidence provenance, source IDs, evidence class, timestamps, coverage, payload, and supersession links. `scripts.evidence_ledger_storage` verifies the canonical ledger digest and compressed-payload SHA-256 on read; it accepts legacy plain JSON during migration and writes deterministic gzip payloads so the Git blob remains below GitHub's single-file size limit.
 
 ## Identity, replay, and corrections
 
