@@ -21,6 +21,7 @@ EXAMPLE = json.loads((ROOT / "examples/evidence-bundles/github-pull-request.json
 
 def make_bundle() -> dict:
     bundle = copy.deepcopy(EXAMPLE)
+    bundle["bundle_id"] = "github-bundle:sha256:" + "f" * 64
     evidence = bundle["evidence"][0]
     evidence["provenance"]["payload_digest"] = "sha256:" + hashlib.sha256(
         json.dumps(evidence["payload"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
