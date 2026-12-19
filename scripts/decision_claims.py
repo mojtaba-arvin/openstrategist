@@ -324,8 +324,23 @@ def build_decision_claim_manifest(
     policy: dict[str, Any] | None = None,
     build_sha: str | None = None,
     generated_at: str | None = None,
+    provenance_resolution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build source-scoped claims; project claims require exact project attribution."""
+    if provenance_resolution is None:
+        provenance_resolution = {
+            "resolution_digest": sha256_bytes(canonical_json([]).encode("utf-8")),
+            "quarantined_bundle_ids": [],
+        }
+    resolution_digest = provenance_resolution.get("resolution_digest")
+    quarantined_bundle_ids = provenance_resolution.get("quarantined_bundle_ids", [])
+    if not isinstance(resolution_digest, str) or re.fullmatch(r"[a-f0-9]{64}", resolution_digest) is None:
+        raise DecisionClaimError("provenance resolution digest is missing or invalid")
+    if not isinstance(quarantined_bundle_ids, list) or any(
+        not isinstance(item, str) or not item for item in quarantined_bundle_ids
+    ):
+        raise DecisionClaimError("provenance resolution bundle IDs are invalid")
+    quarantined_bundle_ids = set(quarantined_bundle_ids)
     policy = policy if policy is not None else _load_json(POLICY_PATH)
     policy_schema = _load_json(POLICY_SCHEMA)
     policy_errors = list(Draft202012Validator(policy_schema).iter_errors(policy))
@@ -431,6 +446,10 @@ def build_decision_claim_manifest(
                 if record is None:
                     blockers.append(f"evidence_id_unresolved:{evidence_id}")
                     continue
+                for quarantined_bundle_id in sorted(set(record.get("bundle_ids", [])) & quarantined_bundle_ids):
+                    blockers.append(
+                        f"{evidence_id}:bundle_provenance_quarantined:{quarantined_bundle_id}"
+                    )
                 if evidence_id not in evidence_ref_cache:
                     evidence_ref_cache[evidence_id] = _evidence_ref(
                         record, bundle_map=bundle_map, ledger_bundle_map=ledger_bundle_map,
@@ -497,6 +516,7 @@ def build_decision_claim_manifest(
                 "planner": planner,
                 "policy_digest": policy_digest,
                 "ledger_digest": ledger["ledger_digest"],
+                "provenance_resolution_digest": resolution_digest,
                 "bundle_schema_sha256": bundle_schema_sha256,
                 "ledger_schema_sha256": ledger_schema_sha256,
             }
@@ -550,6 +570,7 @@ def build_decision_claim_manifest(
         "policy_digest": policy_digest,
         "bundle_schema_sha256": bundle_schema_sha256,
         "ledger_schema_sha256": ledger_schema_sha256,
+        "provenance_resolution_digest": resolution_digest,
         "planner_version": pra_run["protocol_version"],
         "build_sha": planner["build_sha"],
     }
