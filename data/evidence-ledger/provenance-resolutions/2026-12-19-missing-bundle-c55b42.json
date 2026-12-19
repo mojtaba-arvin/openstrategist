@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "normalizer_version": "1",
+  "resolution_id": "provenance-resolution:openstrategist-missing-bundle-c55b42-2026-12-19",
+  "status": "quarantined",
+  "migration_date": "2026-12-19",
+  "bundle_id": "github-bundle:sha256:c55b42f11eb7c40ebe0842fcfd9b12465fdc039ed69ec2642cefc82c7b4d5c7f",
+  "reason": "The original GitHub Actions collector artifact was successfully produced and validated, but its one-day retention expired. GitHub now returns 404 for the exact artifact ID. The run log preserves metadata and validation receipts, not the original bundle bytes. No exact-byte restoration source is currently available.",
+  "ledger_binding": {
+    "ledger_id": "openstrategist-evidence-ledger",
+    "schema_version": "1.0",
+    "normalizer_version": "1",
+    "ledger_digest": "a8f36e5868d0c009ff834f09f974c439dff6de8a4f70f3c594530f1cb8241891",
+    "record_count": 55102
+  },
+  "source": {
+    "workflow_path": ".github/workflows/collect-github-evidence.yml",
+    "workflow_run_id": 50219819404,
+    "source_sha": "bfb16dc5e09e30ce67405f5f8e92a1d5459160c1",
+    "run_created_at": "2026-12-18T03:47:37Z",
+    "artifact_id": 17192502972,
+    "artifact_name": "evidence-bundles-50219819404",
+    "artifact_zip_sha256": "90c6f6e514a35e68f3c438bcac8488627253521df349f161c0e613ba3d4b47d6",
+    "artifact_size_bytes": 185152,
+    "artifact_retention_days": 1,
+    "artifact_retrieval_status": "expired_404",
+    "bundle_filename": "bundle-project-openstrategist-demo-83d0d063-github-bundlesha256c55b42f11eb7c40eb.json",
+    "bundle_record_count": 1448,
+    "bundle_validation_status": "passed",
+    "bundle_privacy_audit_status": "passed",
+    "coverage_unavailable_count": 0,
+    "coverage_partial_count": 2,
+    "example_evidence_id": "github:sha256:27003ecc1def43b8449a4abe22fdaefba0a6d2c9761b7741de060ae1e2472ec1"
+  },
+  "affected_records": {
+    "count": 1448,
+    "evidence_ids_sha256": "ce0a278540bfb05936ebe44b71fe2f4c5ebbf836db2dedab520dcdce29151d60",
+    "encoding": "sorted-utf8-ids-lf-trailing-newline",
+    "identity_preserved": true,
+    "bundle_reference_preserved": true
+  },
+  "decision_claim_impact": {
+    "count": 1415,
+    "evidence_ids_sha256": "1f79551d51ff312f422feff42dd8bdb30630ada1699f26bf1fff10481a34944c",
+    "encoding": "sorted-utf8-ids-lf-trailing-newline"
+  },
+  "recovery": {
+    "original_bundle_bytes_retrievable": false,
+    "synthetic_replacement_created": false,
+    "immutable_record_rewrite_allowed": false,
+    "required_resolution": "restore-exact-original-bytes-and-verify-digest"
+  }
+}
