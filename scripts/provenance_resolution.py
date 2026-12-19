@@ -122,8 +122,6 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
         if (
             bundle_metadata.get("bundle_digest") != bundle_binding["bundle_digest"]
             or bundle_metadata.get("project_id") != bundle_binding["project_id"]
-            or bundle_binding["record_count"] != manifest["source"]["bundle_record_count"]
-            or bundle_binding["record_count"] != manifest["affected_records"]["count"]
         ):
             raise ProvenanceResolutionError(f"{path}: original bundle metadata mismatch")
 
@@ -142,6 +140,11 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
             raise ProvenanceResolutionError(
                 f"{path}: affected record count mismatch: expected {expected['count']}, found {len(affected)}"
             )
+        if (
+            bundle_binding["record_count"] != manifest["source"]["bundle_record_count"]
+            or bundle_binding["record_count"] != len(affected)
+        ):
+            raise ProvenanceResolutionError(f"{path}: original bundle record count mismatch")
         actual_digest = evidence_ids_sha256(affected)
         if actual_digest != expected["evidence_ids_sha256"]:
             raise ProvenanceResolutionError(f"{path}: affected evidence identity digest mismatch")
@@ -164,5 +167,6 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
             "record_count": len(quarantined_ids),
         },
     }
+
 
 
