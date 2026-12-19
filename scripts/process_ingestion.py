@@ -12,6 +12,14 @@ try:
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger
 try:
+    from scripts.evidence_ledger_storage import load_evidence_ledger
+except ModuleNotFoundError:
+    from evidence_ledger_storage import load_evidence_ledger
+try:
+    from scripts.provenance_resolution import load_provenance_resolutions
+except ModuleNotFoundError:
+    from provenance_resolution import load_provenance_resolutions
+try:
     from scripts.pra import run_pra
 except ModuleNotFoundError:
     from pra import run_pra
@@ -47,7 +55,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
 CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
-PROJECTION_VERSION = "1"
+PROJECTION_VERSION = "2"
 PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 
@@ -195,8 +203,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     project_registry_path = root / "data" / "projects" / "registry.json"
     project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
     existing_ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
-    existing_ledger = load_json(existing_ledger_path) if existing_ledger_path.exists() else None
+    existing_ledger = (
+        load_evidence_ledger(existing_ledger_path, validate_schema=True)
+        if existing_ledger_path.exists() else None
+    )
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
+    provenance_resolution = load_provenance_resolutions(root, evidence_ledger)
     semantic_context = extract_semantic_context(root, project_registry, evidence_ledger, assessment_at)
     for addition in semantic_context["registry_additions"]:
         project = next(item for item in project_registry["projects"] if item["project_id"] == addition["project_id"])
@@ -207,6 +219,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         validate_registry(project_registry)
     inputs["semantic_context_snapshot_ids"] = sorted(item["snapshot_id"] for item in semantic_context["snapshots"])
     inputs["semantic_context_evidence_request_ids"] = sorted(item["request_id"] for item in semantic_context["evidence_requests"])
+    inputs["provenance_resolution_digest"] = provenance_resolution["resolution_digest"]
     input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
     portfolio_manifest = load_json(root / "data" / "portfolio" / "manifest.json")
     generated_at = assessment_at
@@ -233,6 +246,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         policy=load_json(root / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
         build_sha=os.environ.get("GITHUB_SHA"),
         generated_at=generated_at,
+        provenance_resolution=provenance_resolution,
     )
     decision_output_audit = audit_decision_outputs(
         pra_run, sbd_runs, nba_proposals, evidence_ledger, decision_claims
@@ -265,6 +279,8 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "decision_claims_captured": decision_claims["summary"]["captured_query_claim_count"],
             "decision_claims_reconstructed": decision_claims["summary"]["reconstructed_query_claim_count"],
             "decision_claims_blocked": decision_claims["summary"]["blocked_claim_count"],
+            "provenance_quarantined_bundle_count": provenance_resolution["summary"]["bundle_count"],
+            "provenance_quarantined_record_count": provenance_resolution["summary"]["record_count"],
             "decision_claim_traceability_ratio": decision_claims["summary"]["traceability_ratio"],
             "decision_claim_captured_query_ratio": decision_claims["summary"]["captured_query_ratio"],
             "decision_output_audit_status": decision_output_audit["status"],
@@ -281,6 +297,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         "nba_proposals": nba_proposals,
         "proposal_history": proposal_history,
         "decision_claims": decision_claims,
+        "provenance_resolution": {
+            "schema_version": provenance_resolution["schema_version"],
+            "resolution_digest": provenance_resolution["resolution_digest"],
+            "quarantined_bundle_ids": provenance_resolution["quarantined_bundle_ids"],
+            "summary": provenance_resolution["summary"],
+        },
         "decision_output_audit": decision_output_audit,
         "semantic_context": semantic_context,
         "candidates": sorted(candidates, key=lambda item: item["candidate_id"]),
