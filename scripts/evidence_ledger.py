@@ -13,9 +13,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.audit_evidence_bundle import audit_bundle
     from scripts.evidence_contract import validate_bundle
+    from scripts.evidence_ledger_storage import EvidenceLedgerStorageError, load_evidence_ledger
 except ModuleNotFoundError:
     from audit_evidence_bundle import audit_bundle
     from evidence_contract import validate_bundle
+    from evidence_ledger_storage import EvidenceLedgerStorageError, load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_SCHEMA = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
@@ -334,11 +336,11 @@ def main() -> int:
     try:
         paths = sorted(args.evidence_dir.rglob("*.json")) if args.evidence_dir.exists() else []
         registry = json.loads(args.project_registry.read_text(encoding="utf-8")) if args.project_registry else None
-        existing = json.loads(args.existing_ledger.read_text(encoding="utf-8")) if args.existing_ledger else None
+        existing = load_evidence_ledger(args.existing_ledger) if args.existing_ledger else None
         ledger = build_ledger(paths, project_registry=registry, existing_ledger=existing)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(ledger, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    except (OSError, UnicodeError, json.JSONDecodeError, EvidenceLedgerError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, EvidenceLedgerError, EvidenceLedgerStorageError) as exc:
         print(json.dumps({"status": "error", "reason": str(exc)}, sort_keys=True))
         return 2
     print(json.dumps(ledger["summary"], sort_keys=True))
