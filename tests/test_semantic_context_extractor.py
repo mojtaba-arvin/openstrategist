@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from scripts.semantic_context import extract_semantic_context
+from scripts.evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 OBSERVATION = ROOT / "data" / "human-observations" / "openstrategist-owner-observation-20261216.json"
@@ -17,7 +18,7 @@ class SemanticContextTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
-        cls.ledger = json.loads((ROOT / "data/evidence-ledger/ledger.json").read_text(encoding="utf-8"))
+        cls.ledger = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
         cls.observation = json.loads(OBSERVATION.read_text(encoding="utf-8"))
 
     def _run_temporary_observation(self, observation):
