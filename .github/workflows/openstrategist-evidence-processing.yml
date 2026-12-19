@@ -292,6 +292,10 @@ jobs:
               ledger = report.get('evidence_ledger')
               if not isinstance(ledger, dict):
                   raise SystemExit('ERROR: processing report has no Evidence Ledger')
+              ledger_schema = json.loads(Path('schemas/evidence-ledger-v1.schema.json').read_text(encoding='utf-8'))
+              schema_errors = list(Draft202012Validator(ledger_schema, format_checker=FormatChecker()).iter_errors(ledger))
+              if schema_errors:
+                  raise SystemExit(f'ERROR: Evidence Ledger schema validation failed: {schema_errors[0].message}')
               ledger_body = {key: value for key, value in ledger.items() if key != 'ledger_digest'}
               ledger_digest = hashlib.sha256(json.dumps(ledger_body, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
               summary = ledger.get('summary') or {}
