@@ -260,6 +260,7 @@ jobs:
           import os
           from pathlib import Path
           from jsonschema import Draft202012Validator, FormatChecker
+          from scripts.evidence_ledger_storage import write_evidence_ledger_storage
 
           report = json.loads(Path(os.environ['REPORT_PATH']).read_text(encoding='utf-8'))
           if os.environ['PERSIST_PROPOSALS'] == 'true':
@@ -291,6 +292,10 @@ jobs:
               ledger = report.get('evidence_ledger')
               if not isinstance(ledger, dict):
                   raise SystemExit('ERROR: processing report has no Evidence Ledger')
+              ledger_schema = json.loads(Path('schemas/evidence-ledger-v1.schema.json').read_text(encoding='utf-8'))
+              schema_errors = list(Draft202012Validator(ledger_schema, format_checker=FormatChecker()).iter_errors(ledger))
+              if schema_errors:
+                  raise SystemExit(f'ERROR: Evidence Ledger schema validation failed: {schema_errors[0].message}')
               ledger_body = {key: value for key, value in ledger.items() if key != 'ledger_digest'}
               ledger_digest = hashlib.sha256(json.dumps(ledger_body, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
               summary = ledger.get('summary') or {}
@@ -299,12 +304,13 @@ jobs:
               if summary.get('bundle_count') != len(ledger.get('bundles') or []) or summary.get('record_count') != len(ledger.get('records') or []):
                   raise SystemExit('ERROR: Evidence Ledger summary does not reconcile')
               destination = Path('data/evidence-ledger/ledger.json')
+              payload = destination.with_name('ledger.json.gz')
               destination.parent.mkdir(parents=True, exist_ok=True)
-              destination.write_text(json.dumps(ledger, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n', encoding='utf-8')
-              size_bytes = destination.stat().st_size
+              manifest = write_evidence_ledger_storage(ledger, destination, payload)
+              size_bytes = payload.stat().st_size
               if size_bytes >= 95_000_000:
-                  raise SystemExit(f'ERROR: compact Evidence Ledger is {size_bytes} bytes; shard the ledger before GitHub persistence')
-              print(f'Compact Evidence Ledger file size: {size_bytes} bytes')
+                  raise SystemExit(f'ERROR: compressed Evidence Ledger is {size_bytes} bytes; storage migration is required')
+              print(f'Compressed Evidence Ledger payload size: {size_bytes} bytes; payload SHA-256 {manifest["payload_sha256"]}')
               print(f'Verified canonical Evidence Ledger: {summary["bundle_count"]} bundles, {summary["record_count"]} records, digest {ledger_digest}')
           PY
 
@@ -318,7 +324,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          branch="fix/issue-171-proposal-history-$GITHUB_RUN_ID"
+          if [ "$PERSIST_LEDGER" = "true" ]; then
+            branch="feat/issue-70-evidence-ledger-$GITHUB_RUN_ID"
+          else
+            branch="fix/issue-171-proposal-history-$GITHUB_RUN_ID"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
@@ -326,32 +336,33 @@ jobs:
             git add data/decision-proposals/history.json
           fi
           if [ "$PERSIST_LEDGER" = "true" ]; then
-            git add data/evidence-ledger/ledger.json
+            git add data/evidence-ledger/ledger.json data/evidence-ledger/ledger.json.gz
           fi
           if git diff --cached --quiet; then
             echo "No durable proposal-history or ledger changes are required."
             exit 0
           fi
-          git commit -m "fix(nba): persist validated decision proposal history"
+          git commit -m "feat(evidence): persist validated compressed ledger and proposal history"
           git push --set-upstream origin "$branch"
           pr_body=$(cat <<EOF
           ## Summary
 
-          Persist validated Decision Proposal history from workflow run $GITHUB_RUN_ID.
+          Persist the validated Evidence Ledger and/or Decision Proposal history from workflow run $GITHUB_RUN_ID.
 
           - Every proposal is checked against the canonical Decision Proposal schema.
           - The history envelope is schema-validated and its SHA-256 digest is independently recomputed.
-          - Proposal IDs are unique; no raw provider free text is added.
+          - The Evidence Ledger payload is canonical gzip JSON; its manifest records the payload SHA-256 and canonical ledger digest.
+          - The compressed payload remains below GitHub's single-file size limit.
           - The normal feature branch/PR path is used; main is never written directly.
 
-          Refs #171, #71.
+          Refs #70, #71, #171.
           EOF
           )
           if pr_output=$(gh pr create \
             --repo "$GH_REPO" \
             --base main \
             --head "$branch" \
-            --title "fix(nba): persist validated decision proposal history" \
+            --title "feat(evidence): persist validated compressed ledger and proposal history" \
             --body "$pr_body" 2>&1); then
             printf '%s\n' "$pr_output" >> "$GITHUB_STEP_SUMMARY"
           elif grep -Eq 'not permitted to create or approve pull requests|createPullRequest' <<< "$pr_output"; then
