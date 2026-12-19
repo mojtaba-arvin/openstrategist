@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,8 @@ def load_evidence_ledger(path: Path, *, validate_schema: bool = False) -> dict[s
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise EvidenceLedgerStorageError(f"{path}: invalid Evidence Ledger JSON ({type(exc).__name__})") from None
 
+    if not isinstance(value, dict):
+        raise EvidenceLedgerStorageError("Evidence Ledger storage document must be an object")
     if value.get("storage_format") != "gzip-json":
         _validate_ledger_digest(value)
         return value
@@ -74,7 +77,7 @@ def load_evidence_ledger(path: Path, *, validate_schema: bool = False) -> dict[s
         raise EvidenceLedgerStorageError("compressed Evidence Ledger payload digest mismatch")
     try:
         ledger = json.loads(gzip.decompress(compressed).decode("utf-8"))
-    except (OSError, EOFError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, EOFError, UnicodeError, json.JSONDecodeError, zlib.error) as exc:
         raise EvidenceLedgerStorageError(f"{payload_path}: invalid gzip Evidence Ledger payload ({type(exc).__name__})") from None
     _validate_ledger_digest(ledger)
     if ledger.get("ledger_id") != manifest["ledger_id"]:
