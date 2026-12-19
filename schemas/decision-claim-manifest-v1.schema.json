@@ -33,7 +33,6 @@
         "policy_digest",
         "bundle_schema_sha256",
         "ledger_schema_sha256",
-        "provenance_resolution_digest",
         "planner_version",
         "build_sha"
       ],
