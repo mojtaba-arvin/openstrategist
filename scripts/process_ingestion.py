@@ -55,7 +55,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
 CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
-PROJECTION_VERSION = "1"
+PROJECTION_VERSION = "2"
 PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 
