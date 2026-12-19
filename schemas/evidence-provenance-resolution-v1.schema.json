@@ -128,13 +128,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "original_bundle_bytes_retrievable",
+        "original_collector_artifact_retrievable",
         "synthetic_replacement_created",
         "immutable_record_rewrite_allowed",
         "required_resolution"
       ],
       "properties": {
-        "original_bundle_bytes_retrievable": { "const": false },
+        "original_collector_artifact_retrievable": { "const": false },
         "synthetic_replacement_created": { "const": false },
         "immutable_record_rewrite_allowed": { "const": false },
         "required_resolution": {
