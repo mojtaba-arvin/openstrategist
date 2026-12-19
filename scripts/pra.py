@@ -14,10 +14,12 @@ try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry, resolve_source_attribution
     from scripts.freshness import assess_record_freshness, aggregate_freshness, FRESHNESS_POLICY_VERSION
+    from scripts.evidence_ledger_storage import load_evidence_ledger
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry, resolve_source_attribution
     from freshness import assess_record_freshness, aggregate_freshness, FRESHNESS_POLICY_VERSION
+    from evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 PRA_SCHEMA = ROOT / "schemas" / "pra-run-v1.schema.json"
@@ -318,7 +320,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = run_pra(_load(args.registry), _load(args.ledger), _load(args.portfolio_manifest), generated_at=args.generated_at)
+        report = run_pra(_load(args.registry), load_evidence_ledger(args.ledger), _load(args.portfolio_manifest), generated_at=args.generated_at)
         _validate_schema(report, PRA_SCHEMA, "PRA run")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")

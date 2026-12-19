@@ -11,9 +11,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.evidence_ledger import build_ledger, digest
     from scripts.project_registry import validate_registry
+    from scripts.evidence_ledger_storage import load_evidence_ledger
 except ModuleNotFoundError:
     from evidence_ledger import build_ledger, digest
     from project_registry import validate_registry
+    from evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
@@ -410,7 +412,7 @@ def main() -> int:
         prior_proposals = []
         if args.prior_proposals:
             prior_proposals = _load_prior_proposals(args.prior_proposals)
-        report = run_nba(_load(args.registry), _load(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes, prior_proposals=prior_proposals)
+        report = run_nba(_load(args.registry), load_evidence_ledger(args.ledger), _load(args.pra_run), _load(args.sbd_run), args.project_id, prior_outcomes=prior_outcomes, prior_proposals=prior_proposals)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, NBAError, ValueError) as exc:
