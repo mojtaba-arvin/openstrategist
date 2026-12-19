@@ -45,6 +45,7 @@ def make_manifest(ledger: dict, bundle_id: str) -> dict:
         if bundle_id in record.get("bundle_ids", [])
     ]
     affected = sorted(record["evidence_id"] for record in affected_records)
+    bundle_metadata = next(item for item in ledger["bundles"] if item["bundle_id"] == bundle_id)
     return {
         "schema_version": "1.0",
         "normalizer_version": "1",
@@ -52,6 +53,11 @@ def make_manifest(ledger: dict, bundle_id: str) -> dict:
         "status": "quarantined",
         "migration_date": "2026-12-19",
         "bundle_id": bundle_id,
+        "bundle_binding": {
+            "bundle_digest": bundle_metadata["bundle_digest"],
+            "project_id": bundle_metadata["project_id"],
+            "record_count": len(affected),
+        },
         "reason": "The original source artifact is unavailable.",
         "ledger_binding": {
             "ledger_id": ledger["ledger_id"],
@@ -148,6 +154,15 @@ class ProvenanceResolutionTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceResolutionError, "identity digest mismatch"):
             load_provenance_resolutions(self.root, self.ledger)
 
+    def test_changed_bundle_digest_fails_closed(self):
+        manifest = make_manifest(self.ledger, self.bundle["bundle_id"])
+        self.write_manifest(manifest)
+        changed_ledger = copy.deepcopy(self.ledger)
+        changed_ledger["bundles"][0]["bundle_digest"] = "0" * 64
+
+        with self.assertRaisesRegex(ProvenanceResolutionError, "original bundle metadata mismatch"):
+            load_provenance_resolutions(self.root, changed_ledger)
+
     def test_changed_record_digest_fails_closed(self):
         manifest = make_manifest(self.ledger, self.bundle["bundle_id"])
         self.write_manifest(manifest)
@@ -176,4 +191,5 @@ class ProvenanceResolutionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
