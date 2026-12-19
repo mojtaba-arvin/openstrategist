@@ -33,6 +33,7 @@
         "policy_digest",
         "bundle_schema_sha256",
         "ledger_schema_sha256",
+        "provenance_resolution_digest",
         "planner_version",
         "build_sha"
       ],
@@ -54,6 +55,10 @@
           "pattern": "^[a-f0-9]{64}$"
         },
         "ledger_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "provenance_resolution_digest": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },
