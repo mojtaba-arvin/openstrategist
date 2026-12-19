@@ -17,7 +17,7 @@
   "modification_summary": null,
   "rejected_alternatives": [],
   "dissent": [],
-  "override_of": "decision:openstrategist-gather-distinguishing-evidence-2026-12-19",
+  "override_of": null,
   "review_trigger": {
     "kind": "manual_review",
     "description": "Await the project owner's explicit selection of one option from the current Proposal, or an explicit no-action decision.",
