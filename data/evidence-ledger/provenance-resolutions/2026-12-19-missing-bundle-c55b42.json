@@ -5,6 +5,11 @@
   "status": "quarantined",
   "migration_date": "2026-12-19",
   "bundle_id": "github-bundle:sha256:c55b42f11eb7c40ebe0842fcfd9b12465fdc039ed69ec2642cefc82c7b4d5c7f",
+  "bundle_binding": {
+    "bundle_digest": "8957040093e072d457b6edf8b107617e23e33d35962b98e0d44850e5ed8c9e22",
+    "project_id": "project-openstrategist-demo",
+    "record_count": 1448
+  },
   "reason": "The original GitHub Actions collector artifact was successfully produced and validated, but its one-day retention expired. GitHub now returns 404 for the exact artifact ID. The run log preserves metadata and validation receipts, not the original bundle bytes. No exact-byte restoration source has been identified in the repository or the expired Actions artifact; any independent copy must be verified before restoration.",
   "ledger_binding": {
     "ledger_id": "openstrategist-evidence-ledger",
@@ -53,3 +58,4 @@
     "required_resolution": "remain-quarantined"
   }
 }
+
