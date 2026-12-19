@@ -374,9 +374,10 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
         "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids,
         "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
-        "provenance_resolution_digest": resolution_digest,
-        "quarantined_bundle_ids": project_quarantined_bundle_ids,
     }
+    if project_quarantined_bundle_ids:
+        proposal_inputs["provenance_resolution_digest"] = resolution_digest
+        proposal_inputs["quarantined_bundle_ids"] = project_quarantined_bundle_ids
     proposal_id = "decision-proposal:sha256:" + digest(proposal_inputs)
     report = {
         "schema_version": "1.0", "proposal_id": proposal_id, "version": 1,
@@ -387,7 +388,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "assessment_window": assessment_window, "constraints": project_constraints,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
-        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, "provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids},
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, **({"provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids} if project_quarantined_bundle_ids else {})},
         "evidence_requests": current_requests,
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
