@@ -35,6 +35,8 @@
   "affected_records": {
     "count": 1448,
     "evidence_ids_sha256": "ce0a278540bfb05936ebe44b71fe2f4c5ebbf836db2dedab520dcdce29151d60",
+    "record_identity_sha256": "39714f868dd9f04453d2356c5cd3875b467f3912a713d43ce696b3edddc5c0fa",
+    "record_identity_encoding": "sorted-utf8-evidence-id-tab-record-digest-lf-trailing-newline",
     "encoding": "sorted-utf8-ids-lf-trailing-newline",
     "identity_preserved": true,
     "bundle_reference_preserved": true
