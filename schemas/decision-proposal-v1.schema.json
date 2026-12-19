@@ -174,7 +174,9 @@
           "items": {
             "type": "string"
           }
-        }
+        },
+        "provenance_resolution_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "quarantined_bundle_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "problem_statement": {

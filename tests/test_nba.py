@@ -91,6 +91,33 @@ class NBATests(unittest.TestCase):
         self.assertIsNone(proposal["baseline"]["value"])
         self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
 
+    def test_quarantined_project_bundle_withholds_recommendation(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra, sbd = proposal_inputs(registry, ledger)
+        resolution_digest = "d" * 64
+        proposal = run_nba(
+            registry, ledger, pra, sbd, PROJECT_ID,
+            provenance_resolution={
+                "resolution_digest": resolution_digest,
+                "quarantined_bundle_ids": [bundle["bundle_id"]],
+            },
+        )
+
+        Draft202012Validator(
+            json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(proposal)
+        self.assertIsNone(proposal["recommended_option_id"])
+        self.assertEqual(proposal["comparison_result"], "insufficient_evidence_to_recommend")
+        self.assertEqual(proposal["upstream"]["provenance_resolution_digest"], resolution_digest)
+        self.assertEqual(proposal["upstream"]["quarantined_bundle_ids"], [bundle["bundle_id"]])
+        self.assertTrue(any("Restore and verify the exact original bytes" in item for item in proposal["dependencies"]))
+
     def test_multiple_objectives_require_decision_specific_selection(self):
         registry = registry_with_objective()
         registry["projects"][0]["objectives"].append({

@@ -100,11 +100,26 @@ def _unambiguous_contract_owner(contracts: list[dict[str, Any]], field: str) -> 
     return next(iter(unique)) if len(unique) == 1 else None
 
 
-def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None, provenance_resolution: dict[str, Any] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     _validate(sbd_run, SBD_SCHEMA, "SBD run")
     validated_ledger = build_ledger([], project_registry=registry, existing_ledger=ledger)
+    provenance_resolution = provenance_resolution or {
+        "resolution_digest": digest([]),
+        "quarantined_bundle_ids": [],
+    }
+    resolution_digest = provenance_resolution.get("resolution_digest")
+    quarantined_bundle_ids = provenance_resolution.get("quarantined_bundle_ids", [])
+    if not isinstance(resolution_digest, str) or len(resolution_digest) != 64:
+        raise NBAError("provenance resolution digest is missing or invalid")
+    if any(char not in "0123456789abcdef" for char in resolution_digest):
+        raise NBAError("provenance resolution digest is missing or invalid")
+    if not isinstance(quarantined_bundle_ids, list) or any(
+        not isinstance(item, str) or not item for item in quarantined_bundle_ids
+    ):
+        raise NBAError("provenance resolution bundle IDs are invalid")
+    quarantined_bundle_ids = sorted(set(quarantined_bundle_ids))
     if pra_run["inputs"]["registry_digest"] != digest(registry) or sbd_run["inputs"]["registry_digest"] != digest(registry):
         raise NBAError("upstream assessment runs do not match the supplied project registry")
     if pra_run["inputs"]["ledger_digest"] != validated_ledger["ledger_digest"] or sbd_run["inputs"]["ledger_digest"] != validated_ledger["ledger_digest"]:
@@ -115,6 +130,11 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     if project_id not in projects:
         raise NBAError(f"unknown Strategic Project: {project_id}")
     project = projects[project_id]
+    project_quarantined_bundle_ids = sorted(
+        item["bundle_id"]
+        for item in validated_ledger["bundles"]
+        if item["project_id"] == project_id and item["bundle_id"] in set(quarantined_bundle_ids)
+    )
     objectives = project["objectives"]
     hypotheses = sbd_run["candidates"]
     hypothesis_ids = [item["hypothesis_id"] for item in hypotheses]
@@ -335,11 +355,29 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     if recommended_option_id is None and comparison_result == "insufficient_evidence_to_recommend":
         recommended_option_id = None
 
+    if project_quarantined_bundle_ids:
+        recommended_option_id = None
+        comparison_result = "insufficient_evidence_to_recommend"
+        leading, lagging = [], []
+        expected_mechanism = "No recommendation is issued while source-bundle provenance remains quarantined."
+        problem_statement += (
+            " A recommendation is withheld until the original source bundle is restored and its exact bytes "
+            "are verified; quarantined evidence cannot qualify a proposal."
+        )
+        proposal_dependencies.append(
+            "Restore and verify the exact original bytes for quarantined source bundle(s): "
+            + ", ".join(project_quarantined_bundle_ids)
+            + "."
+        )
+
     proposal_inputs = {
         "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
         "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids,
         "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
     }
+    if project_quarantined_bundle_ids:
+        proposal_inputs["provenance_resolution_digest"] = resolution_digest
+        proposal_inputs["quarantined_bundle_ids"] = project_quarantined_bundle_ids
     proposal_id = "decision-proposal:sha256:" + digest(proposal_inputs)
     report = {
         "schema_version": "1.0", "proposal_id": proposal_id, "version": 1,
@@ -350,7 +388,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "assessment_window": assessment_window, "constraints": project_constraints,
             "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
         },
-        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids},
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, **({"provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids} if project_quarantined_bundle_ids else {})},
         "evidence_requests": current_requests,
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,

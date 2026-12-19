@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/evidence-provenance-resolution-v1.schema.json",
+  "title": "OpenStrategist Evidence Provenance Resolution v1",
+  "description": "Versioned, append-only resolution record for evidence whose original bundle bytes are unavailable. It preserves original bundle and evidence identities and fails closed when the bound ledger changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "normalizer_version",
+    "resolution_id",
+    "status",
+    "migration_date",
+    "bundle_id",
+    "bundle_binding",
+    "reason",
+    "ledger_binding",
+    "source",
+    "affected_records",
+    "decision_claim_impact",
+    "recovery"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "normalizer_version": { "const": "1" },
+    "resolution_id": {
+      "type": "string",
+      "pattern": "^provenance-resolution:[a-z0-9-]+$"
+    },
+    "status": { "enum": ["quarantined"] },
+    "migration_date": { "type": "string", "format": "date" },
+    "bundle_id": {
+      "type": "string",
+      "pattern": "^github-bundle:sha256:[a-f0-9]{64}$"
+    },
+    "bundle_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundle_digest", "project_id", "record_count"],
+      "properties": {
+        "bundle_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "project_id": { "type": "string", "minLength": 1 },
+        "record_count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ledger_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ledger_id",
+        "schema_version",
+        "normalizer_version",
+        "ledger_digest",
+        "record_count"
+      ],
+      "properties": {
+        "ledger_id": { "type": "string", "minLength": 1 },
+        "schema_version": { "type": "string", "minLength": 1 },
+        "normalizer_version": { "type": "string", "minLength": 1 },
+        "ledger_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "record_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflow_path",
+        "workflow_run_id",
+        "source_sha",
+        "run_created_at",
+        "artifact_id",
+        "artifact_name",
+        "artifact_zip_sha256",
+        "artifact_size_bytes",
+        "artifact_retention_days",
+        "artifact_retrieval_status",
+        "bundle_filename",
+        "bundle_record_count",
+        "bundle_validation_status",
+        "bundle_privacy_audit_status",
+        "coverage_unavailable_count",
+        "coverage_partial_count",
+        "example_evidence_id"
+      ],
+      "properties": {
+        "workflow_path": { "type": "string", "minLength": 1 },
+        "workflow_run_id": { "type": "integer", "minimum": 1 },
+        "source_sha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "run_created_at": { "type": "string", "format": "date-time" },
+        "artifact_id": { "type": "integer", "minimum": 1 },
+        "artifact_name": { "type": "string", "minLength": 1 },
+        "artifact_zip_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "artifact_size_bytes": { "type": "integer", "minimum": 1 },
+        "artifact_retention_days": { "type": "integer", "minimum": 1 },
+        "artifact_retrieval_status": { "enum": ["expired_404", "not_found", "unavailable"] },
+        "bundle_filename": { "type": "string", "minLength": 1 },
+        "bundle_record_count": { "type": "integer", "minimum": 1 },
+        "bundle_validation_status": { "enum": ["passed", "failed", "not_checked"] },
+        "bundle_privacy_audit_status": { "enum": ["passed", "failed", "not_checked"] },
+        "coverage_unavailable_count": { "type": "integer", "minimum": 0 },
+        "coverage_partial_count": { "type": "integer", "minimum": 0 },
+        "example_evidence_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "affected_records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "evidence_ids_sha256",
+        "record_identity_sha256",
+        "record_identity_encoding",
+        "encoding",
+        "identity_preserved",
+        "bundle_reference_preserved"
+      ],
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "evidence_ids_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "record_identity_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "record_identity_encoding": { "const": "sorted-utf8-evidence-id-tab-record-digest-lf-trailing-newline" },
+        "encoding": { "const": "sorted-utf8-ids-lf-trailing-newline" },
+        "identity_preserved": { "const": true },
+        "bundle_reference_preserved": { "const": true }
+      }
+    },
+    "decision_claim_impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "evidence_ids_sha256", "encoding"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "evidence_ids_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "encoding": { "const": "sorted-utf8-ids-lf-trailing-newline" }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original_collector_artifact_retrievable",
+        "synthetic_replacement_created",
+        "immutable_record_rewrite_allowed",
+        "required_resolution"
+      ],
+      "properties": {
+        "original_collector_artifact_retrievable": { "const": false },
+        "synthetic_replacement_created": { "const": false },
+        "immutable_record_rewrite_allowed": { "const": false },
+        "required_resolution": {
+          "enum": ["restore-exact-original-bytes-and-verify-digest", "remain-quarantined"]
+        }
+      }
+    }
+  }
+}
+
