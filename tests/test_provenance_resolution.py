@@ -13,6 +13,7 @@ from scripts.provenance_resolution import (
     ProvenanceResolutionError,
     evidence_ids_sha256,
     load_provenance_resolutions,
+    record_identity_sha256,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,11 +40,11 @@ def make_bundle() -> dict:
 
 
 def make_manifest(ledger: dict, bundle_id: str) -> dict:
-    affected = sorted(
-        record["evidence_id"]
-        for record in ledger["records"]
+    affected_records = [
+        record for record in ledger["records"]
         if bundle_id in record.get("bundle_ids", [])
-    )
+    ]
+    affected = sorted(record["evidence_id"] for record in affected_records)
     return {
         "schema_version": "1.0",
         "normalizer_version": "1",
@@ -81,6 +82,8 @@ def make_manifest(ledger: dict, bundle_id: str) -> dict:
         "affected_records": {
             "count": len(affected),
             "evidence_ids_sha256": evidence_ids_sha256(affected),
+            "record_identity_sha256": record_identity_sha256(affected_records),
+            "record_identity_encoding": "sorted-utf8-evidence-id-tab-record-digest-lf-trailing-newline",
             "encoding": "sorted-utf8-ids-lf-trailing-newline",
             "identity_preserved": True,
             "bundle_reference_preserved": True,
@@ -145,6 +148,15 @@ class ProvenanceResolutionTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceResolutionError, "identity digest mismatch"):
             load_provenance_resolutions(self.root, self.ledger)
 
+    def test_changed_record_digest_fails_closed(self):
+        manifest = make_manifest(self.ledger, self.bundle["bundle_id"])
+        self.write_manifest(manifest)
+        changed_ledger = copy.deepcopy(self.ledger)
+        changed_ledger["records"][0]["record_digest"] = "0" * 64
+
+        with self.assertRaisesRegex(ProvenanceResolutionError, "immutable record digest set mismatch"):
+            load_provenance_resolutions(self.root, changed_ledger)
+
     def test_ledger_identity_mismatch_fails_closed(self):
         manifest = make_manifest(self.ledger, self.bundle["bundle_id"])
         manifest["ledger_binding"]["ledger_id"] = "another-ledger"
@@ -164,3 +176,4 @@ class ProvenanceResolutionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
