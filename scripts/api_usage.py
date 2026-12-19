@@ -108,6 +108,15 @@ class ApiUsageCollector:
         }
 
 
+def record_api_request(usage: ApiUsageCollector | None, **values: Any) -> None:
+    """Record telemetry best-effort; accounting must never change collection behavior."""
+    if usage is not None:
+        try:
+            usage.record(**values)
+        except Exception:
+            pass
+
+
 def write_usage_artifact(usage: ApiUsageCollector, path: str | Path | None = None) -> bool:
     target_value = path or os.environ.get("GATEWAY_API_USAGE_FILE")
     if not target_value:
@@ -118,5 +127,5 @@ def write_usage_artifact(usage: ApiUsageCollector, path: str | Path | None = Non
             encoding="utf-8",
         )
         return True
-    except OSError:
+    except Exception:
         return False
