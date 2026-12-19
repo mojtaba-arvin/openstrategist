@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-gather-distinguishing-evidence-2026-12-19",
+  "proposal_id": "decision-proposal:sha256:f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "modified",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-19T06:59:06.517Z",
+  "decision_at": "2026-12-19T06:59:06.517Z",
+  "rationale": "The project owner explicitly approved the gather-distinguishing-evidence option in the current ChatGPT conversation on 2026-12-19. Authorization is limited to the proposal's bounded, read-only evidence collection. It does not authorize either falsification hypothesis, any repository or product mutation, or causal claims. Reassess the exact collected evidence and preserve an inconclusive or not-attributable result if the alternatives remain indistinguishable.",
+  "selected_option_id": "gather-distinguishing-evidence",
+  "modification_summary": "Owner approved the proposal's explicit gather-distinguishing-evidence option; retain the bounded read-only scope and all existing privacy, page-cap, and attribution constraints.",
+  "rejected_alternatives": [
+    {
+      "option_id": "test-936ea00570a37563",
+      "rationale": "Not selected by the owner; no falsification test, defer, or no-action alternative is authorized by this decision."
+    },
+    {
+      "option_id": "test-f9cb8069bc635e8f",
+      "rationale": "Not selected by the owner; no falsification test, defer, or no-action alternative is authorized by this decision."
+    },
+    {
+      "option_id": "defer-until-trigger",
+      "rationale": "Not selected by the owner; no falsification test, defer, or no-action alternative is authorized by this decision."
+    },
+    {
+      "option_id": "no-action",
+      "rationale": "Not selected by the owner; no falsification test, defer, or no-action alternative is authorized by this decision."
+    }
+  ],
+  "dissent": [],
+  "override_of": null,
+  "review_trigger": {
+    "kind": "event",
+    "description": "Review the bounded collector result and the exact-corpus reassessment after the linked Gateway execution completes.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "decision-proposal:sha256:f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f"
+  ],
+  "not_reviewed_reason": null
+}
