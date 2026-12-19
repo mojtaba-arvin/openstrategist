@@ -12,6 +12,7 @@
     "status",
     "migration_date",
     "bundle_id",
+    "bundle_binding",
     "reason",
     "ledger_binding",
     "source",
@@ -31,6 +32,16 @@
     "bundle_id": {
       "type": "string",
       "pattern": "^github-bundle:sha256:[a-f0-9]{64}$"
+    },
+    "bundle_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundle_digest", "project_id", "record_count"],
+      "properties": {
+        "bundle_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "project_id": { "type": "string", "minLength": 1 },
+        "record_count": { "type": "integer", "minimum": 1 }
+      }
     },
     "reason": {
       "type": "string",
@@ -148,3 +159,4 @@
     }
   }
 }
+
