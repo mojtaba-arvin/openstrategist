@@ -28,6 +28,16 @@ def evidence_ids_sha256(evidence_ids: list[str]) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
+def record_identity_sha256(records: list[dict[str, Any]]) -> str:
+    """Hash immutable evidence_id/record_digest pairs in stable order."""
+    ordered = sorted(records, key=lambda item: item["evidence_id"])
+    material = "".join(
+        f"{item['evidence_id']}\t{item['record_digest']}\n"
+        for item in ordered
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
 def _load_json(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -101,11 +111,16 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
         ):
             raise ProvenanceResolutionError(f"{path}: Evidence Ledger identity or normalizer binding mismatch")
 
-        affected = sorted({
-            record["evidence_id"]
-            for record in records
+        affected_records = [
+            record for record in records
             if bundle_id in record.get("bundle_ids", [])
-        })
+        ]
+        affected = sorted(record["evidence_id"] for record in affected_records)
+        if len(affected) != len(set(affected)):
+            raise ProvenanceResolutionError(f"{path}: duplicate evidence IDs in affected ledger records")
+        if any(not isinstance(record.get("record_digest"), str) for record in affected_records):
+            raise ProvenanceResolutionError(f"{path}: affected record is missing its immutable record_digest")
+
         expected = manifest["affected_records"]
         if len(affected) != expected["count"]:
             raise ProvenanceResolutionError(
@@ -114,6 +129,9 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
         actual_digest = evidence_ids_sha256(affected)
         if actual_digest != expected["evidence_ids_sha256"]:
             raise ProvenanceResolutionError(f"{path}: affected evidence identity digest mismatch")
+        actual_record_identity_digest = record_identity_sha256(affected_records)
+        if actual_record_identity_digest != expected["record_identity_sha256"]:
+            raise ProvenanceResolutionError(f"{path}: immutable record digest set mismatch")
 
         quarantined_ids.update(affected)
         manifests.append(manifest)
@@ -130,3 +148,4 @@ def load_provenance_resolutions(root: Path, ledger: dict[str, Any]) -> dict[str,
             "record_count": len(quarantined_ids),
         },
     }
+
