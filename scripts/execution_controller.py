@@ -233,6 +233,9 @@ def _validate_human_decision(
         and isinstance(record.get("modification_summary"), str)
         and bool(record["modification_summary"].strip())
     )
+    owner_accepted_unrecommended_selection = (
+        record.get("disposition") == "accepted" and recommended_option_id is None
+    )
     if (
         record.get("project_id") != project_id
         or record.get("proposal_version") != latest.get("version")
@@ -240,7 +243,11 @@ def _validate_human_decision(
         or record.get("owner_status") != "assigned"
         or decision_owner.get("actor_id") != owner.get("login")
         or selected_option is None
-        or (not selection_matches_recommendation and not owner_modified_selection)
+        or (
+            not selection_matches_recommendation
+            and not owner_modified_selection
+            and not owner_accepted_unrecommended_selection
+        )
         or selected_option.get("option_type") not in allowed_option_types.get(workflow, set())
         or not record.get("decision_at")
         or not record.get("recorded_at")
