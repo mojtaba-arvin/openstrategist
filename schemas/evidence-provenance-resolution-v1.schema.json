@@ -102,6 +102,8 @@
       "required": [
         "count",
         "evidence_ids_sha256",
+        "record_identity_sha256",
+        "record_identity_encoding",
         "encoding",
         "identity_preserved",
         "bundle_reference_preserved"
@@ -109,6 +111,8 @@
       "properties": {
         "count": { "type": "integer", "minimum": 1 },
         "evidence_ids_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "record_identity_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "record_identity_encoding": { "const": "sorted-utf8-evidence-id-tab-record-digest-lf-trailing-newline" },
         "encoding": { "const": "sorted-utf8-ids-lf-trailing-newline" },
         "identity_preserved": { "const": true },
         "bundle_reference_preserved": { "const": true }
