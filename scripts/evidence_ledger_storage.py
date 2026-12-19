@@ -160,7 +160,6 @@ def write_evidence_ledger_storage(
     if manifest_path.parent.resolve() != payload_path.parent.resolve():
         raise EvidenceLedgerStorageError("manifest and compressed payload must share a directory")
     _validate_ledger_digest(ledger)
-    _validate_ledger_schema(ledger)
     raw = _canonical_bytes(ledger)
     compressed = gzip.compress(raw, compresslevel=9, mtime=0)
     payload_digest = hashlib.sha256(compressed).hexdigest()
