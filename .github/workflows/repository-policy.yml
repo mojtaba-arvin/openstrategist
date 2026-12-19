@@ -1,4 +1,5 @@
 name: Repository policy
+run-name: Repository policy / ${{ inputs.gateway_request_id || github.run_id }}
 
 on:
   pull_request:
