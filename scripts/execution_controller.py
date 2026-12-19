@@ -334,7 +334,7 @@ def build_execution_plan(
                                 break
                             window_start = _parse_iso_datetime(window["start"])
                             window_end = _parse_iso_datetime(window["end"])
-                            if window_start < action_at or window_end <= window_start:
+                            if action_at < window_start or action_at >= window_end or window_end <= window_start:
                                 evidence_error = "measurement_contract_window_invalid"
                                 break
                         for evidence_id in sorted(required_evidence_ids):
