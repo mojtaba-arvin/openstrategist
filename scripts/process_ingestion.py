@@ -235,6 +235,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             project_registry, evidence_ledger, pra_run, sbd_run,
             sbd_run["inputs"]["project_id"],
             prior_proposals=prior_proposal_history["proposals"],
+            provenance_resolution=provenance_resolution,
         )
         for sbd_run in sbd_runs
     ]
