@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -18,6 +19,27 @@ _ROUTE_SEGMENTS = {
     "pulls", "releases", "rulesets", "tags", "topics",
 }
 _GIT_SEGMENTS = {"blobs", "commits", "ref", "refs", "trees"}
+_NUMERIC_HEADERS = {"x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-used", "x-ratelimit-reset"}
+
+
+def safe_rate_limit_headers(headers: Any) -> dict[str, str]:
+    normalized = {str(key).lower(): str(value).strip() for key, value in (headers or {}).items()}
+    result: dict[str, str] = {}
+    for key in _SAFE_HEADERS:
+        value = normalized.get(key)
+        if not value or len(value) > 80 or any(ord(char) < 32 for char in value):
+            continue
+        if key in _NUMERIC_HEADERS and not value.isdigit():
+            continue
+        if key == "x-ratelimit-resource" and not value.replace("_", "").isalnum():
+            continue
+        if key == "retry-after" and not (value.isdigit() or value.replace(".", "", 1).isdigit()):
+            try:
+                parsedate_to_datetime(value)
+            except (TypeError, ValueError, OverflowError):
+                continue
+        result[key] = value
+    return result
 
 
 def normalize_route_family(endpoint: str, api_family: str = "rest") -> str:
@@ -66,11 +88,7 @@ class ApiUsageCollector:
         method = method.upper() if isinstance(method, str) and method.isalpha() and len(method) <= 12 else "OTHER"
         route = normalize_route_family(endpoint, api_family)
         status = _status_class(status_code)
-        safe_headers = {
-            str(key).lower(): str(value)
-            for key, value in (headers.items() if hasattr(headers, "items") else [])
-            if str(key).lower() in _SAFE_HEADERS
-        }
+        safe_headers = safe_rate_limit_headers(headers)
         resource = safe_headers.get("x-ratelimit-resource", "unknown")
         duration = max(0, int(elapsed_ms))
         key = (credential_kind, api_family, method, route, status, resource)
