@@ -19,6 +19,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from scripts.api_usage import ApiUsageCollector, record_api_request, write_usage_artifact
+
 
 API_ROOT = "https://api.github.com"
 API_VERSION = "2022-11-28"
@@ -100,9 +102,14 @@ def load_token() -> str:
 
 
 class GitHubClient:
-    def __init__(self, token: str, timeout: int = 30):
+    def __init__(self, token: str, timeout: int = 30, *, credential_kind: str = "unknown",
+                 usage_collector: ApiUsageCollector | None = None):
+        if credential_kind not in {"installation", "app_jwt", "user", "job_token", "anonymous", "unknown"}:
+            raise ValueError("unsupported API usage credential classification")
         self._token = token
         self._timeout = timeout
+        self._credential_kind = credential_kind
+        self._usage_collector = usage_collector
 
     def get_json(self, url: str) -> tuple[Any, dict[str, str]]:
         request = urllib.request.Request(
@@ -115,10 +122,18 @@ class GitHubClient:
             },
             method="GET",
         )
+        started = time.monotonic()
         try:
             with urllib.request.urlopen(request, timeout=self._timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = response.read()
                 headers = {key.lower(): value for key, value in response.headers.items()}
+                if self._usage_collector is not None:
+                    record_api_request(self._usage_collector,
+                        credential_kind=self._credential_kind, api_family="rest", method="GET",
+                        endpoint=url, status_code=response.status,
+                        elapsed_ms=int((time.monotonic() - started) * 1000), headers=response.headers,
+                    )
+                payload = json.loads(raw.decode("utf-8"))
                 return payload, headers
         except urllib.error.HTTPError as exc:
             message = "GitHub API request failed"
@@ -133,8 +148,20 @@ class GitHubClient:
                 message = "HTTP 401 (credential is invalid or expired)"
             elif exc.code == 429:
                 message = "HTTP 429 (secondary rate limit)"
+            if self._usage_collector is not None:
+                self._usage_collector.record(
+                    credential_kind=self._credential_kind, api_family="rest", method="GET",
+                    endpoint=url, status_code=exc.code,
+                    elapsed_ms=int((time.monotonic() - started) * 1000), headers=exc.headers,
+                )
             raise GitHubAPIError(exc.code, message) from None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            if self._usage_collector is not None and isinstance(exc, (urllib.error.URLError, TimeoutError)):
+                self._usage_collector.record(
+                    credential_kind=self._credential_kind, api_family="rest", method="GET",
+                    endpoint=url, status_code=None,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
             raise RuntimeError(f"GitHub API transport/response error: {type(exc).__name__}") from None
 
     @staticmethod
@@ -734,7 +761,7 @@ def write_bundles(
     return written
 
 
-def main() -> int:
+def _main(usage: ApiUsageCollector | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--mapping", type=Path, help="JSON project-to-repository mapping")
@@ -769,7 +796,8 @@ def main() -> int:
         return 2
 
     capture_method = "github_actions" if os.environ.get("GITHUB_ACTIONS") == "true" else "cli"
-    client = GitHubClient(token)
+    credential_kind = os.environ.get("GATEWAY_API_USAGE_CREDENTIAL_KIND", "unknown")
+    client = GitHubClient(token, credential_kind=credential_kind, usage_collector=usage)
     if args.repository:
         project = {"project_id": args.project_id, "repositories": [args.repository]}
         try:
@@ -817,6 +845,15 @@ def main() -> int:
             f"coverage_unavailable={unavailable} coverage_partial={partial} path={path}"
         )
     return 0
+
+
+def main() -> int:
+    usage = ApiUsageCollector("openstrategist.github_collector", "OPENSTRATEGIST-SOURCE")
+    try:
+        return _main(usage if os.environ.get("GATEWAY_API_USAGE_FILE") else None)
+    finally:
+        if os.environ.get("GATEWAY_API_USAGE_FILE"):
+            write_usage_artifact(usage)
 
 
 if __name__ == "__main__":
