@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-current-proposal-not-reviewed-2026-12-19",
+  "proposal_id": "decision-proposal:sha256:f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "not_reviewed",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-19T09:13:07Z",
+  "decision_at": null,
+  "rationale": "This record corrects a prior accepted record that inferred an owner choice from a general request to proceed. The project owner has not explicitly selected any option in the current Proposal. No option is accepted, and no workflow dispatch or execution authorization may be inferred.",
+  "selected_option_id": null,
+  "modification_summary": null,
+  "rejected_alternatives": [],
+  "dissent": [],
+  "override_of": "decision:openstrategist-gather-distinguishing-evidence-2026-12-19",
+  "review_trigger": {
+    "kind": "manual_review",
+    "description": "Await the project owner's explicit selection of one option from the current Proposal, or an explicit no-action decision.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [],
+  "evidence_refs": [
+    "decision-proposal:sha256:f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f",
+    "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+    "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+    "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+    "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+    "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6",
+    "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
+    "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7",
+    "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"
+  ],
+  "not_reviewed_reason": "No explicit owner-selected Proposal option was supplied. The previous accepted record was generated from an inference and is superseded; the current Proposal remains unreviewed."
+}
