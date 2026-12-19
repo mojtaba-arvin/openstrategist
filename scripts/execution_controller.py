@@ -14,9 +14,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.autonomy_policy import build_audit_record, evaluate_action, load_policy
     from scripts.project_registry import ProjectRegistryError, validate_registry
+    from scripts.evidence_ledger_storage import load_evidence_ledger
 except ModuleNotFoundError:
     from autonomy_policy import build_audit_record, evaluate_action, load_policy
     from project_registry import ProjectRegistryError, validate_registry
+    from evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
@@ -548,7 +550,7 @@ def main() -> int:
             actor=_load(args.actor), context=_load(args.context), timestamp=args.timestamp,
             existing_execution_records=execution_ledger["records"],
             project_registry=_load(args.project_registry),
-            evidence_ledger=_load(args.evidence_ledger),
+            evidence_ledger=load_evidence_ledger(args.evidence_ledger),
             proposal_history=load_proposal_history() if args.action == "workflow.dispatch" else None,
             decision_records=load_decision_records() if args.action == "workflow.dispatch" else None,
         )
