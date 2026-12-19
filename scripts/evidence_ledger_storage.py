@@ -35,6 +35,14 @@ def _validate_ledger_digest(ledger: dict[str, Any]) -> None:
         raise EvidenceLedgerStorageError("Evidence Ledger digest mismatch")
 
 
+def _validate_ledger_schema(ledger: dict[str, Any]) -> None:
+    schema_path = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(ledger))
+    if errors:
+        raise EvidenceLedgerStorageError(f"Evidence Ledger schema error: {errors[0].message}")
+
+
 def _read_manifest(path: Path) -> dict[str, Any]:
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -59,6 +67,8 @@ def load_evidence_ledger(path: Path, *, validate_schema: bool = False) -> dict[s
         raise EvidenceLedgerStorageError("Evidence Ledger storage document must be an object")
     if value.get("storage_format") != "gzip-json":
         _validate_ledger_digest(value)
+        if validate_schema:
+            _validate_ledger_schema(value)
         return value
 
     manifest = _read_manifest(path)
@@ -89,11 +99,7 @@ def load_evidence_ledger(path: Path, *, validate_schema: bool = False) -> dict[s
     if ledger.get("summary") != manifest["summary"]:
         raise EvidenceLedgerStorageError("storage manifest summary mismatch")
     if validate_schema:
-        schema_path = ROOT / "schemas" / "evidence-ledger-v1.schema.json"
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(ledger))
-        if errors:
-            raise EvidenceLedgerStorageError(f"decompressed Evidence Ledger schema error: {errors[0].message}")
+        _validate_ledger_schema(ledger)
     return ledger
 
 
@@ -106,6 +112,7 @@ def write_evidence_ledger_storage(
     if manifest_path.parent.resolve() != payload_path.parent.resolve():
         raise EvidenceLedgerStorageError("manifest and compressed payload must share a directory")
     _validate_ledger_digest(ledger)
+    _validate_ledger_schema(ledger)
     raw = _canonical_bytes(ledger)
     compressed = gzip.compress(raw, compresslevel=9, mtime=0)
     payload_digest = hashlib.sha256(compressed).hexdigest()
