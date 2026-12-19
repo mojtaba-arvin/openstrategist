@@ -75,6 +75,14 @@ class CollectorApiUsageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported API usage credential"):
             GitHubClient("token", credential_kind="guess")
 
+    def test_malformed_rate_limit_headers_are_excluded(self):
+        usage = ApiUsageCollector("openstrategist.github_collector", "OPENSTRATEGIST-SOURCE")
+        usage.record(credential_kind="installation", api_family="rest", method="GET",
+                     endpoint="https://api.github.com/repos/o/r", status_code=403, elapsed_ms=1,
+                     headers={"X-RateLimit-Remaining": "0;private", "X-RateLimit-Resource": "core/private",
+                              "Retry-After": "untrusted header value"})
+        self.assertEqual(usage.snapshot()["rate_limits"], [])
+
     def test_telemetry_recording_failure_is_best_effort(self):
         class BrokenCollector:
             def record(self, **_values):
