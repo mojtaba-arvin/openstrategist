@@ -26,7 +26,7 @@ class EvidenceLedgerStorageTests(unittest.TestCase):
     def test_compressed_storage_round_trip(self):
         manifest = write_evidence_ledger_storage(self.ledger, self.manifest, self.payload)
         self.assertEqual(manifest["storage_format"], "gzip-json")
-        self.assertEqual(load_evidence_ledger(self.manifest), self.ledger)
+        self.assertEqual(load_evidence_ledger(self.manifest, validate_schema=True), self.ledger)
         self.assertLess(self.payload.stat().st_size, len(json.dumps(self.ledger).encode("utf-8")))
 
     def test_payload_tampering_fails_closed(self):
