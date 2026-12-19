@@ -8,7 +8,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.api_usage import ApiUsageCollector, normalize_route_family, write_usage_artifact
+from scripts.api_usage import ApiUsageCollector, normalize_route_family, record_api_request, write_usage_artifact
 from scripts.github_collector import GitHubAPIError, GitHubClient
 
 
@@ -74,6 +74,12 @@ class CollectorApiUsageTests(unittest.TestCase):
     def test_unsupported_credential_classification_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported API usage credential"):
             GitHubClient("token", credential_kind="guess")
+
+    def test_telemetry_recording_failure_is_best_effort(self):
+        class BrokenCollector:
+            def record(self, **_values):
+                raise RuntimeError("telemetry failure")
+        record_api_request(BrokenCollector(), credential_kind="installation")
 
     def test_artifact_uses_schema_v1_and_is_best_effort(self):
         usage = ApiUsageCollector("openstrategist.github_collector", "OPENSTRATEGIST-SOURCE")
