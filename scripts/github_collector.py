@@ -19,7 +19,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from scripts.api_usage import ApiUsageCollector, write_usage_artifact
+from scripts.api_usage import ApiUsageCollector, record_api_request, write_usage_artifact
 
 
 API_ROOT = "https://api.github.com"
@@ -128,7 +128,7 @@ class GitHubClient:
                 raw = response.read()
                 headers = {key.lower(): value for key, value in response.headers.items()}
                 if self._usage_collector is not None:
-                    self._usage_collector.record(
+                    record_api_request(self._usage_collector,
                         credential_kind=self._credential_kind, api_family="rest", method="GET",
                         endpoint=url, status_code=response.status,
                         elapsed_ms=int((time.monotonic() - started) * 1000), headers=response.headers,
