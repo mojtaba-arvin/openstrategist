@@ -134,7 +134,9 @@
         "evidence_ids",
         "outcome_ids",
         "ledger_digest",
-        "bottleneck_signal_evidence_ids"
+        "bottleneck_signal_evidence_ids",
+        "provenance_resolution_digest",
+        "quarantined_bundle_ids"
       ],
       "properties": {
         "pra_run_id": {
@@ -174,7 +176,9 @@
           "items": {
             "type": "string"
           }
-        }
+        },
+        "provenance_resolution_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "quarantined_bundle_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "problem_statement": {

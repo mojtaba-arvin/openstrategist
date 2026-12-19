@@ -57,6 +57,10 @@
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
         },
+        "provenance_resolution_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
         "planner_version": {
           "type": "string",
           "minLength": 1
