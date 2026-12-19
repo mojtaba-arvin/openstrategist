@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstrategist.dev/schemas/evidence-ledger-storage-manifest-v1.schema.json",
+  "title": "OpenStrategist Evidence Ledger Storage Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ledger_id",
+    "normalizer_version",
+    "storage_format",
+    "payload_path",
+    "payload_sha256",
+    "ledger_digest",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "ledger_id": {
+      "const": "openstrategist-evidence-ledger"
+    },
+    "normalizer_version": {
+      "const": "1"
+    },
+    "storage_format": {
+      "const": "gzip-json"
+    },
+    "payload_path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+\\.json\\.gz$"
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "ledger_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle_count",
+        "record_count",
+        "coverage_by_status",
+        "evidence_by_class",
+        "attribution_by_state"
+      ],
+      "properties": {
+        "bundle_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "record_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage_by_status": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "evidence_by_class": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "attribution_by_state": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
