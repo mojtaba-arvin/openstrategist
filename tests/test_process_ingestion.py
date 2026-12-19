@@ -4,6 +4,7 @@ from pathlib import Path
 from scripts.process_ingestion import build_projection, collect_decision_claim_bundle_paths
 from scripts.decision_claims import build_decision_claim_manifest
 from scripts.evidence_ledger import build_ledger
+from scripts.evidence_ledger_storage import write_evidence_ledger_storage
 from scripts.source_candidates import build_github_repository_candidate
 
 def sample_bundle() -> dict:
@@ -88,6 +89,33 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertIn("no-action", [item["option_id"] for item in second["nba_proposals"][0]["options"]])
             self.assertIsNone(third["nba_proposals"][0]["recommended_option_id"])
             self.assertEqual(first["evidence_ledger"], build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")["evidence_ledger"])
+
+    def test_projection_reads_integrity_checked_compressed_existing_ledger(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = prepare_isolated_root(Path(temporary) / "repository")
+            ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+            write_evidence_ledger_storage(
+                ledger,
+                ledger_path,
+                ledger_path.with_name("ledger.json.gz"),
+            )
+            evidence_dir = Path(temporary) / "evidence"
+            candidate_dir = Path(temporary) / "candidates"
+            evidence_dir.mkdir()
+            candidate_dir.mkdir()
+
+            projection = build_projection(
+                evidence_dir,
+                candidate_dir,
+                root=root,
+                assessment_at="2026-12-11T00:00:00Z",
+            )
+
+            self.assertEqual(projection["summary"]["ledger_record_count"], 0)
+            self.assertEqual(projection["summary"]["provenance_quarantined_bundle_count"], 0)
+            self.assertEqual(projection["summary"]["provenance_quarantined_record_count"], 0)
+            self.assertEqual(projection["provenance_resolution"]["quarantined_bundle_ids"], [])
 
     def test_projection_rejects_prohibited_free_text(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
