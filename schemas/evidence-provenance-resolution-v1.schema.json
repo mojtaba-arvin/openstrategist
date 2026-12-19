@@ -26,7 +26,7 @@
       "type": "string",
       "pattern": "^provenance-resolution:[a-z0-9-]+$"
     },
-    "status": { "const": "quarantined" },
+    "status": { "enum": ["quarantined"] },
     "migration_date": { "type": "string", "format": "date" },
     "bundle_id": {
       "type": "string",
@@ -77,20 +77,20 @@
         "example_evidence_id"
       ],
       "properties": {
-        "workflow_path": { "const": ".github/workflows/collect-github-evidence.yml" },
-        "workflow_run_id": { "const": 50219819404 },
+        "workflow_path": { "type": "string", "minLength": 1 },
+        "workflow_run_id": { "type": "integer", "minimum": 1 },
         "source_sha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
         "run_created_at": { "type": "string", "format": "date-time" },
-        "artifact_id": { "const": 17192502972 },
-        "artifact_name": { "const": "evidence-bundles-50219819404" },
+        "artifact_id": { "type": "integer", "minimum": 1 },
+        "artifact_name": { "type": "string", "minLength": 1 },
         "artifact_zip_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
         "artifact_size_bytes": { "type": "integer", "minimum": 1 },
-        "artifact_retention_days": { "const": 1 },
-        "artifact_retrieval_status": { "const": "expired_404" },
+        "artifact_retention_days": { "type": "integer", "minimum": 1 },
+        "artifact_retrieval_status": { "enum": ["expired_404", "not_found", "unavailable"] },
         "bundle_filename": { "type": "string", "minLength": 1 },
         "bundle_record_count": { "type": "integer", "minimum": 1 },
-        "bundle_validation_status": { "const": "passed" },
-        "bundle_privacy_audit_status": { "const": "passed" },
+        "bundle_validation_status": { "enum": ["passed", "failed", "not_checked"] },
+        "bundle_privacy_audit_status": { "enum": ["passed", "failed", "not_checked"] },
         "coverage_unavailable_count": { "type": "integer", "minimum": 0 },
         "coverage_partial_count": { "type": "integer", "minimum": 0 },
         "example_evidence_id": { "type": "string", "minLength": 1 }
