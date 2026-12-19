@@ -1,5 +1,5 @@
 {
-  "ledger_digest": "c827c41daa7ba3c2e4de8ecada0421be892c14b2459c23051583d6c7e60b8d5c",
+  "ledger_digest": "9c57ab9ac0c34f03c4f46e20039dbb99c52442598b699c530a7eda1e16efff86",
   "ledger_id": "openstrategist-execution-ledger",
   "records": [
     {
@@ -118,6 +118,127 @@
       "source_sha": "80078a969f62f698c5cca3657d1d2ae8ff259646",
       "stop_or_rollback_status": "policy_denied",
       "timestamp": "2026-12-18T05:11:57Z"
+    },
+    {
+      "action": "workflow.dispatch",
+      "actor": {
+        "id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "base_sha": "fd2697566da1d850baca9e4fe601a0cf221cc62b",
+      "changed_paths": [
+        "schemas/decision-claim-manifest-v1.schema.json",
+        "scripts/decision_claims.py",
+        "tests/test_decision_claims.py"
+      ],
+      "checks": [
+        {
+          "conclusion": "success",
+          "head_sha": "fd2697566da1d850baca9e4fe601a0cf221cc62b",
+          "html_url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/50439791617",
+          "name": "execution-preflight",
+          "run_id": 50439791617,
+          "status": "completed"
+        }
+      ],
+      "decision_id": null,
+      "disposition": "not_executed",
+      "execution_id": "execution:sha256:c3d5077ac3c860b0460b584fcf5537a710235accdc5cbe952b0a1c10e925ee4e",
+      "gateway_request_id": "openstrategist-denied-preflight-20261219-01",
+      "head_sha": "369f9ce241862b26eb06928eab2e046e2416639a",
+      "hypothesis_ids": [
+        "sbd-hypothesis:sha256:936ea00570a375633e77207b694e967b8b5ab4bbc020ca85718e63c4ba639949",
+        "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e"
+      ],
+      "idempotency_key": "openstrategist-denied-preflight-20261219-01",
+      "input_evidence_ids": [
+        "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+        "github:sha256:187c4ba19522eb932909db7e73200f425b88b4482b8f3ddf8425e1f892cee90e",
+        "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+        "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+        "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7",
+        "github:sha256:b7c044192df0ffd85935fe354f1acd213dacd249e1139c5f14a0d9f7e82380f6",
+        "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309",
+        "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1"
+      ],
+      "measurement_contracts": [
+        {
+          "baseline": {
+            "evidence_ids": [
+              "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7"
+            ],
+            "sample_size": 1,
+            "value": 1,
+            "window": "2026-12-17T14:11:38Z/2026-12-17T14:11:49Z"
+          },
+          "cohort": "Same-repository pull requests targeting protected main with the required policy-gate check context",
+          "confounders_to_track": [
+            "Single-sample feasibility baseline; interpret as a pilot gate, not a statistically reliable rate estimate.",
+            "Production autonomy policy version and required check context.",
+            "Protected-main ruleset version and required status checks.",
+            "Workflow definition, runner image, dependency, or base-SHA changes during the evaluation window.",
+            "Concurrent pull requests and review-thread resolution."
+          ],
+          "decision_owner": "mojtaba-arvin",
+          "evaluation_window": {
+            "end": "2026-12-19T12:17:00Z",
+            "start": "2026-12-18T12:17:00Z"
+          },
+          "evidence_owner": "mojtaba-arvin",
+          "expected_direction": "maintain",
+          "indicator_id": "policy-gate-success-rate",
+          "indicator_type": "leading",
+          "metric": "Required policy-gate success rate for same-repository pull requests targeting protected main",
+          "minimum_sample_size": 1,
+          "source_resource_id": "github:repository:1484734686",
+          "stop_conditions": [
+            "The policy-gate check does not conclude success.",
+            "The required policy-gate status context is missing or changes during the window.",
+            "Branch protection cannot be verified for main.",
+            "Any unresolved review thread remains at merge time.",
+            "Admin override, bypass, force-push, or direct default-branch write would be required.",
+            "The post-action measurement is missing, outside the registered window, or lacks exact execution linkage."
+          ],
+          "target": {
+            "evidence_ids": [
+              "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"
+            ],
+            "operator": "gte",
+            "threshold_source": "Active production policy and protected-main ruleset require the policy-gate check and all required checks to succeed before a merge is permitted.",
+            "value": 1
+          },
+          "unit": "ratio"
+        }
+      ],
+      "merge_sha": null,
+      "policy_id": "openstrategist-self-owned-public-pilot",
+      "policy_version": "1.2",
+      "project_id": "project-openstrategist-demo",
+      "proposal_id": "decision-proposal:sha256:2ce7438d6d3aa0171b94616c877468ddc51fbf77ddbd63cb4f40320ba25fdc9d",
+      "repository_id": 1484734686,
+      "request_id": "openstrategist-denied-preflight-20261219-01",
+      "result": {
+        "artifact_id": 17290105835,
+        "artifact_name": "execution-preflight-50439791617",
+        "decision": {
+          "action": "workflow.dispatch",
+          "allowed": false,
+          "policy_id": "openstrategist-self-owned-public-pilot",
+          "policy_version": "1.2",
+          "reason": "measurement_contract_window_invalid",
+          "repository_id": 1484734686
+        },
+        "execution_plan_sha256": "84a33dc84d5ead91387b161823ce421c9cf23d8980bce44705a1b3aabfbac337",
+        "execution_record_id": "execution:sha256:c3d5077ac3c860b0460b584fcf5537a710235accdc5cbe952b0a1c10e925ee4e",
+        "preflight_disposition": "denied",
+        "preflight_head_sha": "fd2697566da1d850baca9e4fe601a0cf221cc62b",
+        "preflight_run_id": 50439791617,
+        "preflight_run_url": "https://github.com/mojtaba-arvin/openstrategist/actions/runs/50439791617"
+      },
+      "schema_version": "1.1",
+      "source_sha": "369f9ce241862b26eb06928eab2e046e2416639a",
+      "stop_or_rollback_status": "policy_denied",
+      "timestamp": "2026-12-19T03:56:36Z"
     }
   ],
   "schema_version": "1.0"
