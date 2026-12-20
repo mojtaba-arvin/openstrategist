@@ -3,6 +3,16 @@ name: Cancel validation for closed pull requests
 on:
   pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pull_request_number:
+        description: Closed pull request number to recover
+        required: true
+        type: number
+      expected_head_sha:
+        description: Exact 40-character closed PR head SHA
+        required: true
+        type: string
 
 permissions:
   actions: write
@@ -18,8 +28,44 @@ jobs:
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
         with:
           script: |
-            const pullNumber = context.issue.number;
             const active = new Set(["queued", "in_progress", "waiting", "pending"]);
+            let pullRequest;
+
+            if (context.eventName === "workflow_dispatch") {
+              const pullNumber = Number(core.getInput("pull_request_number"));
+              const expectedHeadSha = core.getInput("expected_head_sha").trim();
+              if (!Number.isSafeInteger(pullNumber) || pullNumber < 1) {
+                throw new Error("pull_request_number must be a positive integer");
+              }
+              if (!/^[0-9a-f]{40}$/.test(expectedHeadSha)) {
+                throw new Error("expected_head_sha must be a full lowercase 40-character SHA");
+              }
+              const response = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pullNumber,
+              });
+              pullRequest = response.data;
+              if (pullRequest.state !== "closed") {
+                throw new Error(`PR #${pullNumber} is not closed; refusing recovery`);
+              }
+              if (pullRequest.head.sha !== expectedHeadSha) {
+                throw new Error(`PR #${pullNumber} head SHA does not match expected_head_sha`);
+              }
+            } else {
+              pullRequest = context.payload.pull_request;
+              if (!pullRequest || pullRequest.state !== "closed") {
+                throw new Error("closed pull_request event payload is missing or inconsistent");
+              }
+            }
+
+            const pullNumber = pullRequest.number;
+            const headRef = pullRequest.head.ref;
+            const headSha = pullRequest.head.sha;
+            if (!headRef || !/^[0-9a-f]{40}$/.test(headSha || "")) {
+              throw new Error("closed PR head ref or SHA is unavailable");
+            }
+
             const runs = await github.paginate(
               github.rest.actions.listWorkflowRunsForRepo,
               {
@@ -29,17 +75,28 @@ jobs:
                 per_page: 100,
               },
             );
-            const obsolete = runs.filter((run) =>
-              run.id !== context.runId &&
-              active.has(run.status) &&
-              (run.pull_requests || []).some((pull) => pull.number === pullNumber)
-            );
+            const obsolete = runs.filter((run) => {
+              if (run.id === context.runId || !active.has(run.status) || run.event !== "pull_request") {
+                return false;
+              }
+              const associatedByPrNumber = (run.pull_requests || []).some(
+                (pull) => pull.number === pullNumber,
+              );
+              const associatedByExactHead = run.head_branch === headRef && run.head_sha === headSha;
+              return associatedByPrNumber || associatedByExactHead;
+            });
+
             for (const run of obsolete) {
               await github.rest.actions.cancelWorkflowRun({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 run_id: run.id,
               });
-              core.info(`Cancelled run ${run.id} (${run.name}) for closed PR #${pullNumber}`);
+              const correlation = (run.pull_requests || []).some(
+                (pull) => pull.number === pullNumber,
+              ) ? "PR number" : "exact head ref and SHA";
+              core.info(`Cancelled run ${run.id} (${run.name}) for closed PR #${pullNumber} via ${correlation}`);
             }
-            core.notice(`Cancelled ${obsolete.length} active validation run(s) for closed PR #${pullNumber}`);
+            core.notice(
+              `Cancelled ${obsolete.length} active pull_request run(s) for closed PR #${pullNumber} at ${headRef}@${headSha}`,
+            );
