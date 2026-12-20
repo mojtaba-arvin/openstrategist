@@ -95,6 +95,21 @@ class PersistEvidenceBundlesTests(unittest.TestCase):
             first_destination = root / "destination" / "123" / f"github-bundle-sha256-{first['bundle_id'].split(':')[-1]}.json"
             self.assertFalse(first_destination.exists())
 
+
+    def test_dangling_destination_symlink_fails_closed(self):
+        item = bundle()
+        raw = (json.dumps(item, sort_keys=True) + "\\n").encode()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"; source.mkdir()
+            (source / "bundle.json").write_bytes(raw)
+            destination = root / "destination" / "123" / f"github-bundle-sha256-{item['bundle_id'].split(':')[-1]}.json"
+            destination.parent.mkdir(parents=True)
+            destination.symlink_to(root / "missing-target")
+            with patch("scripts.persist_evidence_bundles.validate_bundle", return_value=[]):
+                with self.assertRaisesRegex(ValueError, "conflicting bytes"):
+                    persist_exact_bundles(source, root / "destination")
+
     def test_rejects_ambiguous_or_missing_repository_metadata(self):
         item = bundle()
         item["evidence"][0]["source"]["resource_id"] = "not-numeric"
