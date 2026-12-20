@@ -75,6 +75,26 @@ class PersistEvidenceBundlesTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "conflicting bytes"):
                     persist_exact_bundles(source, root / "destination")
 
+
+    def test_conflict_preflight_prevents_partial_staging(self):
+        first = bundle("123")
+        second = bundle("456")
+        first_raw = (json.dumps(first, sort_keys=True) + "\\n").encode()
+        second_raw = (json.dumps(second, sort_keys=True) + "\\n").encode()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"; source.mkdir()
+            (source / "a.json").write_bytes(first_raw)
+            (source / "b.json").write_bytes(second_raw)
+            conflict = root / "destination" / "456" / f"github-bundle-sha256-{second['bundle_id'].split(':')[-1]}.json"
+            conflict.parent.mkdir(parents=True)
+            conflict.write_bytes(second_raw + b"conflict")
+            with patch("scripts.persist_evidence_bundles.validate_bundle", return_value=[]):
+                with self.assertRaisesRegex(ValueError, "conflicting bytes"):
+                    persist_exact_bundles(source, root / "destination")
+            first_destination = root / "destination" / "123" / f"github-bundle-sha256-{first['bundle_id'].split(':')[-1]}.json"
+            self.assertFalse(first_destination.exists())
+
     def test_rejects_ambiguous_or_missing_repository_metadata(self):
         item = bundle()
         item["evidence"][0]["source"]["resource_id"] = "not-numeric"
