@@ -79,3 +79,95 @@ jobs:
           path: ${{ runner.temp }}/evidence-bundles/*.json
           if-no-files-found: error
           retention-days: 1
+
+  persist-source-bundles:
+    name: Propose exact durable source Evidence Bundles
+    needs: collect
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_source_bundles == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the exact collector ref
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download exact source bundle bytes from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: evidence-bundles-${{ github.run_id }}
+          path: ${{ runner.temp }}/openstrategist-source-bundles
+
+      - name: Revalidate exact source bytes and stage canonical durable files
+        env:
+          BUNDLE_DIR: ${{ runner.temp }}/openstrategist-source-bundles
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=( "$BUNDLE_DIR"/*.json )
+          if (( ${#bundles[@]} == 0 )); then
+            echo "ERROR: no exact collector bundle bytes were downloaded" >&2
+            exit 1
+          fi
+          python3 -m scripts.evidence_contract "${bundles[@]}"
+          python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
+          python3 -m scripts.persist_evidence_bundles --input-dir "$BUNDLE_DIR" --output-root data/ingestion/github > "$RUNNER_TEMP/persisted-bundles.json"
+          python3 - "$RUNNER_TEMP/persisted-bundles.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          print("## Exact source bundle persistence")
+          for item in report["bundles"]:
+              print(f"- {item['bundle_id']} | raw sha256: {item['raw_sha256']} | {item['canonical_path']} | {item['status']}")
+          PY
+
+      - name: Open a normal PR for newly persisted exact bundle bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ingestion/github
+          if git diff --cached --quiet; then
+            echo "All exact source bundle bytes are already persisted; no PR is required."
+            exit 0
+          fi
+          branch="feat/issue-312-source-bundles-$GITHUB_RUN_ID"
+          git checkout -b "$branch"
+          git commit -m "feat(evidence): persist exact source bundles"
+          git push --set-upstream origin "$branch"
+          report=$(cat "$RUNNER_TEMP/persisted-bundles.json")
+          body=$(cat <<EOF
+          ## Summary
+
+          Persist the exact collector-produced Evidence Bundle bytes at canonical content-addressed paths.
+
+          - Raw bytes are copied without JSON deserialization/re-serialization.
+          - Bundle identity is independently recomputed from the complete canonical bundle body.
+          - Repository identity is derived from validated immutable source-resource metadata; ambiguous multi-repository bundles fail closed.
+          - Existing identical bytes are idempotent; conflicting bytes are rejected without overwrite.
+          - Evidence Bundle schema and privacy audit run before staging.
+          - Raw SHA-256, canonical bundle digest, and destination paths are recorded in the workflow summary.
+
+          Collector run: $GITHUB_RUN_ID
+
+          Refs #312.
+          EOF
+          )
+          if pr_output=$(gh pr create --repo "$GH_REPO" --base main --head "$branch" --title "feat(evidence): persist exact source bundles" --body "$body" 2>&1); then
+            printf '%s\n' "$pr_output" >> "$GITHUB_STEP_SUMMARY"
+          elif grep -Eq 'not permitted to create or approve pull requests|createPullRequest' <<< "$pr_output"; then
+            echo "::warning::The default GitHub Actions token cannot create pull requests; the exact-byte branch was pushed for an authorized PR."
+            echo "Branch: $branch" >> "$GITHUB_STEP_SUMMARY"
+            echo "Open PR: https://github.com/$GH_REPO/compare/main...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' "$pr_output" >&2
+            exit 1
+          fi
