@@ -19,7 +19,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from scripts.api_usage import ApiUsageCollector, record_api_request, write_usage_artifact
+try:
+    from scripts.api_usage import ApiUsageCollector, record_api_request, write_usage_artifact
+except ModuleNotFoundError:
+    from api_usage import ApiUsageCollector, record_api_request, write_usage_artifact
 
 
 API_ROOT = "https://api.github.com"
