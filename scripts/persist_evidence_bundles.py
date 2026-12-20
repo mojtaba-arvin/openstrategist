@@ -92,8 +92,8 @@ def persist_exact_bundles(input_dir: Path, output_root: Path) -> list[dict[str, 
         staged.append((source_path, destination, raw, digest, raw_digest, repository_id))
 
     for _, destination, raw, digest, _, _ in staged:
-        if destination.exists() and (
-            destination.is_symlink() or not destination.is_file() or destination.read_bytes() != raw
+        if destination.is_symlink() or (
+            destination.exists() and (not destination.is_file() or destination.read_bytes() != raw)
         ):
             raise ValueError(f"conflicting bytes already exist for immutable bundle {digest}")
 
