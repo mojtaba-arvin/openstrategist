@@ -154,14 +154,14 @@ The append-only Execution Ledger contains three immutable `not_executed` records
 
 ### Integrations and branch lifecycle
 
-- Gateway [PR #10361](https://github.com/mojtaba-arvin/github-agent-gateway/pull/10361) is under policy validation for issue #309. It restricts ingestion to Gateway-only dispatch, exact collector-map repository IDs, one page per endpoint, and a read-only destination; scheduled/batch collection and destination persistence/automatic merge are removed. No live telemetry artifact read-back is claimed.
+- Gateway [PR #10368](https://github.com/mojtaba-arvin/github-agent-gateway/pull/10368) is under policy validation for issue #309. It restricts ingestion to Gateway-only dispatch, exact collector-map repository IDs, one page per endpoint, and a read-only destination; scheduled/batch collection and destination persistence/automatic merge are removed. No live telemetry artifact read-back is claimed.
 - Exact-source-bundle persistence implementation PR [#325](https://github.com/mojtaba-arvin/openstrategist/pull/325) is merged. Issue #312 remains open for separate live opt-in acceptance, but the current Decision Record does not authorize persistence.
 - The public Collector App acceptance in #29 remains separate: public App registration/publication and an independent external maintainer installation are not yet verified.
 - Useful issue-310 and issue-312 implementation changes are preserved by merged PRs #320 and #325. Their superseded branches are awaiting Gateway GH-005 deletion requests [#10323](https://github.com/mojtaba-arvin/github-agent-gateway/issues/10323) and [#10334](https://github.com/mojtaba-arvin/github-agent-gateway/issues/10334). Deletion is not yet confirmed; issue #160 will refresh on branch-delete events.
 
 ### Remaining sequence
 
-1. Complete Gateway PR #10361 through its required policy checks; do not dispatch the workflow merely because the PR merges.
+1. Complete Gateway PR #10368 through its required policy checks; do not dispatch the workflow merely because the PR merges.
 2. Obtain a fresh owner-approved Measurement Contract window and exact-SHA Gateway preflight for the bounded read-only collector.
 3. Run only the exact allowlisted one-page collector and read back its sanitized per-repository API-usage artifact; persistence remains disabled.
 4. Preserve approved and denied preflight results through the normal PR/Execution Ledger path, with exact request, plan, run, SHA, and digest linkage.
