@@ -65,3 +65,15 @@ Gateway collection and OpenStrategist strategic reasoning are separate responsib
 - A real pilot action, if authorized, has an immutable execution record linked to the exact proposal, policy decision, Gateway request, repository ID, source/base/head/merge SHAs, CI results, and post-action observations.
 - Two scheduled observer cycles are counted only after a real action and only when their evidence is linked to that execution.
 - Final outcome classification cites the pre-action contract and exact post-action evidence, or explicitly reports inconclusive/not-attributable.
+
+
+## Operational status addendum — 2026-12-20
+
+This addendum updates implementation evidence without changing the accepted architectural decision above.
+
+- Protected `main` is `7d3878544838ffa4db4b7a0e1a80a39a61a89470`. The canonical Evidence Ledger contains 258 bundles / 55,102 records (2,846 project-specific, 51,662 unattributed, 594 unknown), digest `a8f36e5868d0c009ff834f09f974c439dff6de8a4f70f3c594530f1cb8241891`.
+- Full-corpus processing run [#50520159473](https://github.com/mojtaba-arvin/openstrategist/actions/runs/50520159473) processed 301 bundles / 61,431 evidence records and passed 328 tests. The report read-back retained the quarantine for 1,448 ledger records referencing the unavailable source bundle and 1,415 blocked DecisionClaim evidence IDs.
+- Latest proposal `decision-proposal:sha256:f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f` has no recommended option. The matching accepted Decision Record `decision:openstrategist-gather-distinguishing-evidence-2026-12-19` selects only bounded, read-only evidence gathering with persistence disabled; it does not select a falsification test or intervention.
+- The registered Measurement Contract window ended at `2026-12-19T12:17:00Z` and has not been extended. The append-only Execution Ledger contains three `not_executed` records (preflight runs #50229924423, #50439791617, and #50468692205), and no executed record or outcome.
+- Gateway telemetry integration remains open under OpenStrategist #309 and Gateway PR #10368. Exact-source-bundle persistence implementation PR #325 is merged, but live persistence acceptance in #312 is not authorized by the current Decision Record. The public Collector App acceptance in #29 still requires registration/publication and an independent external maintainer installation.
+- Issues #70, #71, and #227 remain open for the execution-linked observation and outcome loop. A denied preflight, successful processing replay, or empty observer run is not evidence of a live action or outcome.
