@@ -148,16 +148,15 @@ class GitHubClient:
                 message = "HTTP 401 (credential is invalid or expired)"
             elif exc.code == 429:
                 message = "HTTP 429 (secondary rate limit)"
-            if self._usage_collector is not None:
-                self._usage_collector.record(
-                    credential_kind=self._credential_kind, api_family="rest", method="GET",
-                    endpoint=url, status_code=exc.code,
-                    elapsed_ms=int((time.monotonic() - started) * 1000), headers=exc.headers,
-                )
+            record_api_request(self._usage_collector,
+                credential_kind=self._credential_kind, api_family="rest", method="GET",
+                endpoint=url, status_code=exc.code,
+                elapsed_ms=int((time.monotonic() - started) * 1000), headers=exc.headers,
+            )
             raise GitHubAPIError(exc.code, message) from None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
-            if self._usage_collector is not None and isinstance(exc, (urllib.error.URLError, TimeoutError)):
-                self._usage_collector.record(
+            if isinstance(exc, (urllib.error.URLError, TimeoutError)):
+                record_api_request(self._usage_collector,
                     credential_kind=self._credential_kind, api_family="rest", method="GET",
                     endpoint=url, status_code=None,
                     elapsed_ms=int((time.monotonic() - started) * 1000),
