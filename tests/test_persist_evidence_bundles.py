@@ -79,8 +79,8 @@ class PersistEvidenceBundlesTests(unittest.TestCase):
     def test_conflict_preflight_prevents_partial_staging(self):
         first = bundle("123")
         second = bundle("456")
-        first_raw = (json.dumps(first, sort_keys=True) + "\\n").encode()
-        second_raw = (json.dumps(second, sort_keys=True) + "\\n").encode()
+        first_raw = (json.dumps(first, sort_keys=True) + "\n").encode()
+        second_raw = (json.dumps(second, sort_keys=True) + "\n").encode()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "source"; source.mkdir()
@@ -98,7 +98,7 @@ class PersistEvidenceBundlesTests(unittest.TestCase):
 
     def test_dangling_destination_symlink_fails_closed(self):
         item = bundle()
-        raw = (json.dumps(item, sort_keys=True) + "\\n").encode()
+        raw = (json.dumps(item, sort_keys=True) + "\n").encode()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "source"; source.mkdir()
