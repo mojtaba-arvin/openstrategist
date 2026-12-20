@@ -91,12 +91,16 @@ def persist_exact_bundles(input_dir: Path, output_root: Path) -> list[dict[str, 
         destination = output_root / repository_id / f"github-bundle-sha256-{digest}.json"
         staged.append((source_path, destination, raw, digest, raw_digest, repository_id))
 
+    for _, destination, raw, digest, _, _ in staged:
+        if destination.exists() and (
+            destination.is_symlink() or not destination.is_file() or destination.read_bytes() != raw
+        ):
+            raise ValueError(f"conflicting bytes already exist for immutable bundle {digest}")
+
     results: list[dict[str, str]] = []
     for _, destination, raw, digest, raw_digest, repository_id in staged:
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
-            if destination.is_symlink() or not destination.is_file() or destination.read_bytes() != raw:
-                raise ValueError(f"conflicting bytes already exist for immutable bundle {digest}")
             status = "already_persisted"
         else:
             temporary = destination.with_name(destination.name + ".tmp")
