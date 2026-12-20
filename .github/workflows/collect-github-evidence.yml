@@ -19,6 +19,11 @@ on:
         required: true
         default: "10"
         type: string
+      persist_source_bundles:
+        description: Persist exact collected source bundle bytes through a normal pull request
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -78,7 +83,7 @@ jobs:
           name: evidence-bundles-${{ github.run_id }}
           path: ${{ runner.temp }}/evidence-bundles/*.json
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   persist-source-bundles:
     name: Propose exact durable source Evidence Bundles
