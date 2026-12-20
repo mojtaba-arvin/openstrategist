@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -87,6 +89,15 @@ class CollectorApiUsageTests(unittest.TestCase):
         with patch("scripts.github_collector.urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
             with self.assertRaisesRegex(RuntimeError, "transport/response error"):
                 client.get_json("https://api.github.com/repos/owner/repo")
+
+    def test_execution_observer_supports_direct_script_imports(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, "scripts/execution_observer.py", "--help"],
+            cwd=repository_root, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Collect post-execution GitHub observations", result.stdout)
 
     def test_unsupported_credential_classification_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported API usage credential"):
