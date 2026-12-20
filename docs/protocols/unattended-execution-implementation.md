@@ -102,7 +102,7 @@ This section supersedes the older dated replay and empty-ledger snapshots above.
 - Latest proposal `f9b1e9c1ea8c0ded2bef48ae7676ae0262603c9f7f7d5f610e3e449219129b3f` has no recommended option. Matching accepted Decision Record `decision:openstrategist-gather-distinguishing-evidence-2026-12-19` selects only bounded read-only evidence gathering with persistence disabled.
 - The registered Measurement Contract window ended at `2026-12-19T12:17:00Z`; no extension is registered. No new collector dispatch is currently authorized.
 - Execution Ledger digest `3a233eb07aa966d84fb03c6bcbff949a2714800dde37c3d77fa8aba64e67fdd8` covers three immutable `not_executed` records (preflight runs #50229924423, #50439791617, and #50468692205). There is no executed record, post-action observation, or outcome.
-- The self-owned pilot remains open under Issues #70, #71, and #227. Gateway telemetry integration remains open under OpenStrategist #309 and Gateway PR #10361; persistence acceptance remains separately gated under #312. A denied preflight or successful replay is not a live action and does not complete the pilot.
+- The self-owned pilot remains open under Issues #70, #71, and #227. Gateway telemetry integration remains open under OpenStrategist #309 and Gateway PR #10368; persistence acceptance remains separately gated under #312. A denied preflight or successful replay is not a live action and does not complete the pilot.
 
 
 ## Gateway-dispatched exact-SHA preflight — Issue #227 (2026-12-17)
