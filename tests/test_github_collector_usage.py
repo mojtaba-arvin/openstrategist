@@ -71,6 +71,23 @@ class CollectorApiUsageTests(unittest.TestCase):
         self.assertEqual(snapshot["groups"][0]["status_class"], "transport_error")
         self.assertNotIn("private detail", json.dumps(snapshot))
 
+    def test_telemetry_failure_does_not_mask_http_or_transport_errors(self):
+        class BrokenCollector:
+            def record(self, **_values):
+                raise RuntimeError("telemetry failure")
+
+        client = GitHubClient("token", credential_kind="installation", usage_collector=BrokenCollector())
+        http_error = urllib.error.HTTPError(
+            "https://api.github.com/repos/owner/repo", 403, "forbidden",
+            {"X-RateLimit-Remaining": "0"}, None,
+        )
+        with patch("scripts.github_collector.urllib.request.urlopen", side_effect=http_error):
+            with self.assertRaisesRegex(GitHubAPIError, "rate limit exhausted"):
+                client.get_json("https://api.github.com/repos/owner/repo")
+        with patch("scripts.github_collector.urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+            with self.assertRaisesRegex(RuntimeError, "transport/response error"):
+                client.get_json("https://api.github.com/repos/owner/repo")
+
     def test_unsupported_credential_classification_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported API usage credential"):
             GitHubClient("token", credential_kind="guess")
