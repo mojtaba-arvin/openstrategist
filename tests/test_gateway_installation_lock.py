@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_REPOSITORY = "mojtaba-arvin/github-agent-gateway"
 GATEWAY_REF = "3a4c433942f0f35d253efb3114a7ec351d3f075b"
 GATEWAY_VERSION = "0.2.0"
-SKILL_BLOB_SHA = "6ec20e8815b46a76e3fea6132f5c8a0781a4956a"
 CATALOG_BLOB_SHA = "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
 
 
@@ -37,7 +36,7 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertEqual(self.source["repository_field"], "gateway_repository")
         self.assertEqual(self.source["ref_field"], "gateway_ref")
         self.assertEqual(self.source["path"], "skills/github-agent-gateway/SKILL.md")
-        self.assertEqual(self.source["skill_blob_sha"], SKILL_BLOB_SHA)
+        self.assertNotIn("skill_blob_sha", self.source)
         self.assertEqual(self.source["version_file"], "VERSION")
         self.assertRegex(GATEWAY_REF, r"^[0-9a-f]{40}$")
 
