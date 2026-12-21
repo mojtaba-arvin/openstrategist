@@ -8,9 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_REPOSITORY = "mojtaba-arvin/github-agent-gateway"
-GATEWAY_REF = "55ec64eb37f031fd6a5fc92a323f0931fbf69e80"
-GATEWAY_VERSION = "0.1.0-rc.5"
-SKILL_BLOB_SHA = "de32b01524b859c3a81ad9fcbd955c433671c1fa"
+GATEWAY_REF = "3a4c433942f0f35d253efb3114a7ec351d3f075b"
+GATEWAY_VERSION = "0.2.0"
+SKILL_BLOB_SHA = "6ec20e8815b46a76e3fea6132f5c8a0781a4956a"
 CATALOG_BLOB_SHA = "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
 
 
@@ -42,8 +42,8 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertRegex(GATEWAY_REF, r"^[0-9a-f]{40}$")
 
     def test_installed_capability_catalog_matches_the_pinned_gateway_blob(self) -> None:
-        self.assertEqual(self.source["capability_catalog_path"], "templates/agent-capabilities.md")
-        self.assertEqual(self.source["capability_catalog_blob_sha"], CATALOG_BLOB_SHA)
+        self.assertNotIn("capability_catalog_path", self.source)
+        self.assertNotIn("capability_catalog_blob_sha", self.source)
         self.assertEqual(git_blob_sha(self.catalog), CATALOG_BLOB_SHA)
 
     def test_gh005_documents_complete_sha_pinned_lifecycle_authorization(self) -> None:
