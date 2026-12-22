@@ -39,3 +39,14 @@ ADR-0007 continues to govern general product behavior and any scope outside this
 - JSON Schema Draft 2020-12 validation of the example policy.
 - Positive and negative unit tests for owner proof, visibility, denylist, operation allowlist, limits, branch/PR boundaries, merge gates, and audit records.
 - Workflow-level tests must prove policy evaluation occurs before any Gateway write dispatch.
+
+
+## Superseding amendment — 2026-12-23 (Issue #344)
+
+The production policy and conservative example are distinct artifacts. The production policy already enabled normal governed pull-request merge in schema v1.2; the example policy intentionally remained merge-disabled. This amendment does not add merge authority or change the verified-main protection contract.
+
+The owner has explicitly approved a narrow extension for terminal branch cleanup. The proposed schema v1.3 policy allows `branch.delete` only through the configured central Gateway's registered GH-005 / `rest.refs.delete` operation. Every request must bind the exact target ref SHA and current default-branch SHA, prove the target is not the default branch, confirm no linked Issue work or open PR/active workflow references remain, and select an explicit lifecycle disposition. `DELETE` requires proof that unique content is preserved; `DISCARD` requires explicit unique-content-discard confirmation. Gateway must independently revalidate the request and verify ref absence after deletion.
+
+The migration exception is limited to the exact production policy file and Issue #344, for branch update and normal PR creation only while that Issue remains open. It does not permit direct `main` writes, ruleset bypass, administrator merge, force-push, workflow modification, or general `policies/**` access. The exception is retained as an auditable record and becomes unusable when Issue #344 closes.
+
+All other denials remain in force, including repository deletion, direct default-branch writes, governance bypass, CI weakening, secrets, releases, deployments, billing, and external writes. Live deletion remains contingent on a fresh exact-SHA Gateway qualification and per-ref lifecycle evidence; policy allowance alone is not execution evidence.
