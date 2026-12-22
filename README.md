@@ -41,7 +41,7 @@ A recommendation is not authorization. A permitted action is not proof of an out
 
 ## Project status
 
-Current protected `main`: `1d24b9d10230fae6a590af2cb4709f3a318f4203` (2026-12-21). PR [#331](https://github.com/mojtaba-arvin/openstrategist/pull/331) reconciled the Gateway telemetry and branch-lifecycle status; its working branch was deleted after merge. PR [#329](https://github.com/mojtaba-arvin/openstrategist/pull/329) merged the collector telemetry best-effort fix and Outcome Observer direct-script import fix. The self-owned pilot's end-to-end execution-to-outcome gate remains open.
+Current protected `main`: `2fae2942433860cf39fe3d3b246216647230f791` (2026-12-22). PR [#331](https://github.com/mojtaba-arvin/openstrategist/pull/331) reconciled the Gateway telemetry and branch-lifecycle status; its working branch was deleted after merge. PR [#329](https://github.com/mojtaba-arvin/openstrategist/pull/329) merged the collector telemetry best-effort fix and Outcome Observer direct-script import fix. The self-owned pilot's end-to-end execution-to-outcome gate remains open.
 
 ### Evidence and processing
 
