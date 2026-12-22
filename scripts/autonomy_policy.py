@@ -97,12 +97,14 @@ def validate_policy(policy: Any) -> None:
             raise PolicyError("path exceptions must be objects")
         path = exception.get("path")
         action_name = exception.get("action")
-        exception_key = (path, action_name)
         if (
             not isinstance(path, str) or not path or path.startswith("/")
             or ".." in path.split("/") or any(char in path for char in "*?[]{}")
-            or exception_key in seen_exception_keys
+            or action_name not in {"branch.update", "pull_request.create"}
         ):
+            raise PolicyError("path exceptions require an exact repository-relative path and supported action")
+        exception_key = (path, action_name)
+        if exception_key in seen_exception_keys:
             raise PolicyError("path exceptions require unique exact path/action pairs")
         seen_exception_keys.add(exception_key)
         exception_id = exception.get("exception_id")
