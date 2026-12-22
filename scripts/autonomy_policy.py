@@ -11,15 +11,14 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
-POLICY_VERSION = "1.2"
+POLICY_VERSION = "1.3"
 BRANCH_RE = re.compile(
-    r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/"
+    r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/"
     r"issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$"
 )
 HARD_DENY = {
     "repository.default_branch.write",
     "repository.delete",
-    "branch.delete",
     "git.force_push",
     "governance.bypass",
     "ci.weaken",
@@ -91,36 +90,55 @@ def validate_policy(policy: Any) -> None:
     exceptions = scope.get("path_exceptions", [])
     if not isinstance(exceptions, list):
         raise PolicyError("scope.path_exceptions must be an array")
-    seen_exception_paths = set()
+    seen_exception_keys = set()
     seen_exception_ids = set()
     for exception in exceptions:
         if not isinstance(exception, dict):
             raise PolicyError("path exceptions must be objects")
         path = exception.get("path")
+        action_name = exception.get("action")
+        exception_key = (path, action_name)
         if (
             not isinstance(path, str) or not path or path.startswith("/")
             or ".." in path.split("/") or any(char in path for char in "*?[]{}")
-            or path in seen_exception_paths
+            or exception_key in seen_exception_keys
         ):
-            raise PolicyError("path exceptions require unique exact repository-relative paths")
-        seen_exception_paths.add(path)
+            raise PolicyError("path exceptions require unique exact path/action pairs")
+        seen_exception_keys.add(exception_key)
         exception_id = exception.get("exception_id")
         rationale = exception.get("rationale")
+        approved_specs = {
+            (
+                ".github/workflows/execution-controller.yml",
+                "pull_request.create",
+                "owner-approved-issue-227-execution-controller",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/227",
+            ),
+            (
+                "policies/autonomy/v1/self-owned-pilot.json",
+                "branch.update",
+                "owner-approved-issue-344-policy-migration-update",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+            ),
+            (
+                "policies/autonomy/v1/self-owned-pilot.json",
+                "pull_request.create",
+                "owner-approved-issue-344-policy-migration-pr",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+            ),
+        }
         if (
-            path != ".github/workflows/execution-controller.yml"
-            or exception.get("action") != "pull_request.create"
-            or exception_id != "owner-approved-issue-227-execution-controller"
+            (path, action_name, exception_id, exception.get("issue")) not in approved_specs
             or exception_id in seen_exception_ids
             or exception.get("approved_by") != owner["github_user_id"]
-            or exception.get("issue") != "https://github.com/mojtaba-arvin/openstrategist/issues/227"
             or not isinstance(exception.get("approved_at"), str)
             or not isinstance(rationale, str)
-            or not rationale.strip()
+            or len(rationale.strip()) < 20
         ):
-            raise PolicyError("path exception must match the single owner-approved Issue #227 workflow exception")
+            raise PolicyError("path exception does not match an exact owner-approved migration or workflow scope")
         seen_exception_ids.add(exception_id)
-        if path not in scope["allowed_workflows"]:
-            raise PolicyError("the single execution-controller exception must also be an explicitly allowlisted Gateway workflow")
+        if path == ".github/workflows/execution-controller.yml" and path not in scope["allowed_workflows"]:
+            raise PolicyError("the execution-controller exception must also be an explicitly allowlisted Gateway workflow")
     if not isinstance(operations, dict) or not isinstance(operations.get("allowed"), list) or not isinstance(operations.get("denied"), list):
         raise PolicyError("operations.allowed and operations.denied must be arrays")
     if not isinstance(operations.get("require_evidence"), list):
@@ -245,7 +263,7 @@ def evaluate_action(
             upstream_ids = context.get("upstream_run_ids", [])
             if not isinstance(evidence_ids, list) or not isinstance(upstream_ids, list) or not (evidence_ids or upstream_ids):
                 return deny("required_evidence_missing")
-        mutating_actions = {"branch.create", "branch.update", "pull_request.create", "pull_request.merge", "workflow.dispatch"}
+        mutating_actions = {"branch.create", "branch.update", "branch.delete", "pull_request.create", "pull_request.merge", "workflow.dispatch"}
         if action in mutating_actions:
             if not isinstance(context.get("project_id"), str) or not context["project_id"]:
                 return deny("project_id_missing")
@@ -275,6 +293,9 @@ def evaluate_action(
                     return deny("path_explicitly_denied")
                 if any(fnmatchcase(changed_path, pattern) for pattern in scope["denied_paths"]) and not exception:
                     return deny("path_explicitly_denied")
+                if exception and exception["issue"].endswith("/344"):
+                    if context.get("issue_number") != 344 or context.get("governance_issue_state") != "open":
+                        return deny("policy_migration_exception_not_active")
                 if not exception and not any(fnmatchcase(changed_path, pattern) for pattern in scope["allowed_paths"]):
                     return deny("path_not_allowlisted")
         if action == "workflow.dispatch":
@@ -353,6 +374,48 @@ def evaluate_action(
                 return deny("cycle_pull_request_limit_reached")
             if context.get("pull_requests_for_repository", 0) >= limits["max_pull_requests_per_repository"]:
                 return deny("repository_pull_request_limit_reached")
+        elif action == "branch.delete":
+            branch = context.get("branch")
+            expected_sha = context.get("expected_sha")
+            expected_default_sha = context.get("expected_default_branch_sha")
+            if not isinstance(branch, str) or not BRANCH_RE.fullmatch(branch) or branch == default_branch:
+                return deny("branch_delete_requires_non_default_issue_branch")
+            if context.get("ref") != f"heads/{branch}":
+                return deny("branch_delete_ref_mismatch")
+            if not re.fullmatch(r"[0-9a-f]{40}", str(expected_sha or "")) or context.get("branch_ref_sha") != expected_sha:
+                return deny("branch_delete_requires_exact_ref_sha")
+            if not re.fullmatch(r"[0-9a-f]{40}", str(expected_default_sha or "")):
+                return deny("branch_delete_requires_exact_default_branch_sha")
+            if repository.get("default_branch_sha") and expected_default_sha != repository["default_branch_sha"]:
+                return deny("base_sha_changed")
+            if (
+                context.get("gateway_operation") != "rest.refs.delete"
+                or context.get("gateway_capability_verified") is not True
+                or context.get("gateway_instance_qualified") is not True
+                or context.get("gateway_actor_authorized") is not True
+                or context.get("gateway_preflight_verified") is not True
+            ):
+                return deny("branch_delete_requires_verified_gateway_preflight")
+            request_id = context.get("gateway_request_id")
+            if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", request_id):
+                return deny("gateway_request_id_missing_or_invalid")
+            if context.get("confirm_no_linked_issue_work") is not True:
+                return deny("branch_delete_linked_issue_work_not_cleared")
+            if context.get("open_pull_request_references") != 0:
+                return deny("branch_delete_open_pull_request_reference")
+            if context.get("active_workflow_references") != 0:
+                return deny("branch_delete_active_workflow_reference")
+            disposition = context.get("lifecycle_disposition")
+            if disposition == "DELETE":
+                if context.get("unique_content_preserved") is not True:
+                    return deny("branch_delete_unique_content_not_preserved")
+            elif disposition == "DISCARD":
+                if context.get("confirm_unique_content_discard") is not True:
+                    return deny("branch_delete_discard_not_explicitly_confirmed")
+            else:
+                return deny("branch_delete_requires_explicit_lifecycle_disposition")
+            if context.get("post_delete_absence_verification_required") is not True:
+                return deny("branch_delete_postcondition_verification_missing")
         elif action == "pull_request.merge":
             if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("head_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
                 return deny("merge_requires_exact_head_and_base_shas")
