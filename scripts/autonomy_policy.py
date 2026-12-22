@@ -147,6 +147,8 @@ def validate_policy(policy: Any) -> None:
         raise PolicyError("an operation cannot be both allowed and denied")
     if set(operations["allowed"]) & HARD_DENY:
         raise PolicyError("policy attempts to enable an unconditionally denied operation")
+    if "branch.delete" in operations["allowed"] and "branch.delete" not in operations["require_evidence"]:
+        raise PolicyError("branch deletion must require immutable evidence")
     if not isinstance(limits, dict):
         raise PolicyError("limits must be an object")
     for key in (
@@ -401,13 +403,22 @@ def evaluate_action(
                 return deny("gateway_request_id_missing_or_invalid")
             if context.get("confirm_no_linked_issue_work") is not True:
                 return deny("branch_delete_linked_issue_work_not_cleared")
-            if context.get("open_pull_request_references") != 0:
+            open_pr_refs = context.get("open_pull_request_references")
+            active_workflow_refs = context.get("active_workflow_references")
+            if not isinstance(open_pr_refs, int) or isinstance(open_pr_refs, bool) or open_pr_refs != 0:
                 return deny("branch_delete_open_pull_request_reference")
-            if context.get("active_workflow_references") != 0:
+            if not isinstance(active_workflow_refs, int) or isinstance(active_workflow_refs, bool) or active_workflow_refs != 0:
                 return deny("branch_delete_active_workflow_reference")
+            lifecycle_evidence = context.get("lifecycle_evidence")
+            if not isinstance(lifecycle_evidence, str) or not lifecycle_evidence.strip():
+                return deny("branch_delete_lifecycle_evidence_missing")
             disposition = context.get("lifecycle_disposition")
             if disposition == "DELETE":
-                if context.get("unique_content_preserved") is not True:
+                if (
+                    context.get("unique_content_preserved") is not True
+                    or not isinstance(context.get("content_preservation_evidence_id"), str)
+                    or not context["content_preservation_evidence_id"].strip()
+                ):
                     return deny("branch_delete_unique_content_not_preserved")
             elif disposition == "DISCARD":
                 if context.get("confirm_unique_content_discard") is not True:
