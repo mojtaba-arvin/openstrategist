@@ -98,6 +98,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
 
     def test_unlisted_and_unconditionally_denied_operations_are_rejected(self):
         self.assertEqual(self.evaluate("pull_request.merge")["reason"], "operation_explicitly_denied")
+        self.assertEqual(self.evaluate("branch.delete")["reason"], "operation_explicitly_denied")
         self.assertEqual(self.evaluate("git.force_push")["reason"], "operation_explicitly_denied")
         self.assertEqual(self.evaluate("repository.default_branch.write")["reason"],
                          "operation_explicitly_denied")
@@ -237,8 +238,10 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 1)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 3)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
+        self.assertIn("branch.delete", PRODUCTION_POLICY["operations"]["allowed"])
+        self.assertNotIn("branch.delete", PRODUCTION_POLICY["operations"]["denied"])
 
     def test_changed_paths_diff_limits_and_required_evidence_fail_closed(self):
         context = {
@@ -308,6 +311,78 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         failed = {**context, "required_checks_state": "failure"}
         self.assertEqual(self.evaluate("pull_request.merge", failed, policy=PRODUCTION_POLICY)["reason"], "required_checks_not_successful")
 
+    def test_production_policy_authorizes_branch_delete_only_through_exact_gateway_guardrails(self):
+        context = {
+            "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-344-branch-delete",
+            "input_evidence_ids": ["branch-inventory:sha256:" + "2" * 64],
+            "branch": "work/issue-344-execution",
+            "ref": "heads/work/issue-344-execution",
+            "expected_sha": "b" * 40,
+            "branch_ref_sha": "b" * 40,
+            "expected_default_branch_sha": "a" * 40,
+            "gateway_operation": "rest.refs.delete",
+            "gateway_capability_verified": True,
+            "gateway_instance_qualified": True,
+            "gateway_actor_authorized": True,
+            "gateway_preflight_verified": True,
+            "gateway_request_id": "openstrategist-gh005-issue344",
+            "confirm_no_linked_issue_work": True,
+            "open_pull_request_references": 0,
+            "active_workflow_references": 0,
+            "lifecycle_disposition": "DELETE",
+            "unique_content_preserved": True,
+            "post_delete_absence_verification_required": True,
+        }
+        self.assertTrue(self.evaluate("branch.delete", context, policy=PRODUCTION_POLICY)["allowed"])
+        for patch, reason in (
+            ({"gateway_operation": "rest.contents.delete"}, "branch_delete_requires_verified_gateway_preflight"),
+            ({"expected_sha": "c" * 40}, "branch_delete_requires_exact_ref_sha"),
+            ({"confirm_no_linked_issue_work": False}, "branch_delete_linked_issue_work_not_cleared"),
+            ({"open_pull_request_references": 1}, "branch_delete_open_pull_request_reference"),
+            ({"active_workflow_references": 1}, "branch_delete_active_workflow_reference"),
+            ({"unique_content_preserved": False}, "branch_delete_unique_content_not_preserved"),
+            ({"post_delete_absence_verification_required": False}, "branch_delete_postcondition_verification_missing"),
+        ):
+            with self.subTest(patch=patch):
+                self.assertEqual(self.evaluate("branch.delete", {**context, **patch},
+                                               policy=PRODUCTION_POLICY)["reason"], reason)
+        discard = {**context, "lifecycle_disposition": "DISCARD", "unique_content_preserved": False}
+        self.assertEqual(self.evaluate("branch.delete", discard, policy=PRODUCTION_POLICY)["reason"],
+                         "branch_delete_discard_not_explicitly_confirmed")
+        self.assertTrue(self.evaluate("branch.delete", {**discard, "confirm_unique_content_discard": True},
+                                      policy=PRODUCTION_POLICY)["allowed"])
+        self.assertEqual(self.evaluate("branch.delete", {**context, "branch": "main", "ref": "heads/main"},
+                                       policy=PRODUCTION_POLICY)["reason"],
+                         "branch_delete_requires_non_default_issue_branch")
+
+    def test_policy_migration_exception_is_exact_issue_bound_and_temporary(self):
+        path = "policies/autonomy/v1/self-owned-pilot.json"
+        exception = next(item for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+                         if item["action"] == "branch.update")
+        context = {
+            "branch": "work/issue-344-execution", "force_push": False,
+            "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-344-policy-update",
+            "input_evidence_ids": ["owner-approval:issue-344"],
+            "source_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": [path], "diff_lines": 80,
+            "governance_exception_id": exception["exception_id"],
+            "issue_number": 344, "governance_issue_state": "open",
+        }
+        self.assertTrue(self.evaluate("branch.update", context, policy=PRODUCTION_POLICY)["allowed"])
+        closed = {**context, "governance_issue_state": "closed"}
+        self.assertEqual(self.evaluate("branch.update", closed, policy=PRODUCTION_POLICY)["reason"],
+                         "policy_migration_exception_not_active")
+        wrong_issue = {**context, "issue_number": 345}
+        self.assertEqual(self.evaluate("branch.update", wrong_issue, policy=PRODUCTION_POLICY)["reason"],
+                         "policy_migration_exception_not_active")
+        wrong_path = {**context, "changed_paths": ["policies/autonomy/v1/other-policy.json"]}
+        self.assertEqual(self.evaluate("branch.update", wrong_path, policy=PRODUCTION_POLICY)["reason"],
+                         "path_explicitly_denied")
+
     def test_audit_record_preserves_policy_actor_repository_evidence_and_result(self):
         record = build_audit_record(
             POLICY,
@@ -319,7 +394,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             result={"status": "completed"},
             stop_or_rollback_status="none",
         )
-        self.assertEqual(record["policy_version"], "1.2")
+        self.assertEqual(record["policy_version"], "1.3")
         self.assertEqual(record["input_evidence_ids"], ["ev-2", "ev-1"])
         self.assertEqual(record["repository_id"], 101)
         with self.assertRaises(PolicyError):
