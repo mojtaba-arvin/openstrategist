@@ -332,7 +332,9 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "open_pull_request_references": 0,
             "active_workflow_references": 0,
             "lifecycle_disposition": "DELETE",
+            "lifecycle_evidence": "Reviewed exact ref SHA; no linked work or active references.",
             "unique_content_preserved": True,
+            "content_preservation_evidence_id": "merged-tree:sha256:" + "3" * 64,
             "post_delete_absence_verification_required": True,
         }
         self.assertTrue(self.evaluate("branch.delete", context, policy=PRODUCTION_POLICY)["allowed"])
@@ -356,6 +358,9 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertEqual(self.evaluate("branch.delete", {**context, "branch": "main", "ref": "heads/main"},
                                        policy=PRODUCTION_POLICY)["reason"],
                          "branch_delete_requires_non_default_issue_branch")
+        no_evidence = {**context, "lifecycle_evidence": ""}
+        self.assertEqual(self.evaluate("branch.delete", no_evidence, policy=PRODUCTION_POLICY)["reason"],
+                         "branch_delete_lifecycle_evidence_missing")
 
     def test_policy_migration_exception_is_exact_issue_bound_and_temporary(self):
         path = "policies/autonomy/v1/self-owned-pilot.json"
@@ -373,6 +378,24 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "issue_number": 344, "governance_issue_state": "open",
         }
         self.assertTrue(self.evaluate("branch.update", context, policy=PRODUCTION_POLICY)["allowed"])
+        pr_exception = next(item for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+                            if item["action"] == "pull_request.create" and item["issue"].endswith("/344"))
+        pr_context = {
+            "head_branch": "work/issue-344-execution", "base_branch": "main",
+            "head_repo_id": 101, "issue_number": 344,
+            "project_id": "project-openstrategist-demo",
+            "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+            "idempotency_key": "issue-344-policy-pr",
+            "input_evidence_ids": ["owner-approval:issue-344"],
+            "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
+            "changed_paths": [path], "diff_lines": 250,
+            "governance_exception_id": pr_exception["exception_id"],
+            "governance_issue_state": "open",
+        }
+        self.assertTrue(self.evaluate("pull_request.create", pr_context, policy=PRODUCTION_POLICY)["allowed"])
+        self.assertEqual(self.evaluate("pull_request.create", {**pr_context, "governance_issue_state": "closed"},
+                                       policy=PRODUCTION_POLICY)["reason"],
+                         "policy_migration_exception_not_active")
         closed = {**context, "governance_issue_state": "closed"}
         self.assertEqual(self.evaluate("branch.update", closed, policy=PRODUCTION_POLICY)["reason"],
                          "policy_migration_exception_not_active")
