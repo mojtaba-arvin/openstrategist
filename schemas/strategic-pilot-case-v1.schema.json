@@ -51,6 +51,21 @@
         "dissent": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["position","rationale"],"properties":{"position":{"type":"string","minLength":1},"rationale":{"type":"string","minLength":1}}}}
       }
     },
-    "outcome": {"type":"object","additionalProperties":false,"required":["status","window_start","window_end","classification","attribution","evidence_refs","confounders","rationale"],"properties":{"status":{"enum":["pending","observed","missing"]},"window_start":{"type":["string","null"],"format":"date-time"},"window_end":{"type":["string","null"],"format":"date-time"},"classification":{"enum":["supported_contribution","unsupported","contradicted","inconclusive","not_attributable"]},"attribution":{"enum":["high","medium","low","not_attributable"]},"evidence_refs":{"type":"array","items":{"type":"string","minLength":1}},"confounders":{"type":"array","items":{"type":"string","minLength":1}},"rationale":{"type":"string","minLength":1}}}
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status","window_start","window_end","classification","attribution","evidence_refs","confounders","rationale","quality_dimensions"],
+      "properties": {
+        "status": {"enum":["pending","observed","missing"]},
+        "window_start": {"type":["string","null"],"format":"date-time"},
+        "window_end": {"type":["string","null"],"format":"date-time"},
+        "classification": {"enum":["supported_contribution","unsupported","contradicted","inconclusive","not_attributable"]},
+        "attribution": {"enum":["high","medium","low","not_attributable"]},
+        "evidence_refs": {"type":"array","items":{"type":"string","minLength":1}},
+        "confounders": {"type":"array","items":{"type":"string","minLength":1}},
+        "rationale": {"type":"string","minLength":1},
+        "quality_dimensions": {"type":"array","minItems":0,"maxItems":5,"items":{"type":"object","additionalProperties":false,"required":["dimension","rating","rationale"],"properties":{"dimension":{"enum":["target_attainment","measurement_quality","implementation_fidelity","unintended_effects","durability"]},"rating":{"enum":["inadequate","partial","adequate","strong"]},"rationale":{"type":"string","minLength":1}}}}
+      }
+    }
   }
 }
