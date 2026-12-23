@@ -18,7 +18,7 @@ Purpose: ensure the framework can be used and falsified before automating or sca
 
 Work:
 - [#351 — Freeze lifecycle strata, sampling, and decision-evaluation contract](https://github.com/mojtaba-arvin/openstrategist/issues/351): corrected and frozen in [Pilot Evaluation Contract v1.1](pilot-evaluation-contract-v1.md), with a machine-readable protocol, per-case schema, chronology validator, and regression fixtures.
-- [#352 — Make PRA/SBD/NBA internally executable and deterministically constrained (no manual target-owner input)](https://github.com/mojtaba-arvin/openstrategist/issues/352): internal operator implementation is prepared in the [manual-run guide](../protocols/manual-run.md), deterministic runner, synthetic fixture, and end-to-end/adversarial tests. Target owners do not run the CLI or enter data.
+- [#352 — Make PRA/SBD/NBA internally executable and deterministically constrained (no manual target-owner input)](https://github.com/mojtaba-arvin/openstrategist/issues/352): implementation is merged in [PR #369](https://github.com/mojtaba-arvin/openstrategist/pull/369). The [manual-run guide](../protocols/manual-run.md), deterministic runner, synthetic fixture, and end-to-end/adversarial tests are on `main`; target owners do not run the CLI or enter data. This closes the implementation task, not the separate Gate 0 evidence requirements in #70/#227.
 - [#70 — Decision/outcome feedback loop](https://github.com/mojtaba-arvin/openstrategist/issues/70) supports durable evaluation records; it does not by itself prove a decision was useful.
 - [#227 — Gateway-dispatched exact-SHA execution records](https://github.com/mojtaba-arvin/openstrategist/issues/227) is an execution-audit capability, not a substitute for protocol validation.
 
