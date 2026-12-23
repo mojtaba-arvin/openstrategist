@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.nba import PROPOSAL_SCHEMA
 from scripts.pra import PRA_SCHEMA
+from scripts.evidence_ledger import build_ledger
 from scripts.run_manual_protocols import main, run_manual_protocols
 from scripts.sbd import SBD_SCHEMA
 
@@ -62,6 +63,28 @@ class ManualProtocolRunTests(unittest.TestCase):
             self.assertEqual(summary["status"], "completed")
             self.assertFalse(summary["decision_record_created"])
             self.assertFalse(summary["execution_authorization_created"])
+
+    def test_cli_accepts_an_existing_ledger_without_bundle_arguments(self):
+        ledger = build_ledger([BUNDLE_PATH], project_registry=REGISTRY)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ledger_path = root / "input-ledger.json"
+            ledger_path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+            output_dir = root / "reports"
+            argv = [
+                "run_manual_protocols.py",
+                "--registry", str(FIXTURE / "project-registry.json"),
+                "--portfolio-manifest", str(FIXTURE / "portfolio-manifest.json"),
+                "--ledger", str(ledger_path),
+                "--project-id", PROJECT_ID,
+                "--generated-at", GENERATED_AT,
+                "--output-dir", str(output_dir),
+            ]
+            stdout = io.StringIO()
+            with patch("sys.argv", argv), redirect_stdout(stdout):
+                self.assertEqual(main(), 0)
+            self.assertTrue((output_dir / "pra-run.json").is_file())
+            self.assertEqual(json.loads(stdout.getvalue())["status"], "completed")
 
     def test_end_to_end_case_is_reproducible_and_evidence_linked(self):
         first = run_manual_protocols(
