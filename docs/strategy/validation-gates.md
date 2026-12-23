@@ -4,7 +4,7 @@ Gates are evidence requirements, not calendar deadlines. A gate passes only when
 
 ## Gate 0 — Protocol and evidence readiness
 
-The frozen Gate 1 sampling and evaluation contract is [Pilot Protocol v1.0](gate-1-pilot-protocol-v1.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
+The frozen Gate 1 sampling and evaluation contract is [Pilot Evaluation Contract v1.0](pilot-evaluation-contract-v1.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
 
 Required:
 - Strategic Project domain and the three lifecycle strata (Exploration / Validation; Active Development / Growth; Maintenance / Transition) are defined before pilot selection.
