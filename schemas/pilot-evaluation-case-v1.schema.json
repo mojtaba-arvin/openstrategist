@@ -652,5 +652,113 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "screening": {
+            "properties": {
+              "disposition": {
+                "const": "eligible"
+              }
+            },
+            "required": [
+              "disposition"
+            ]
+          }
+        },
+        "required": [
+          "screening"
+        ]
+      },
+      "then": {
+        "properties": {
+          "project": {
+            "properties": {
+              "lifecycle_stratum": {
+                "enum": [
+                  "exploration_validation",
+                  "active_development_growth",
+                  "maintenance_transition"
+                ]
+              }
+            }
+          },
+          "privacy": {
+            "properties": {
+              "consent_status": {
+                "enum": [
+                  "granted",
+                  "not_required"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "change_classification": {
+                "const": "no_material_change"
+              }
+            },
+            "required": [
+              "change_classification"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "material_change_confirmed": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "material_change_confirmed": {
+                "const": true
+              }
+            },
+            "required": [
+              "material_change_confirmed"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "change_classification": {
+                "not": {
+                  "const": "no_material_change"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
