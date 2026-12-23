@@ -115,7 +115,7 @@ class DecisionClaimTests(unittest.TestCase):
         self.assertEqual(ref["query_hashes"][0]["query_descriptor"], self.bundle["coverage"][0]["query_descriptor"])
         self.assertEqual(ref["query_hashes"][0]["basis"], "captured")
         self.assertEqual(claim["planner"]["version"], "1.0")
-        self.assertEqual(claim["policy"]["schema_version"], "1.2")
+        self.assertEqual(claim["policy"]["schema_version"], "1.3")
         self.assertTrue(claim["journal"]["integrity_verified"])
         self.assertEqual(claim["schema_freshness"]["state"], "current")
         self.assertEqual(manifest["summary"]["traceability_ratio"], 1.0)

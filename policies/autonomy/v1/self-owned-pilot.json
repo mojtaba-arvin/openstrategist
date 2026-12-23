@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "policy_id": "openstrategist-self-owned-public-pilot",
   "status": "enabled",
   "owner": {
@@ -48,6 +48,24 @@
         "approved_by": 6056661,
         "approved_at": "2026-12-17T05:53:58Z",
         "rationale": "Owner-approved, single-file exception to introduce the Gateway-dispatched exact-SHA execution preflight. It grants no workflow write token, direct dispatch, arbitrary task execution, or ledger write; all downstream actions remain separately policy-gated."
+      },
+      {
+        "path": "policies/autonomy/v1/self-owned-pilot.json",
+        "action": "branch.update",
+        "exception_id": "owner-approved-issue-344-policy-migration-update",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-22T20:11:02Z",
+        "rationale": "One-time owner-approved migration exception for Issue #344. It permits only the active policy file to be updated on its issue-linked branch while the Issue remains open; it does not permit direct main writes or general policy-path changes."
+      },
+      {
+        "path": "policies/autonomy/v1/self-owned-pilot.json",
+        "action": "pull_request.create",
+        "exception_id": "owner-approved-issue-344-policy-migration-pr",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-22T20:11:02Z",
+        "rationale": "One-time owner-approved migration exception for Issue #344. It permits only a normal protected PR containing the active policy file while the Issue remains open; it does not grant merge bypass or other policy-path writes."
       }
     ]
   },
@@ -61,12 +79,12 @@
       "branch.update",
       "pull_request.create",
       "pull_request.merge",
-      "workflow.dispatch"
+      "workflow.dispatch",
+      "branch.delete"
     ],
     "denied": [
       "repository.default_branch.write",
       "repository.delete",
-      "branch.delete",
       "git.force_push",
       "governance.bypass",
       "ci.weaken",
@@ -81,7 +99,8 @@
       "branch.create",
       "branch.update",
       "pull_request.create",
-      "pull_request.merge"
+      "pull_request.merge",
+      "branch.delete"
     ]
   },
   "limits": {
@@ -121,7 +140,10 @@
     "path_not_allowlisted",
     "gateway_unavailable",
     "duplicate_request",
-    "base_sha_changed"
+    "base_sha_changed",
+    "branch_dependency_detected",
+    "unique_content_unpreserved",
+    "gateway_request_unverified"
   ],
   "audit": {
     "required": true,
