@@ -147,6 +147,12 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(bundles, [])
         self.assertEqual(client.calls, [])
 
+    def test_not_executed_records_do_not_trigger_api_calls_or_bundles(self):
+        manifest, bundles, client = self.observe(execution_record(disposition="not_executed"))
+        self.assertEqual(manifest["observations"], [])
+        self.assertEqual(bundles, [])
+        self.assertEqual(client.calls, [])
+
     def test_expired_measurement_contract_is_skipped_before_api_access(self):
         record = execution_record()
         record["measurement_contracts"][0]["evaluation_window"]["end"] = "2026-12-13T11:59:59Z"
@@ -199,6 +205,14 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(workflow.count("if: steps.observation.outputs.has_bundles == 'true'"), 2)
         self.assertEqual(workflow.count("if: steps.observation.outputs.has_observations == 'true'"), 1)
         self.assertIn("retention-days: 90", workflow)
+        self.assertIn("steps.observation.outputs.has_observations == 'true' && steps.observation.outputs.has_bundles == 'true'", workflow)
+        artifact_section = workflow.split("name: Publish immutable observation and outcome artifacts", 1)[1]
+        artifact_path = artifact_section.split("if-no-files-found:", 1)[0]
+        self.assertIn("execution-observation-manifest.json", artifact_path)
+        self.assertIn("outcome-evaluation.json", artifact_path)
+        self.assertIn("bundles/", artifact_path)
+        self.assertNotIn("evidence-ledger.json", artifact_path)
+        self.assertNotIn("path: ${{ runner.temp }}/execution-observations/", artifact_section)
 
     def test_observer_requires_project_specific_source_attribution(self):
         registry = copy.deepcopy(REGISTRY)
