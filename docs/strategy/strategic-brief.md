@@ -1,7 +1,7 @@
 # Strategic brief
 
 ## Purpose
-OpenStrategist is an evidence infrastructure, strategic reasoning, and learning/evaluation framework for software projects. It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.
+OpenStrategist is an open-source framework of strategic-judgment protocols and reusable AI skills for evaluating strategic project health and decision quality in software projects. It combines evidence infrastructure, strategic reasoning, and learning/evaluation. It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.
 
 It combines:
 1. **Evidence infrastructure**: collect, normalize, preserve, qualify, and expose evidence with provenance, coverage, and uncertainty.
@@ -9,6 +9,14 @@ It combines:
 3. **Learning and evaluation**: record decisions and outcomes, retain rejected hypotheses, and evaluate whether the framework improved decision quality.
 
 These capabilities remain separable. A model must not be the sole collector, verifier, analyst, and judge of its own output.
+
+## Falsifiable core proposition
+
+> In AI-assisted development environments, the gap between activity metrics (such as code volume, commit frequency, issue closure, and deployment frequency) and strategic project health is measurable; targeted judgment interventions can narrow that gap in attributable, verifiable ways.
+
+This proposition is the reason for the project. It is not an established result. OpenStrategist must measure it on real Strategic Projects and publish a bounded public judgment about whether the evidence supports, partially supports, contradicts, or cannot yet resolve it. If the proposition is not supported at Gate 1, the default is to contract the framework, publish the failure analysis, and re-examine the proposition—not expand the connector or feature surface.
+
+The first substantive project output is therefore a public, reproducible judgment on this proposition, not a skill catalog, activity report, or declaration of success. Research statistics and external claims remain provisional until their exact source locator, population, method, and date are recorded in the research evidence register.
 
 ## Core principles
 - Activity is not progress. Commits, issue closure, generated code, and deployment frequency are signals, not proof of value.
@@ -52,6 +60,23 @@ Model-inferred content is never relabeled source-observed. Derived metrics retai
 ## Initial product boundary
 The first usable path is local-first and read-only: bounded collection, canonical Evidence Bundles, structured human context, reproducible protocol runs, traceable findings and Decision Proposals, and explicit export/replay. No private data is uploaded implicitly. GitHub is the first connector, not the domain boundary.
 
+## Automation maturity and human intervention
+
+Automation should remove unnecessary human work from evidence collection and factual verification without allowing automated judgment to become self-validating.
+
+- **Evidence collection and factual verification:** automate collection, normalization, provenance checks, deterministic calculations, and repository/source fact checks. Verify factual claims with reproducible mechanisms (for example, Git object inspection, exact file/line checks, grep, static analysis, or deterministic calculations), not by asking another model to certify a model's claim.
+- **Analytical judgment:** automate candidate generation and comparison only under explicit evidence eligibility, provenance, coverage, contradiction, and uncertainty constraints. Model-generated interpretations remain hypotheses, not source evidence. Flag business-context claims that cannot be verified from available sources as external assumptions with a concrete verification action.
+- **Strategic commitment:** preserve accountable human authority for consequential and low-reversibility choices. Distinguish **HITL** (human input is a constitutive prerequisite to a specific output/decision) from **HOTL** (the system follows a bounded policy while a human remains external to the main causal chain and can block or modify behavior). Use HOTL exception and red-line intervention only where the action class, evidence, and reversibility permit it; retain explicit human authorization for actions that policy marks as requiring it. Do not turn routine per-item approval into ceremonial rubber-stamping. Record intervention/override reasons and their evidence basis.
+
+Track maturity explicitly:
+1. **Level 1 — Manual protocols:** a person executes the documented protocol and records the complete result.
+2. **Level 2 — Automation-assisted:** evidence is collected automatically; models generate bounded hypotheses/proposals; deterministic checks constrain factual claims; humans intervene on exceptions and red lines.
+3. **Level 3 — Autonomous within policy:** only a future empirical target. It requires demonstrated resistance to confirmation bias, business-irrelevant findings, and automation bias, plus anomaly detection and tested red-line controls. It must not be assumed feasible from a successful demo.
+
+## Manual-first protocol requirement
+
+PRA, SBD, and NBA must each have a useful Markdown procedure and output template that a maintainer can execute manually in under 30 minutes on a bounded case. Automation must follow a usable protocol, not be used to conceal an unusable one. Each protocol must be falsifiable and record its own failure/rejection conditions. See the protocol contracts and Gate 0 acceptance issues.
+
 ## Decision authority
 Collection, normalization, deterministic checks, metric calculation, and candidate hypothesis/recommendation generation may be automated. A proposal does not commit strategy or authorize execution. Consequential decisions remain with the accountable human. Any future execution requires explicit, scoped, revocable authorization and audit.
 
@@ -72,3 +97,14 @@ Gate 1 lifecycle strata must be defined before sampling: Exploration / Validatio
 
 ## Open questions
 Protocol thresholds require pilot validation. External connectors beyond structured human intake are deferred. Hosted retention, residency, and commercial operations require a later threat/product model. Research claims remain provisional until exact source locators and population details are recorded.
+
+
+## Gate 1 acceptance and failure rule
+
+Gate 1 requires at least 12 Strategic Projects across the three lifecycle strata, with at least one complete PRA → SBD → NBA → disposition → review/evaluation cycle per project. Before sampling and before protocol review, freeze lifecycle classification, recruitment/inclusion rules, baseline method and missingness, the maintainer's counterfactual expectation, material decision-change definition, decision-quality rubric, and experiment-specific observation horizon.
+
+**Pass:** at least one protocol produces a maintainer-confirmed judgment correction or material action change in at least three projects, supported by traceable evidence and explicit limitations. This is feasibility and evidence-supported contribution, not statistical or causal proof.
+
+**Fail:** if no protocol produces an attributable correction/action change, contract the framework, publish the failure analysis, and re-examine the core proposition. Do not expand the product surface to disguise the result. Preserve unchanged decisions, refuted hypotheses, negative/null results, contradictions, inconclusive cases, and non-attributable outcomes.
+
+Decision quality is evaluated at decision time and separately from subsequent outcome quality. Record the pre-intervention baseline and counterfactual before the assessment; a retrospective baseline is not eligible for incremental-effect evaluation.
