@@ -47,12 +47,10 @@ def run_manual_protocols(
             project_registry=registry,
             existing_ledger=ledger,
         )
+    elif ledger is not None:
+        validated_ledger = ledger
     else:
-        validated_ledger = build_ledger(
-            [],
-            project_registry=registry,
-            existing_ledger=ledger,
-        )
+        raise ValueError("provide at least one Evidence Bundle or an existing Evidence Ledger")
 
     pra = run_pra(registry, validated_ledger, portfolio_manifest, generated_at=generated_at)
     sbd = run_sbd(registry, validated_ledger, pra, project_id)
