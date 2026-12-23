@@ -7,7 +7,7 @@
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
 - [Validation gates](strategy/validation-gates.md)
-- [Gate 0 pilot evaluation contract v1.0](strategy/pilot-evaluation-contract-v1.md) (frozen protocol: [schema](../schemas/strategic-pilot-protocol-v1.schema.json) / [JSON](../examples/strategic-pilot/protocol-v1.json); per-project case: [schema](../schemas/strategic-pilot-case-v1.schema.json) / [example](../examples/strategic-pilot/case-template.json))
+- [Gate 0 / Gate 1 pilot evaluation contract v1.1](strategy/pilot-evaluation-contract-v1.md) (frozen protocol: [schema](../schemas/strategic-pilot-protocol-v1.schema.json) / [JSON](../examples/strategic-pilot/protocol-v1.json); per-project case: [schema](../schemas/strategic-pilot-case-v1.schema.json) / [example](../examples/strategic-pilot/case-template.json))
 
 ## Architecture
 - [Architecture overview](architecture/overview.md)
@@ -49,7 +49,7 @@
 - [Project Reality Assessment](protocols/project-reality-assessment.md)
 - [Strategic Bottleneck Detection](protocols/strategic-bottleneck-detection.md)
 - [Next Best Action and decision evaluation](protocols/next-best-action.md) (Decision Record schema: [decision-record.schema.json](../schemas/decision-record.schema.json); [examples](../examples/decision-records/))
-- [Manual PRA → SBD → NBA run](protocols/manual-run.md) — bounded end-to-end quick start, frozen worked case, and operator checklist.
+- [Manual PRA → SBD → NBA run](protocols/manual-run.md) — bounded internal operator quick start, synthetic worked case, and operator checklist; no target-owner CLI or data entry.
 
 ## Implementation backlog
 - [Issue #9 — Project domain model](https://github.com/mojtaba-arvin/openstrategist/issues/9)
