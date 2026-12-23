@@ -11,7 +11,7 @@
   "coverage": [
     {
       "source_ref": "github:repository:12345",
-      "scope": "one synthetic maintainer-reported onboarding bottleneck signal",
+      "scope": "one synthetic pre-existing user-side human-reported signal",
       "status": "complete_for_declared_scope",
       "reason": null
     }
@@ -24,8 +24,8 @@
         "connection_id": "github-app-installation:12345",
         "resource_type": "repository",
         "resource_id": "12345",
-        "object_type": "maintainer_report",
-        "object_id": "manual-signal-001"
+        "object_type": "synthetic_user_side_record",
+        "object_id": "fixture-001"
       },
       "evidence_class": "human_reported",
       "observation_type": "bottleneck.signal",
@@ -41,12 +41,12 @@
         "normalizer_version": "1"
       },
       "coverage": {
-        "scope": "one synthetic maintainer-reported onboarding signal",
+        "scope": "one synthetic pre-existing user-side human-reported signal",
         "status": "complete_for_declared_scope",
         "reason": null
       },
       "payload": {
-        "author": "example-maintainer",
+        "author": "synthetic-fixture-only",
         "capture_method": "human_input",
         "objective_id": "objective-adoption",
         "dimension": "product",
@@ -62,12 +62,12 @@
         "predicted_implication": "A documented guided setup path should improve setup completion if the proposed mechanism is material.",
         "falsification_test": {
           "measure": "Successful setup completion rate",
-          "cohort": "An existing, appropriately authorized cohort of intended pilot users",
+          "cohort": "Synthetic fixture only; no real participants or new owner data entry.",
           "baseline": "Capture before protocol review.",
           "evaluation_horizon": "Seven days after a bounded setup change",
           "weakens_if": "Setup completion does not improve after prerequisites are documented.",
           "strengthens_if": "Setup completion improves while the cohort and task remain stable.",
-          "owner": "example-maintainer"
+          "owner": "synthetic-fixture-only"
         },
         "severity": {
           "level": "moderate",

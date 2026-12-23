@@ -15,12 +15,12 @@ This is the operator quick-start for a bounded, single-project assessment. The f
 
 | Step | Target time | Operator action |
 |---|---:|---|
-| Scope and input check | 3 min | Confirm project ID, objective, lifecycle context, evidence references, existing access basis, and declared decision question. |
+| Scope and input check | 3 min | Verify the evidence-backed project ID, objective, lifecycle context, evidence references, existing access basis, and declared decision question. If a fact is not already supported, preserve it as unknown; do not ask the target owner to enter it. |
 | Deterministic run | 2 min | Execute the single runner command below. |
 | PRA review | 5 min | Review all five independent dimensions, support labels, contradictions, attribution, coverage, freshness, and evidence gaps. |
 | SBD review | 5 min | Check symptom/cause separation, alternatives, causal mechanism, falsification test, and whether ranking is defensible. |
 | NBA review | 5 min | Compare options including evidence gathering, defer, and no action; inspect costs, risks, reversibility, dependencies, and review trigger. |
-| Human disposition | 5 min | Record accept/modify/reject/defer/no-action/not-reviewed and rationale in the separate Decision Record process. No execution authorization is implied. |
+| Internal reviewer disposition | 5 min | Record accept/modify/reject/defer/no-action/not-reviewed and rationale in OpenStrategist's separate Decision Record process. This is internal review, not target-owner data entry, and grants no execution authorization. |
 
 The budget is for one bounded project and a small, preselected evidence set. Larger ledgers or additional human research are outside this timebox; narrow the input scope rather than skipping protocol checks.
 
@@ -39,7 +39,7 @@ The fixture is synthetic and intentionally small. It demonstrates protocol behav
 | Project/source mapping | `association-example-project` in the fixture registry |
 | Fixed assessment time | `2026-12-07T10:00:00Z` |
 
-The timestamps are deliberately fixed so the fixture's freshness and run IDs are reproducible. They are not a current assessment timestamp. The case contains one maintainer-reported symptom, one explicit alternative explanation, and a falsification test. It does not claim that the proposed business value is established.
+The timestamps are deliberately fixed so the fixture's freshness and run IDs are reproducible. They are not a current assessment timestamp. The case contains one synthetic, pre-existing user-side human-reported signal, one explicit alternative explanation, and a falsification test. It is not a request to collect a new maintainer report. It does not claim that the proposed business value is established.
 
 Run from the repository root:
 
@@ -60,7 +60,7 @@ Expected behavior for this fixture:
 - PRA emits five independent dimension records and keeps evidence references traceable to the frozen bundle.
 - SBD emits one **proposed** hypothesis, links it to `evidence-manual-signal-001`, and does not rank a single candidate against itself.
 - NBA recommends a bounded falsification test rather than a direct intervention; a no-action option remains present.
-- The proposal has no Decision Record and no execution authorization. The maintainer must separately record a disposition.
+- The proposal has no Decision Record and no execution authorization. An internal OpenStrategist reviewer may separately record a disposition. That internal disposition is not the Gate 1 maintainer-approved change; Gate 1 counts only a normal GitHub maintainer event linked to P3, without a manual confirmation form.
 
 Output files:
 
@@ -81,12 +81,12 @@ The frozen fixture and end-to-end test validate the schemas, evidence linkage, d
 
 ## Operator checklist
 
-1. Confirm the project boundary, objective, lifecycle stratum, and decision owner; do not infer them from repository activity.
+1. Verify the project boundary, objective, lifecycle stratum, and decision-owner reference from the existing Project Registry and already-available user-side evidence; do not infer them from repository activity. If unsupported, preserve unknown and do not request owner data entry.
 2. Confirm every evidence reference resolves to the same project and declared time window. Preserve shared, disputed, unattributed, stale, and unknown evidence as such.
 3. Review all five PRA dimensions independently. Do not calculate an aggregate project-health score.
 4. For every SBD candidate, inspect the symptom, proposed constraint, causal mechanism, support, contradictions, alternatives, and falsification condition. Rank at most five; return insufficient evidence when comparison is not defensible.
 5. For NBA, compare at least two serious options, including status quo/no action where relevant. Keep costs, risks, reversibility, dependencies, and uncertainty explicit.
-6. Record the human disposition separately. Rejection, modification, deferral, no action, and no response are valid outcomes.
+6. Record the internal OpenStrategist reviewer disposition separately. Rejection, modification, deferral, no action, and no response are valid outcomes; this is not a target-owner form or a target-repository write.
 7. If an action is contemplated, obtain a separate scoped authorization outside this runner. High-consequence, red-line, and low-reversibility commitments require human-in-the-loop review; do not add ceremonial approval to routine reversible evidence gathering.
 8. Schedule the review trigger and outcome horizon before any intervention. Never reconstruct a missing baseline or counterfactual after the fact.
 
@@ -103,10 +103,10 @@ The repository's deterministic traceability components are `scripts/decision_cla
 
 ## Output contracts
 
-The machine-readable output templates are the versioned schemas: [PRA run](../../schemas/pra-run-v1.schema.json), [SBD run](../../schemas/sbd-run-v1.schema.json), [NBA proposal](../../schemas/decision-proposal-v1.schema.json), and [Decision Record](../../schemas/decision-record.schema.json). The manual runner creates only the first three; a Decision Record is a separate human-disposition artifact.
+The machine-readable output templates are the versioned schemas: [PRA run](../../schemas/pra-run-v1.schema.json), [SBD run](../../schemas/sbd-run-v1.schema.json), [NBA proposal](../../schemas/decision-proposal-v1.schema.json), and [Decision Record](../../schemas/decision-record.schema.json). The manual runner creates only the first three; an optional internal OpenStrategist Decision Record is a separate reviewer-disposition artifact. It is not target-owner input and is not execution authorization.
 
 ## Automation maturity
 
-- **Level 1 — Manual protocols:** a person executes the documented procedures and records complete, traceable results. This guide and the fixture demonstrate this level.
+- **Level 1 — Manual protocols:** an internal OpenStrategist operator executes the documented procedures and records complete, traceable results. Target repository owners do not run the CLI or enter data. This guide and the synthetic fixture demonstrate this level.
 - **Level 2 — Automation-assisted judgment:** evidence collection and deterministic calculations may be automated; models may produce bounded hypotheses/proposals; deterministic checks verify factual claims and route exceptions/red lines to a human. Model output never becomes source evidence.
 - **Level 3 — Autonomous action:** not enabled by these protocols. It requires empirical Gate 1 validation, explicit governance, bounded authority, reversibility controls, and independent safety evidence. Green CI or successful ingestion is not sufficient justification.
