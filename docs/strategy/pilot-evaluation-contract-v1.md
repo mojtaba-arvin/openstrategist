@@ -1,106 +1,84 @@
-# Gate 0 pilot evaluation contract v1.0
+# Gate 0 / Gate 1 pilot evaluation contract v1.1
 
 **Status:** frozen protocol specification  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Governing Issue:** [#351](https://github.com/mojtaba-arvin/openstrategist/issues/351)
 
-This contract freezes the pilot design before recruitment or post-review outcome inspection. Amendments require a new version, reason, effective date, and prospective application. Existing cases retain the version they used. This is a protocol, not evidence that the proposition is true.
+This contract tests the OpenStrategist proposition and the quality of its strategic judgment. It is not authorization to execute recommendations, change target repositories, claim business-outcome realization, or make causal claims. Amendments require a new version, reason, effective date, and prospective application.
 
-## 1. Unit and lifecycle strata
+## 1. Unit of analysis and project attribution
 
-The assessment unit is a **Strategic Project**, not a repository, organization, team, or issue. A project may span zero or more repositories and may require external or human-reported evidence. Repository activity alone must never determine lifecycle classification.
+The assessment unit is a **Strategic Project**, not a repository, organization, team, or issue. A Strategic Project may map to multiple repositories, and a repository may be shared by multiple projects. Every project-to-repository relationship must have explicit evidence references from the existing Project Registry, Evidence Ledger, repository evidence, and any already-available user-side evidence. Never infer a distinct project from a repository name or count a repository as a project. The self-owned OpenStrategist engineering pilot (`project-openstrategist-demo`, mapped to `mojtaba-arvin/openstrategist`) is explicitly excluded from the Gate 1 cohort; it validates the product's own engineering/evidence pipeline and is not an independent sample project.
 
-Assign exactly one stratum before PRA/SBD/NBA review:
+A project mapping is countable only when its boundary and repository relationships are supported by evidence. Ambiguous or unresolved mappings remain unresolved and do not count toward the 12-project cohort. GitHub state proves GitHub events only; it does not prove business truth, project ownership, market acceptance, or value.
 
-| Stratum | Operational definition | Classification evidence |
+## 2. Lifecycle strata and cohort
+
+Freeze exactly three lifecycle strata before P1/P2/P3 review:
+
+| Stratum | Operational definition | Required evidence |
 |---|---|---|
-| **Exploration / Validation** | Establishing whether the problem, intended users, value proposition, or proposed solution is sufficiently real to justify sustained investment. | Declared validation questions, problem/customer discovery, prototype/experiment status, unresolved assumptions, and the maintainer's next decision. |
-| **Active Development / Growth** | Problem/solution direction is sufficiently established and the project is actively building, delivering, adopting, or expanding intended capability or reach. | Current product commitments, delivery/adoption objectives, user/stakeholder use where known, planned investment, and decision context. |
-| **Maintenance / Transition** | Primary obligation is to sustain, support, secure, migrate, reduce, hand over, or sunset an existing project rather than pursue its prior growth direction. | Support/compatibility obligations, maintenance commitments, migration/sunset plans, redirected investment, and decision context. |
+| **Exploration / Validation** | Testing whether the problem, intended user, and solution are sufficiently real to justify sustained investment. | Existing user-side validation/objective evidence plus repository and Ledger evidence; repository activity alone is insufficient. |
+| **Active Development / Growth** | A supported problem/solution direction is being built, delivered, adopted, or expanded. | Existing user-side objective/delivery evidence plus repository and Ledger evidence; volume alone is insufficient. |
+| **Maintenance / Transition** | The primary obligation is sustaining, securing, supporting, migrating, reducing, handing over, or sunsetting an existing project. | Existing user-side maintenance/transition context plus repository and Ledger evidence; low activity alone is not maintenance. |
 
-Ask the accountable maintainer for the current primary lifecycle objective and decision context. Record classification date, rationale, and evidence/assumption references. A second reviewer checks fit and confirms repository activity was not used as a proxy. Resolve disagreement before recruitment; otherwise mark the candidate classification unresolved and do not count it toward a stratum quota. Freeze the stratum before protocol review. A later transition is a new dated observation, not a backdated reclassification.
+Gate 1 requires at least **12 distinct Strategic Projects**, with a registered base cohort of four projects per stratum. This is a feasibility cohort, not a statistically representative sample. Freeze the project frame, classification, inclusion/exclusion, and replacement rules before outcome inspection. If 12 evidence-backed projects across all three strata cannot be assembled from existing evidence, report a shortfall; do not relabel repositories as projects or request new manual owner data.
 
-## 2. Recruitment, sampling, and eligibility
+## 3. Owner interaction, sources, and security boundary
 
-Recruit at least **12 distinct Strategic Projects**, with at least **four in each stratum**. The registered base cohort target is 12; any expansion requires a prospective protocol-version amendment and is reported separately. This is a feasibility cohort, not a statistically representative sample. Use purposive maximum-variation recruitment within each stratum. Freeze and timestamp the sampling frame and candidate-identification method before invitations. Include projects with sparse/no GitHub evidence and projects needing external evidence. Do not select by repository activity, code volume, issue volume, or apparent success.
+The only required target-repository owner action is installing the **read-only GitHub App**. No manual data entry, consent form, invitation response, Issue/URL submission, secret, workflow configuration, or CLI action is required. Do not request new user-side evidence; use only evidence already available.
 
-A candidate is evaluable only if it is a distinct Strategic Project with a stated objective/decision question, an identifiable accountable maintainer who consents, a lawful and proportionate evidence scope, and a pre-review baseline and counterfactual. If baseline cannot be captured, retain a process-only record but exclude it from incremental-effect evaluation.
+Allowed sources are structured repository evidence, the Evidence Ledger, and existing user-side evidence. Preserve provenance and freshness. Accepted freshness windows are: human/Issue/PR/Commit evidence 30 days; Workflow evidence 14 days; Release evidence 90 days. Exclude private repositories and repositories with no activity in the preceding 14 days.
 
-Record every screened candidate with disposition: eligible, excluded, declined, non-response, withdrawn, or classification unresolved; include reason and date. Exclude candidates lacking a distinct project boundary, consenting accountable maintainer, meaningful decision context, or authorized evidence access. Do not silently replace candidates: replacements come from the frozen frame under the same within-stratum procedure, and original screening records remain. If four evaluable cases per stratum cannot be obtained, Gate 1 remains incomplete; do not relabel projects to fill quotas.
+Do not persist raw source text, comments, source files, workflow logs, secrets, or personal data in the pilot case. Store evidence references, structured values, aggregates, and minimized artifacts. No external hosted API or central hosted data store is required.
 
-Freeze frame, eligibility, strata, recruitment, and replacement rules before outcome inspection. Preserve invitations, responses, exclusions, withdrawals, and replacements. Do not select cases based on whether a protocol is expected to change a decision. Report non-response and recruitment limitations; do not claim random sampling or representativeness.
+**Gateway** owns App identity, scoped credentials, GitHub operations, verification, audit, and the private key. **OpenStrategist** owns project attribution, PRA/SBD/NBA, evidence processing, proposals, evaluation, and learning. The private key must never be copied into OpenStrategist. The pilot is read-only: OpenStrategist must not write to target repositories or execute proposed actions.
 
-## 3. Baseline and counterfactual
+## 4. Per-project protocol cycle
 
-Capture baseline **before** the maintainer sees protocol outputs or recommendations. Record timestamp, project/objective scope, assessor, method, protocol version, and for each predeclared measure: definition, unit, population/scope, observation window, value/status, source references, and limitations. Also record the maintainer's current planned action, timing, scope, priority/resource allocation, and stop/continue posture, plus constraints, alternatives, assumptions, and evidence gaps.
+Every counted project follows this sequence, with a separate timestamp, artifact reference, method/model version, and evidence references for every stage:
 
-Use the same measure definition, population/scope, and collection method at follow-up where possible. If a measure cannot be observed, record missing, unavailable, or not applicable with a reason; never substitute a convenient proxy after seeing results. Baseline absence does not erase the process record, but excludes the case from incremental-effect evaluation.
+**Baseline → P1 (PRA) → P2 (SBD) → P3 (NBA) → Counterfactual → Review → Scoring**
 
-Before protocol exposure, ask the maintainer:
+- **Baseline:** capture pre-P1 project/objective context, measures, units, windows, method IDs, Evidence Bundle v1.0 references, Ledger references, existing user-side evidence references, freshness, coverage, contradictions, and missingness. Use the same method for follow-up where possible.
+- **P1 — Problem Reality Assessment:** separate source-backed facts from assumptions and model inferences; assess evidence coverage, freshness, contradictions, objective/constraint references, and unknowns.
+- **P2 — Strategic Bottleneck Detection:** name a bottleneck only when a problem signal, plausible alternative explanation, and falsification test are all explicit and evidence-linked. Otherwise return `no_defensible_hypothesis`.
+- **P3 — Next Best Action:** propose a bounded, reversible, evidence-linked next step. If objective-linked evidence is insufficient, use `gather-objective-linked-evidence`. Do not write to or execute against the target repository.
+- **Counterfactual:** record before review using a pre-registered internal scenario, matched-project reference, or historical reference based only on baseline and already-available evidence. Record scenario, expected action without OpenStrategist, assumptions, horizon, uncertainty, and evidence references. Do not ask the target owner to complete a counterfactual form; do not reconstruct it after seeing the review.
+- **Review:** an internal OpenStrategist reviewer assesses the P1/P2/P3 artifacts and records dimension-level decision-quality scores and evidence. This internal review does not require target-owner data entry.
+- **Scoring:** score decision quality separately from later outcome quality. Preserve `not_assessable` where the evidence does not support a rating.
 
-> If you did not receive this OpenStrategist assessment, what would you most likely do next, and why?
+## 5. Material decision change and maintainer approval
 
-Record the answer verbatim or as a faithful attributed summary, timestamp, owner reference, rationale, confidence (low/medium/high/not stated), and evidence/assumption references. The maintainer confirms the record before review. Never construct or revise the counterfactual after seeing protocol output or the later decision. Baseline and counterfactual improve interpretability; neither alone establishes causality.
+A material change is limited to one or more of: **action, timing, scope, priority/resource allocation, or stop/continue**. Confidence or wording change alone is not material. Unchanged decisions and confidence-only changes remain first-class observations.
 
-## 4. Material decision change
+The Gate 1 pass criterion requires a maintainer-approved change in at least **three distinct Strategic Projects**. Observe approval through normal GitHub events linked to the P3 recommendation (for example, PR review approval/merge, issue state change, or release publication). Record the event reference, repository/object reference, timestamp, GitHub maintainer-role evidence, action-change category, and proposal link. Do not ask for a manual confirmation form. A GitHub maintainer role is not proof of business ownership. OpenStrategist does not perform the change.
 
-Compare the pre-review plan with the maintainer's disposition after reviewing PRA/SBD/NBA. A change is material only if at least one of these changes:
+## 6. Decision quality, outcome quality, and attribution
 
-1. **Action:** a different action or option is selected.
-2. **Timing:** materially accelerated, delayed, or tied to a different trigger.
-3. **Scope:** population, capability, project boundary, or intervention scope changes materially.
-4. **Priority/resource allocation:** relative priority or committed people, time, or budget changes materially.
-5. **Stop/continue:** project, workstream, or experiment changes between continuing, pausing, stopping, or restarting.
+Score decision quality at review time, separately from later outcome quality. Rate each dimension independently; never average or collapse dimensions into a universal score.
 
-A confidence, belief, or wording change without one of these changes is confidence-only, not a material decision change. Preserve it as an observation, not a success. The maintainer explicitly confirms whether the review informed the difference. Unchanged decisions remain first-class outcomes.
+Decision-quality dimensions: objective alignment; evidence grounding; serious alternatives; uncertainty calibration; reversibility and risk. Use the frozen anchors: inadequate, partial, adequate, strong, and not assessable. If existing user-side objective evidence is absent, objective alignment is not assessable; GitHub activity must not substitute for it.
 
-## 5. Decision-quality rubric
+Outcome-quality dimensions: target attainment; measurement quality; implementation fidelity; unintended effects; durability. Score only after the declared horizon and only from available evidence. A missing or unmeasurable outcome is not zero. This pilot does not claim business-outcome realization.
 
-Score decision quality at decision time, separately from later outcome quality. Rate each dimension independently; **do not sum, average, weight, or collapse ratings into one score**.
+Attribution labels are **High / Medium / Low / Non-attributable**. High requires temporal precedence, a recorded counterfactual, assessed confounders, independent corroboration, and a linked maintainer change. Before/after movement alone is not causal proof. No causal claim is allowed from this pilot.
 
-Use the frozen scale:
-- **Inadequate:** no relevant evidence/rationale; material assumptions and risks are not identified.
-- **Partial:** some relevant evidence is cited, but important gaps, alternatives, or risks remain unexamined.
-- **Adequate:** relevant evidence and at least one serious alternative are considered; uncertainty and material risks are explicit.
-- **Strong:** independent/contradictory evidence, serious alternatives, uncertainty, reversibility, and a measurable review trigger are addressed.
+## 7. Gate 1 pass, fail, and inconclusive outcomes
 
-Score exactly these dimensions: objective alignment; evidence grounding; serious alternatives; uncertainty calibration; reversibility and risk. Record dimension-level rating, rationale, assessor, role, timestamp, and evidence references. A rating must not be improved retrospectively because the outcome was positive.
+**Pass** only when:
+1. At least 12 distinct evidence-backed Strategic Projects are included across all three frozen lifecycle strata (four per stratum in the registered cohort).
+2. Every counted project completes Baseline → P1 → P2 → P3 → Counterfactual → Review → Scoring.
+3. At least three distinct projects have a traceable maintainer-approved action/judgment change linked to a P3 recommendation.
+4. Decision-quality and outcome-quality records remain separate, with explicit limitations and source references.
+5. The owner interaction and read-only boundaries are respected.
 
-## 6. Outcome quality and observation
+**Fail:** if no protocol produces an attributable judgment correction or material action change, publish failure analysis and re-examine the proposition. Do not expand features/connectors to mask the result.
 
-Outcome quality is a separate, later record; it must not rescore the original decision. Before decision/intervention, define outcome measures, target population, method, baseline, expected direction/threshold where supplied by the project, and experiment-specific horizon. Use project-owned targets; do not invent universal thresholds. Separate leading indicators from lagging outcomes.
+**Inconclusive:** if project mapping, baseline, counterfactual, user-side objective evidence, or follow-up evidence is insufficient. Preserve the case and explain the gap; do not claim a pass.
 
-Score five dimensions after the declared horizon: target attainment; measurement quality; implementation fidelity; unintended effects; and durability. Use the same four-level scale (inadequate, partial, adequate, strong), with a rationale for each dimension. Record value, timestamp/window, source, method, coverage, and limitations. A missed review is missing evidence, not success or failure. A favorable outcome does not prove a high-quality decision; an unfavorable outcome does not prove a poor-quality decision.
+The pilot validates the proposition and quality of judgment, not decision execution, business-outcome realization, or causal impact. Preserve positive, negative, null, contradictory, inconclusive, missing, stale, not-assessable, unchanged, confidence-only, and non-attributable results.
 
-## 7. Attribution and evidence retention
+## 8. Canonical schemas and fixtures
 
-Assign one attribution label to the relationship between the protocol and each claimed decision change/outcome:
-
-- **High:** maintainer confirms material influence; timing/records support the link; no plausible competing influence explains the change as well or better.
-- **Medium:** maintainer confirms influence and sequence is documented, but plausible competing influences remain.
-- **Low:** relationship is plausible but mainly retrospective, weakly linked in time, or substantially confounded.
-- **Non-attributable:** evidence cannot defensibly link the change/outcome to OpenStrategist, or the maintainer does not confirm the link.
-
-Record competing influences, concurrent changes, selection effects, missingness, and the exact claim covered. Attribution labels are not causal proof. Retain unchanged decisions, confidence-only changes, rejected/refuted hypotheses/options, negative/null/contradictory/inconclusive observations, missing/unavailable/stale/unattributable evidence, and withdrawn/incomplete cases.
-
-## 8. Privacy, consent, and minimization
-
-Obtain informed consent before collecting/processing non-public, human-reported, customer, operational, financial, or other non-repository evidence. State purpose, source categories, access scope, retention, visibility, withdrawal route, and public reporting intent before consent. Collect the minimum needed; prefer references, aggregates, and redacted summaries over raw personal/customer records. Never place credentials, secrets, private communications, customer-identifying data, or unnecessary personal data in public Issues, fixtures, logs, or reports.
-
-Keep consent records and sensitive source material outside the public repository under approved access/retention controls. Public case records use pseudonymous references and non-sensitive evidence locators. Record consent status/scope; stop new collection on withdrawal and apply the agreed retention/deletion policy. Public reporting must not identify participants or expose confidential project evidence.
-
-## 9. Gate 1 reporting
-
-Complete Gate 1 only after at least 12 evaluable Strategic Projects have completed one PRA → SBD → NBA → maintainer disposition → review/evaluation cycle, with at least four per frozen stratum, or after a documented failure/inconclusive decision caused by recruitment/evidence insufficiency. Any cohort expansion beyond the registered 12-project target requires a prospective versioned amendment and separate reporting.
-
-**Pass:** at least one protocol produces a maintainer-confirmed material decision correction/change in at least three distinct projects, with traceable evidence and limitations.
-
-**Fail/contract:** if no protocol produces an attributable correction/material action change, publish failure analysis, contract the framework, and re-examine the core proposition. Do not expand features/connectors to mask the result.
-
-**Inconclusive:** required cases, baselines, counterfactuals, or outcome observations are missing. Name the missing evidence and do not report a pass.
-
-Twelve projects and three changed projects are feasibility criteria only. Report descriptive findings and bounded evidence-supported contribution; do not claim statistical generalizability or causality from this cohort.
-
-## 10. Canonical case record
-
-The frozen protocol JSON and Draft 2020-12 schema are [protocol-v1.json](../../examples/strategic-pilot/protocol-v1.json) and [strategic-pilot-protocol-v1.schema.json](../../schemas/strategic-pilot-protocol-v1.schema.json). Per-project records use [case-template.json](../../examples/strategic-pilot/case-template.json) and [strategic-pilot-case-v1.schema.json](../../schemas/strategic-pilot-case-v1.schema.json). These contracts keep baseline, counterfactual, decision-time quality, later outcome, and attribution separate.
+The machine-readable protocol is [protocol-v1.json](../../examples/strategic-pilot/protocol-v1.json) with [strategic-pilot-protocol-v1.schema.json](../../schemas/strategic-pilot-protocol-v1.schema.json). Per-project records use [case-template.json](../../examples/strategic-pilot/case-template.json) and [strategic-pilot-case-v1.schema.json](../../schemas/strategic-pilot-case-v1.schema.json). Cross-field and cohort rules are enforced by `scripts/pilot_protocol.py` and `tests/test_pilot_protocol.py`.

@@ -117,9 +117,9 @@ Gate 1 sampling must classify projects before outcomes are observed. Repository 
 
 | Stratum | Operational definition | Evidence to record before sampling |
 |---|---|---|
-| Exploration / Validation | The problem, target user, or solution is still being validated; learning experiments dominate and repeatable use/value has not yet been established. | Owner-declared stage, problem-validation status, target cohort, validation experiments, and available user evidence. |
-| Active Development / Growth | The problem/solution has meaningful validation and the project is actively expanding usable capability, adoption, or reach. | Owner-declared stage, validated use case, product/release maturity, cohort and available usage/growth evidence. |
-| Maintenance / Transition | Work is primarily reliability, security, compatibility, support, or controlled wind-down/migration rather than material product expansion. | Owner-declared stage, support/maintenance commitments, operational obligations, transition plan, and available incident/use evidence. |
+| Exploration / Validation | The problem, target user, or solution is still being validated; learning experiments dominate and repeatable use/value has not yet been established. | Existing project objective and problem-validation evidence, target cohort, published validation experiments, and available user-side evidence. Do not request a new owner declaration. |
+| Active Development / Growth | The problem/solution has meaningful validation and the project is actively expanding usable capability, adoption, or reach. | Existing objective and validated-use-case evidence, product/release maturity, cohort and available usage/growth evidence. Do not request a new owner declaration. |
+| Maintenance / Transition | Work is primarily reliability, security, compatibility, support, or controlled wind-down/migration rather than material product expansion. | Existing support/maintenance commitments, operational obligations, published transition plan, and available incident/use evidence. Do not request a new owner declaration. |
 
 If evidence is insufficient or conflicting, preserve the stratum as unclassified and exclude it from stratum-based comparisons until resolved. Record inclusion/exclusion and recruitment rules before observing outcomes.
 
@@ -127,7 +127,7 @@ If evidence is insufficient or conflicting, preserve the stratum as unclassified
 
 - **Implementation readiness:** schemas, collectors, evidence ledger, deterministic projections, executable PRA/SBD/NBA, policy evaluation, execution records, and outcome observer are implemented and covered by tests.
 - **Self-owned pilot feasibility:** the configured portfolio completes the unattended evidence-to-decision-to-permitted-action-to-observation loop with policy and audit invariants intact.
-- **Gate 1 — decision usefulness:** evaluate at least 12 Strategic Projects across all three predeclared lifecycle strata, with at least one complete protocol cycle per project. Pass only if at least one protocol produces a maintainer-confirmed judgment correction or material action change in at least three projects. If none does, contract the framework, publish the failure analysis, and re-examine the core proposition rather than expand. Include unchanged, negative, refuted, contradictory, inconclusive, and non-attributable cases. This is a feasibility/usefulness sample, not statistical or causal proof.
+- **Gate 1 — decision usefulness:** evaluate at least 12 distinct Strategic Projects across all three predeclared lifecycle strata (four per stratum), with a complete baseline → P1 (PRA) → P2 (SBD) → P3 (NBA) → counterfactual → internal review → scoring cycle per project. Exclude the self-owned OpenStrategist engineering pilot and unattributed repositories. Pass only if at least three distinct projects show a traceable maintainer-approved material judgment/action change linked to P3 through normal GitHub events. Internal reviewer dispositions and confidence-only changes do not count. If the complete eligible cohort produces fewer than three such changes, contract the framework and publish the failure analysis; if the cohort/evidence is incomplete, report inconclusive. The only required target-owner action is read-only Collector App installation; no manual owner data entry is required. This is a feasibility/usefulness sample, not statistical or causal proof.
 - **Gate 2 — continuous ingestion:** justify it only with measured freshness/volume needs that local collection cannot reasonably meet, plus a tested permission, failure, reconciliation, privacy, and cost model.
 - **Gate 3 — deployment expansion:** require stable evidence contracts, tenant/authorization isolation, secrets lifecycle, backup/restore/export/deletion, residency, SLO/cost, and cross-tenant security evidence.
 
@@ -158,7 +158,7 @@ The append-only Execution Ledger contains three immutable `not_executed` records
 
 - Gateway [PR #10368](https://github.com/mojtaba-arvin/github-agent-gateway/pull/10368) is under policy validation for issue #309. It restricts ingestion to Gateway-only dispatch, exact collector-map repository IDs, one page per endpoint, and a read-only destination; scheduled/batch collection and destination persistence/automatic merge are removed. No live telemetry artifact read-back is claimed.
 - Exact-source-bundle persistence implementation PR [#325](https://github.com/mojtaba-arvin/openstrategist/pull/325) is merged. Issue #312 remains open for separate live opt-in acceptance, but the current Decision Record does not authorize persistence.
-- The public Collector App acceptance in #29 remains separate: public App registration/publication and an independent external maintainer installation are not yet verified.
+- The minimal public Collector App installation/initial collection path in #29/#36 is a Gate 1 readiness prerequisite; public App registration/publication and independent external maintainer installation are not yet verified. Broader continuous ingestion, telemetry, and durable persistence remain Gate 2.
 - Useful issue-310 and issue-312 implementation changes are preserved by merged PRs #320 and #325. Gateway GH-005 requests [#10323](https://github.com/mojtaba-arvin/github-agent-gateway/issues/10323) and [#10334](https://github.com/mojtaba-arvin/github-agent-gateway/issues/10334) have deleted both superseded branches with HTTP 204 and exact-ref 404 read-back; all changed paths remain on `main` and no unique content was discarded. The pending-work index in #160 refreshed automatically and now reports no orphaned branches.
 
 ### Remaining sequence
@@ -168,7 +168,7 @@ The append-only Execution Ledger contains three immutable `not_executed` records
 3. Run only the exact allowlisted one-page collector and read back its sanitized per-repository API-usage artifact; persistence remains disabled.
 4. Preserve approved and denied preflight results through the normal PR/Execution Ledger path, with exact request, plan, run, SHA, and digest linkage.
 5. Only after a real authorized execution exists, run the Outcome Observer and publish an execution-linked classification. Missing or confounded observations remain inconclusive/not-attributable.
-6. Complete the separate public Collector App registration and independent-maintainer installation acceptance in #29. Treat live persistence acceptance in #312 as a separate decision requiring new explicit authorization.
+6. Complete the public Collector App registration and independent-maintainer installation acceptance in #29/#36 before assembling the Gate 1 cohort. Keep broader telemetry/persistence work (#309/#312) in Gate 2 and treat live persistence acceptance as a separate decision requiring new explicit authorization.
 7. Finish GH-005 branch cleanup and verify the pending-work index refreshes after deletion.
 
 ## 9. Decision rule
@@ -181,10 +181,15 @@ When choosing the next action, prefer the smallest reversible step that closes t
 The governing proposition is: **in AI-assisted development environments, the gap between activity metrics and strategic project health is measurable; targeted judgment interventions can narrow that gap in attributable, verifiable ways.** This remains a hypothesis, not a product claim.
 
 For Gate 1:
-- Freeze the lifecycle rubric, sampling/recruitment rules, baseline availability/missingness, material decision-change definition, counterfactual expectation, decision-quality rubric, and experiment-specific horizon before observing outcomes.
+- Freeze the lifecycle rubric, sampling/recruitment rules, baseline availability/missingness, material decision-change definition, pre-registered internal counterfactual based on already-available evidence, decision-quality rubric, and experiment-specific horizon before observing outcomes.
 - Capture baseline and counterfactual before protocol review/intervention. Retrospectively reconstructed baselines are not eligible for incremental-effect evaluation.
 - Score decision quality at the time of decision and outcome quality later, as separate records.
 - Retain non-attributable, negative, null, unchanged, contradictory, refuted, and inconclusive cases.
-- Publish a bounded public verdict. If no protocol produces a maintainer-confirmed correction or material action change in at least three projects, contract and publish the failure analysis before reconsidering the proposition.
+- Publish a bounded public verdict. A pass requires traceable maintainer-approved material changes linked to P3 in at least three distinct projects. If a complete cohort produces fewer than three, contract and publish the failure analysis; if the cohort/evidence is incomplete, report inconclusive. Exclude the self-owned OpenStrategist engineering pilot and unattributed repositories.
 
 The self-owned repository pilot in Section 4 remains an engineering-feasibility track and must never be reported as satisfying this Gate 1 test.
+
+
+## 11. Gate 1 cohort readiness — 2026-12-23
+
+The current Project Registry contains one self-owned OpenStrategist engineering pilot, which is explicitly excluded from Gate 1, plus 26 unattributed public source repositories. Those repositories are not validated Strategic Projects and cannot be counted. No valid 12-project / three-stratum cohort is currently registered. Gate 1 remains blocked pending the dedicated read-only Collector App registration and independent public-maintainer installation acceptance tracked by #29/#36, followed by evidence-backed project mapping and lifecycle classification. Do not fabricate projects or infer lifecycle from repository activity alone.

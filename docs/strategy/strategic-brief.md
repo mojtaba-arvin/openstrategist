@@ -85,12 +85,12 @@ Evaluate OpenStrategist as carefully as projects it assesses. A pilot may show f
 
 Framework gates are evidence-based, not calendar deadlines. Individual experiments may declare evaluation horizons in advance; a missed review is recorded as missing evaluation evidence.
 
-Gate 1 lifecycle strata must be defined before sampling: Exploration / Validation; Active Development / Growth; Maintenance / Transition. Classification criteria and sampling method must be fixed before outcomes are observed.
+Gate 1 lifecycle strata must be defined before sampling: Exploration / Validation; Active Development / Growth; Maintenance / Transition. Classification criteria and sampling method must be fixed before outcomes are observed using already-available, provenance-bearing evidence; do not request new owner declarations or manual data entry.
 
 ## Initial non-goals
 - Universal numeric health score.
 - Treating GitHub events as complete project truth.
-- Mandatory Actions installation in every repository.
+- Mandatory repository-side GitHub Actions installation. Gate 1 may use a selected-repository, read-only GitHub App; owners do not configure workflows or enter data.
 - Hosted multi-tenant ingestion before protocol value is demonstrated.
 - Microservices/Kafka without measured need.
 - Automatic strategic commitment or repository writes.
@@ -101,10 +101,12 @@ Protocol thresholds require pilot validation. External connectors beyond structu
 
 ## Gate 1 acceptance and failure rule
 
-Gate 1 requires at least 12 Strategic Projects across the three lifecycle strata, with at least one complete PRA → SBD → NBA → disposition → review/evaluation cycle per project. Before sampling and before protocol review, freeze lifecycle classification, recruitment/inclusion rules, baseline method and missingness, the maintainer's counterfactual expectation, material decision-change definition, decision-quality rubric, and experiment-specific observation horizon.
+Gate 1 requires at least **12 distinct Strategic Projects** across the three lifecycle strata, with **four projects per stratum** and one complete **baseline → P1 (PRA) → P2 (SBD) → P3 (NBA) → counterfactual → internal review → scoring** cycle per project. The self-owned OpenStrategist engineering pilot and unattributed repository sources are excluded; a repository is not a project. The only required target-owner action is installing the read-only Collector App and selecting public repositories in GitHub's installation flow. No manual owner data entry, forms, Issue/URL submissions, secrets, source-side workflows, or CLI are required.
 
-**Pass:** at least one protocol produces a maintainer-confirmed judgment correction or material action change in at least three projects, supported by traceable evidence and explicit limitations. This is feasibility and evidence-supported contribution, not statistical or causal proof.
+Before sampling and protocol review, freeze lifecycle classification, recruitment/inclusion rules, baseline method and missingness, a pre-registered internal counterfactual scenario based on already-available evidence, material decision-change definition, decision-quality rubric, and experiment-specific observation horizon.
 
-**Fail:** if no protocol produces an attributable correction/action change, contract the framework, publish the failure analysis, and re-examine the core proposition. Do not expand the product surface to disguise the result. Preserve unchanged decisions, refuted hypotheses, negative/null results, contradictions, inconclusive cases, and non-attributable outcomes.
+**Pass:** at least one protocol produces a traceable maintainer-approved material judgment correction or action change linked to P3 in at least **three distinct projects**, observed through normal GitHub events. Internal reviewer dispositions and confidence-only changes do not count. This is feasibility and evidence-supported contribution, not statistical or causal proof.
 
-Decision quality is evaluated at decision time and separately from subsequent outcome quality. Record the pre-intervention baseline and counterfactual before the assessment; a retrospective baseline is not eligible for incremental-effect evaluation.
+**Fail:** if a complete eligible cohort completes the protocol but fewer than three distinct projects show a maintainer-approved change linked to P3, contract the framework, publish the failure analysis, and re-examine the core proposition. If the cohort or required evidence is incomplete, report inconclusive rather than converting missingness into failure or success. Preserve unchanged decisions, refuted hypotheses, negative/null results, contradictions, inconclusive cases, and non-attributable outcomes.
+
+Decision quality is evaluated at decision time and separately from subsequent outcome quality. Record the baseline before P1 and the internal counterfactual after P3 but before review; retrospective baselines and post-review counterfactuals are ineligible.

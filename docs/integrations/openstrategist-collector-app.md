@@ -1,8 +1,8 @@
 # Deferred: OpenStrategist Collector GitHub App
 
-**Status: Deferred; no OpenStrategist Collector App is currently registered or deployed. Do not register a second App for the operator-owned repository portfolio.** Current collection of the operator's own repositories uses the existing Gateway GitHub App for both source reads and destination writes, with separately scoped installation tokens; see [ADR-0012](../architecture/decisions/ADR-0012-single-gateway-app-owner-portfolio.md). This guide and manifest are retained only as a possible future design for independently owned third-party repositories.
+**Status: Required for Gate 1 third-party cohort intake; the dedicated OpenStrategist Collector App is not yet registered or deployed. Do not register a second App for the operator-owned repository portfolio.** Current collection of the operator's own repositories uses the existing Gateway GitHub App for both source reads and destination writes, with separately scoped installation tokens; see [ADR-0012](../architecture/decisions/ADR-0012-single-gateway-app-owner-portfolio.md). This separate read-only App is required to onboard independently owned public projects without manual owner data entry.
 
-## Future third-party App registration (not part of the current deployment)
+## One-time product-owner registration (required before Gate 1 cohort intake)
 
 1. Open GitHub **Settings → Developer settings → GitHub Apps → New GitHub App**.
 2. Use [the versioned manifest](openstrategist-collector-app-manifest.json) as the exact configuration source.
@@ -16,7 +16,7 @@
 
 The private key must exist only in the operator-controlled Gateway repository. Do not put it in OpenStrategist source files, a third-party repository, an Issue, an artifact, or a log.
 
-## Future third-party maintainer experience
+## Target-owner experience (the only required owner action)
 
 The maintainer opens the public App installation page, installs the App, and selects the repository or repositories to authorize. That is the entire source-side setup. No workflow, secret, Issue, collaborator invitation, CLI command, or code change is needed.
 

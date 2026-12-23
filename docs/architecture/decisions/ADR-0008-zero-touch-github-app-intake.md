@@ -1,6 +1,6 @@
 # ADR-0008: Zero-touch GitHub App evidence intake
 
-- Status: Accepted for future third-party sources; deferred and not deployed for the operator-owned portfolio
+- Status: Accepted as a Gate 1 cohort-intake prerequisite for independent third-party sources; not yet registered or deployed. The operator-owned portfolio remains on ADR-0012.
 - Date: 2026-12-10
 - Owners: OpenStrategist architecture; Gateway control plane
 

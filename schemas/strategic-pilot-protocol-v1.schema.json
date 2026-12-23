@@ -1,28 +1,816 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/strategic-pilot-protocol-v1.schema.json",
-  "title": "OpenStrategist Gate 1 Strategic-Judgment Pilot Protocol v1",
+  "title": "OpenStrategist Gate 1 Strategic-Project Pilot Protocol v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version","protocol_id","version","frozen_at","unit_of_analysis","sample_design","lifecycle_strata","eligibility","recruitment","baseline_contract","counterfactual_contract","material_decision_change","decision_quality_rubric","outcome_quality_rubric","attribution_rubric","evidence_retention","non_repository_evidence","inference_limits"],
+  "required": [
+    "schema_version",
+    "protocol_id",
+    "version",
+    "frozen_at",
+    "unit_of_analysis",
+    "sample_design",
+    "source_policy",
+    "lifecycle_strata",
+    "eligibility",
+    "recruitment",
+    "baseline_contract",
+    "p1_p2_p3_contract",
+    "counterfactual_contract",
+    "material_decision_change",
+    "decision_quality_rubric",
+    "outcome_quality_rubric",
+    "attribution_rubric",
+    "evidence_retention",
+    "owner_interaction_contract",
+    "responsibility_boundary",
+    "inference_limits"
+  ],
   "properties": {
-    "schema_version": {"const":"1.0"},
-    "protocol_id": {"const":"openstrategist-gate1-pilot-v1"},
-    "version": {"const":"1.0"},
-    "frozen_at": {"type":"string","format":"date-time"},
-    "unit_of_analysis": {"const":"strategic_project"},
-    "sample_design": {"type":"object","additionalProperties":false,"required":["target_projects","quota_per_stratum","strata_count","method","screening_log_required","outcome_blinded_at_selection","replacement_rule","population_claim"],"properties":{"target_projects":{"const":12},"quota_per_stratum":{"const":4},"strata_count":{"const":3},"method":{"const":"stratified_purposive_maximum_variation"},"screening_log_required":{"const":true},"outcome_blinded_at_selection":{"const":true},"replacement_rule":{"type":"string","minLength":40},"population_claim":{"const":"feasibility_only_not_population_prevalence_or_statistical_power"}}},
-    "lifecycle_strata": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","additionalProperties":false,"required":["id","label","classification_rule","required_evidence","tie_break_rule"],"properties":{"id":{"enum":["exploration_validation","active_development_growth","maintenance_transition"]},"label":{"type":"string","minLength":1},"classification_rule":{"type":"string","minLength":40},"required_evidence":{"type":"array","minItems":2,"items":{"type":"string","minLength":1}},"tie_break_rule":{"type":"string","minLength":20}}}},
-    "eligibility": {"type":"object","additionalProperties":false,"required":["inclusion","exclusion","unit_boundary"],"properties":{"inclusion":{"type":"array","minItems":4,"items":{"type":"string","minLength":1}},"exclusion":{"type":"array","minItems":4,"items":{"type":"string","minLength":1}},"unit_boundary":{"const":"A Strategic Project may map to zero, one, or many repositories; a repository alone is not an eligible project."}}},
-    "recruitment": {"type":"object","additionalProperties":false,"required":["frame_definition","outreach_order","record_declines","no_outcome_based_replacement","shortfall_rule"],"properties":{"frame_definition":{"type":"string","minLength":30},"outreach_order":{"type":"string","minLength":30},"record_declines":{"const":true},"no_outcome_based_replacement":{"const":true},"shortfall_rule":{"type":"string","minLength":30}}},
-    "baseline_contract": {"type":"object","additionalProperties":false,"required":["capture_before_protocol_review","same_method_for_followup","required_fields","missingness_rule","retrospective_baseline_eligible"],"properties":{"capture_before_protocol_review":{"const":true},"same_method_for_followup":{"const":true},"required_fields":{"type":"array","minItems":7,"uniqueItems":true,"items":{"type":"string"}},"missingness_rule":{"type":"string","minLength":40},"retrospective_baseline_eligible":{"const":false}}},
-    "counterfactual_contract": {"type":"object","additionalProperties":false,"required":["capture_before_protocol_review","required_question","required_fields","retrospective_reconstruction_eligible"],"properties":{"capture_before_protocol_review":{"const":true},"required_question":{"const":"What action would most likely have been taken without OpenStrategist, and why?"},"required_fields":{"type":"array","minItems":4,"uniqueItems":true,"items":{"type":"string"}},"retrospective_reconstruction_eligible":{"const":false}}},
-    "material_decision_change": {"type":"object","additionalProperties":false,"required":["categories","confidence_change_alone_counts","maintainer_confirmation_required","unchanged_decisions_retained"],"properties":{"categories":{"const":["action","timing","scope","priority_resource_allocation","stop_continue"]},"confidence_change_alone_counts":{"const":false},"maintainer_confirmation_required":{"const":true},"unchanged_decisions_retained":{"const":true}}},
-    "decision_quality_rubric": {"type":"object","additionalProperties":false,"required":["scored_at_decision_time","separate_from_outcome_quality","scale","dimensions","no_aggregate_score"],"properties":{"scored_at_decision_time":{"const":true},"separate_from_outcome_quality":{"const":true},"scale":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["rating","anchor"],"properties":{"rating":{"enum":["inadequate","partial","adequate","strong"]},"anchor":{"type":"string","minLength":30}}}},"dimensions":{"const":["evidence_grounding","alternatives","uncertainty_calibration","objective_alignment","reversibility_and_risk"]},"no_aggregate_score":{"const":true}}},
-    "outcome_quality_rubric": {"type":"object","additionalProperties":false,"required":["scored_after_declared_horizon","separate_from_decision_quality","dimensions","scale","unintended_effects_required"],"properties":{"scored_after_declared_horizon":{"const":true},"separate_from_decision_quality":{"const":true},"dimensions":{"const":["target_attainment","measurement_quality","implementation_fidelity","unintended_effects","durability"]},"scale":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["rating","anchor"],"properties":{"rating":{"enum":["inadequate","partial","adequate","strong"]},"anchor":{"type":"string","minLength":30}}}},"unintended_effects_required":{"const":true}}},
-    "attribution_rubric": {"type":"object","additionalProperties":false,"required":["levels","before_after_alone_is_causal_proof","minimum_checks"],"properties":{"levels":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["level","criteria"],"properties":{"level":{"enum":["high","medium","low","not_attributable"]},"criteria":{"type":"string","minLength":40}}}},"before_after_alone_is_causal_proof":{"const":false},"minimum_checks":{"const":["temporal_precedence","comparable_measurement","counterfactual_recorded","confounders_assessed","independent_corroboration"]}}},
-    "evidence_retention": {"type":"object","additionalProperties":false,"required":["preserve_result_classes","preserve_unchanged_decisions","missing_is_not_zero","no_post_hoc_reconstruction"],"properties":{"preserve_result_classes":{"const":["positive","negative","null","contradictory","inconclusive","missing","non_attributable"]},"preserve_unchanged_decisions":{"const":true},"missing_is_not_zero":{"const":true},"no_post_hoc_reconstruction":{"const":true}}},
-    "non_repository_evidence": {"type":"object","additionalProperties":false,"required":["explicit_consent_required","purpose_limitation","data_minimization","raw_source_text_persisted","secrets_persisted","personal_data_persisted","retention_and_withdrawal_documented","consent_record_fields","public_record_minimized"],"properties":{"explicit_consent_required":{"const":true},"purpose_limitation":{"const":true},"data_minimization":{"const":true},"raw_source_text_persisted":{"const":false},"secrets_persisted":{"const":false},"personal_data_persisted":{"const":false},"retention_and_withdrawal_documented":{"const":true},"consent_record_fields":{"const":["scope_ref","retention_policy_ref","withdrawal_route_ref"]},"public_record_minimized":{"const":true}}},
-    "inference_limits": {"type":"array","minItems":4,"uniqueItems":true,"items":{"type":"string","minLength":20}}
+    "schema_version": {
+      "const": "1.1"
+    },
+    "protocol_id": {
+      "const": "openstrategist-gate1-pilot-v1"
+    },
+    "version": {
+      "const": "1.1"
+    },
+    "frozen_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "unit_of_analysis": {
+      "const": "strategic_project"
+    },
+    "sample_design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_projects",
+        "minimum_projects",
+        "quota_per_stratum",
+        "strata_count",
+        "minimum_lifecycle_stages",
+        "method",
+        "screening_log_required",
+        "outcome_blinded_at_selection",
+        "replacement_rule",
+        "population_claim",
+        "exclude_self_owned_openstrategist_engineering_pilot"
+      ],
+      "properties": {
+        "target_projects": {
+          "const": 12
+        },
+        "minimum_projects": {
+          "const": 12
+        },
+        "quota_per_stratum": {
+          "const": 4
+        },
+        "strata_count": {
+          "const": 3
+        },
+        "minimum_lifecycle_stages": {
+          "const": 3
+        },
+        "method": {
+          "const": "stratified_purposive_maximum_variation"
+        },
+        "screening_log_required": {
+          "const": true
+        },
+        "outcome_blinded_at_selection": {
+          "const": true
+        },
+        "replacement_rule": {
+          "type": "string",
+          "minLength": 40
+        },
+        "population_claim": {
+          "const": "feasibility_only_not_population_prevalence_or_statistical_power"
+        },
+        "exclude_self_owned_openstrategist_engineering_pilot": {
+          "const": true
+        }
+      }
+    },
+    "source_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_sources",
+        "public_repositories_only",
+        "max_repository_inactivity_days",
+        "freshness_windows",
+        "read_only_app_required",
+        "new_manual_owner_input_allowed",
+        "new_user_side_evidence_collection_allowed",
+        "raw_source_text_persisted",
+        "comments_persisted",
+        "source_files_persisted",
+        "workflow_logs_persisted",
+        "secrets_persisted",
+        "personal_data_persisted",
+        "central_hosted_api_required",
+        "target_repository_write_allowed"
+      ],
+      "properties": {
+        "allowed_sources": {
+          "const": [
+            "repository_structured_evidence",
+            "evidence_ledger",
+            "existing_user_side_evidence"
+          ]
+        },
+        "public_repositories_only": {
+          "const": true
+        },
+        "max_repository_inactivity_days": {
+          "const": 14
+        },
+        "freshness_windows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "human_issue_pr_commit_days",
+            "workflow_days",
+            "release_days"
+          ],
+          "properties": {
+            "human_issue_pr_commit_days": {
+              "const": 30
+            },
+            "workflow_days": {
+              "const": 14
+            },
+            "release_days": {
+              "const": 90
+            }
+          }
+        },
+        "read_only_app_required": {
+          "const": true
+        },
+        "new_manual_owner_input_allowed": {
+          "const": false
+        },
+        "new_user_side_evidence_collection_allowed": {
+          "const": false
+        },
+        "raw_source_text_persisted": {
+          "const": false
+        },
+        "comments_persisted": {
+          "const": false
+        },
+        "source_files_persisted": {
+          "const": false
+        },
+        "workflow_logs_persisted": {
+          "const": false
+        },
+        "secrets_persisted": {
+          "const": false
+        },
+        "personal_data_persisted": {
+          "const": false
+        },
+        "central_hosted_api_required": {
+          "const": false
+        },
+        "target_repository_write_allowed": {
+          "const": false
+        }
+      }
+    },
+    "lifecycle_strata": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "classification_rule",
+          "required_evidence",
+          "tie_break_rule"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "exploration_validation",
+              "active_development_growth",
+              "maintenance_transition"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classification_rule": {
+            "type": "string",
+            "minLength": 60
+          },
+          "required_evidence": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "tie_break_rule": {
+            "type": "string",
+            "minLength": 30
+          }
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inclusion",
+        "exclusion",
+        "project_mapping_rule",
+        "unknown_evidence_rule"
+      ],
+      "properties": {
+        "inclusion": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclusion": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "project_mapping_rule": {
+          "const": "A Strategic Project may map to multiple repositories and a repository may be shared; count only explicit evidence-backed project mappings."
+        },
+        "unknown_evidence_rule": {
+          "type": "string",
+          "minLength": 50
+        }
+      }
+    },
+    "recruitment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_definition",
+        "owner_outreach_required",
+        "owner_data_entry_required",
+        "only_owner_action",
+        "record_exclusion_reasons",
+        "no_outcome_based_replacement",
+        "shortfall_rule"
+      ],
+      "properties": {
+        "frame_definition": {
+          "type": "string",
+          "minLength": 50
+        },
+        "owner_outreach_required": {
+          "const": false
+        },
+        "owner_data_entry_required": {
+          "const": false
+        },
+        "only_owner_action": {
+          "const": "install_read_only_github_app"
+        },
+        "record_exclusion_reasons": {
+          "const": true
+        },
+        "no_outcome_based_replacement": {
+          "const": true
+        },
+        "shortfall_rule": {
+          "type": "string",
+          "minLength": 50
+        }
+      }
+    },
+    "baseline_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "capture_before_p1",
+        "same_method_for_followup",
+        "required_fields",
+        "missingness_rule",
+        "owner_input_required"
+      ],
+      "properties": {
+        "source": {
+          "const": "evidence_bundle_v1_and_evidence_ledger"
+        },
+        "capture_before_p1": {
+          "const": true
+        },
+        "same_method_for_followup": {
+          "const": true
+        },
+        "required_fields": {
+          "type": "array",
+          "minItems": 7,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "missingness_rule": {
+          "type": "string",
+          "minLength": 60
+        },
+        "owner_input_required": {
+          "const": false
+        }
+      }
+    },
+    "p1_p2_p3_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage_order",
+        "p1",
+        "p2",
+        "p3",
+        "internal_manual_or_model_assisted_execution_allowed",
+        "target_owner_input_required",
+        "target_repository_write_allowed"
+      ],
+      "properties": {
+        "stage_order": {
+          "const": [
+            "P1",
+            "P2",
+            "P3"
+          ]
+        },
+        "p1": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "purpose",
+            "required_outputs"
+          ],
+          "properties": {
+            "name": {
+              "const": "Problem Reality Assessment"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 40
+            },
+            "required_outputs": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "p2": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "purpose",
+            "required_checks",
+            "insufficient_evidence_status"
+          ],
+          "properties": {
+            "name": {
+              "const": "Strategic Bottleneck Detection"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 40
+            },
+            "required_checks": {
+              "const": [
+                "problem_signal",
+                "alternative_explanation",
+                "falsification_test"
+              ]
+            },
+            "insufficient_evidence_status": {
+              "const": "no_defensible_hypothesis"
+            }
+          }
+        },
+        "p3": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "purpose",
+            "insufficient_objective_evidence_action",
+            "target_write_allowed"
+          ],
+          "properties": {
+            "name": {
+              "const": "Next Best Action"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 40
+            },
+            "insufficient_objective_evidence_action": {
+              "const": "gather-objective-linked-evidence"
+            },
+            "target_write_allowed": {
+              "const": false
+            }
+          }
+        },
+        "internal_manual_or_model_assisted_execution_allowed": {
+          "const": true
+        },
+        "target_owner_input_required": {
+          "const": false
+        },
+        "target_repository_write_allowed": {
+          "const": false
+        }
+      }
+    },
+    "counterfactual_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recorded_before_review",
+        "method",
+        "required_fields",
+        "owner_input_required",
+        "no_post_hoc_reconstruction"
+      ],
+      "properties": {
+        "recorded_before_review": {
+          "const": true
+        },
+        "method": {
+          "enum": [
+            "pre_registered_internal_scenario_using_existing_evidence",
+            "matched_project_reference",
+            "historical_reference"
+          ]
+        },
+        "required_fields": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "owner_input_required": {
+          "const": false
+        },
+        "no_post_hoc_reconstruction": {
+          "const": true
+        }
+      }
+    },
+    "material_decision_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories",
+        "confidence_change_alone_counts",
+        "maintainer_approved_change_required_in_projects",
+        "approval_observation_sources",
+        "manual_confirmation_form_required",
+        "target_repo_write_by_openstrategist"
+      ],
+      "properties": {
+        "categories": {
+          "const": [
+            "action",
+            "timing",
+            "scope",
+            "priority_resource_allocation",
+            "stop_continue"
+          ]
+        },
+        "confidence_change_alone_counts": {
+          "const": false
+        },
+        "maintainer_approved_change_required_in_projects": {
+          "const": 3
+        },
+        "approval_observation_sources": {
+          "const": [
+            "pull_request_review_approved",
+            "pull_request_merged",
+            "issue_state_change",
+            "release_published"
+          ]
+        },
+        "manual_confirmation_form_required": {
+          "const": false
+        },
+        "target_repo_write_by_openstrategist": {
+          "const": false
+        }
+      }
+    },
+    "decision_quality_rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scored_at_decision_time",
+        "separate_from_outcome_quality",
+        "dimensions",
+        "scale",
+        "no_aggregate_score",
+        "objective_evidence_limit"
+      ],
+      "properties": {
+        "scored_at_decision_time": {
+          "const": true
+        },
+        "separate_from_outcome_quality": {
+          "const": true
+        },
+        "dimensions": {
+          "const": [
+            "objective_alignment",
+            "evidence_grounding",
+            "serious_alternatives",
+            "uncertainty_calibration",
+            "reversibility_and_risk"
+          ]
+        },
+        "scale": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rating",
+              "anchor"
+            ],
+            "properties": {
+              "rating": {
+                "enum": [
+                  "inadequate",
+                  "partial",
+                  "adequate",
+                  "strong",
+                  "not_assessable"
+                ]
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "no_aggregate_score": {
+          "const": true
+        },
+        "objective_evidence_limit": {
+          "type": "string",
+          "minLength": 50
+        }
+      }
+    },
+    "outcome_quality_rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scored_after_declared_horizon",
+        "separate_from_decision_quality",
+        "dimensions",
+        "scale",
+        "not_assessable_is_not_zero",
+        "business_outcome_claim_allowed"
+      ],
+      "properties": {
+        "scored_after_declared_horizon": {
+          "const": true
+        },
+        "separate_from_decision_quality": {
+          "const": true
+        },
+        "dimensions": {
+          "const": [
+            "target_attainment",
+            "measurement_quality",
+            "implementation_fidelity",
+            "unintended_effects",
+            "durability"
+          ]
+        },
+        "scale": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rating",
+              "anchor"
+            ],
+            "properties": {
+              "rating": {
+                "enum": [
+                  "inadequate",
+                  "partial",
+                  "adequate",
+                  "strong",
+                  "not_assessable"
+                ]
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "not_assessable_is_not_zero": {
+          "const": true
+        },
+        "business_outcome_claim_allowed": {
+          "const": false
+        }
+      }
+    },
+    "attribution_rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "levels",
+        "before_after_alone_is_causal_proof",
+        "causal_claims_allowed",
+        "minimum_checks"
+      ],
+      "properties": {
+        "levels": {
+          "const": [
+            "high",
+            "medium",
+            "low",
+            "not_attributable"
+          ]
+        },
+        "before_after_alone_is_causal_proof": {
+          "const": false
+        },
+        "causal_claims_allowed": {
+          "const": false
+        },
+        "minimum_checks": {
+          "const": [
+            "temporal_precedence",
+            "counterfactual_recorded",
+            "confounders_assessed",
+            "independent_corroboration",
+            "maintainer_change_linked"
+          ]
+        }
+      }
+    },
+    "evidence_retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preserve_result_classes",
+        "preserve_unchanged_decisions",
+        "missing_is_not_zero",
+        "no_post_hoc_reconstruction"
+      ],
+      "properties": {
+        "preserve_result_classes": {
+          "const": [
+            "positive",
+            "negative",
+            "null",
+            "contradictory",
+            "inconclusive",
+            "missing",
+            "not_attributable",
+            "unchanged",
+            "confidence_only"
+          ]
+        },
+        "preserve_unchanged_decisions": {
+          "const": true
+        },
+        "missing_is_not_zero": {
+          "const": true
+        },
+        "no_post_hoc_reconstruction": {
+          "const": true
+        }
+      }
+    },
+    "owner_interaction_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "only_owner_action",
+        "manual_data_entry_required",
+        "consent_form_required",
+        "issue_or_url_submission_required",
+        "secret_or_workflow_configuration_required",
+        "cli_required",
+        "target_repo_write_required"
+      ],
+      "properties": {
+        "only_owner_action": {
+          "const": "install_read_only_github_app"
+        },
+        "manual_data_entry_required": {
+          "const": false
+        },
+        "consent_form_required": {
+          "const": false
+        },
+        "issue_or_url_submission_required": {
+          "const": false
+        },
+        "secret_or_workflow_configuration_required": {
+          "const": false
+        },
+        "cli_required": {
+          "const": false
+        },
+        "target_repo_write_required": {
+          "const": false
+        }
+      }
+    },
+    "responsibility_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gateway_owns",
+        "openstrategist_owns",
+        "openstrategist_private_key_storage_allowed"
+      ],
+      "properties": {
+        "gateway_owns": {
+          "const": [
+            "app_identity",
+            "scoped_credentials",
+            "github_operations",
+            "verification",
+            "audit",
+            "private_key"
+          ]
+        },
+        "openstrategist_owns": {
+          "const": [
+            "project_attribution",
+            "PRA",
+            "SBD",
+            "NBA",
+            "evidence_processing",
+            "proposals",
+            "evaluation",
+            "learning"
+          ]
+        },
+        "openstrategist_private_key_storage_allowed": {
+          "const": false
+        }
+      }
+    },
+    "inference_limits": {
+      "type": "array",
+      "minItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 30
+      }
+    }
   }
 }

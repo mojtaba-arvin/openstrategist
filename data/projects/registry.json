@@ -8,7 +8,7 @@
   "projects": [
     {
       "project_id": "project-openstrategist-demo",
-      "name": "OpenStrategist pilot",
+      "name": "OpenStrategist self-owned engineering pilot (excluded from Gate 1)",
       "status": "active",
       "objectives": [
         {
@@ -72,14 +72,15 @@
         {
           "snapshot_id": "context-openstrategist-strategic-brief-2026-12-07",
           "captured_at": "2026-12-07T05:06:12Z",
-          "purpose": "OpenStrategist is an evidence infrastructure, strategic reasoning, and learning/evaluation framework for software projects.",
+          "purpose": "OpenStrategist is an evidence infrastructure, strategic reasoning, and learning/evaluation framework for software projects. This record describes the self-owned engineering pilot and is excluded from the separate Gate 1 12-project cohort.",
           "problem_statement": "It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.",
           "constraints": [
             "Activity is not progress; repository events are signals, not proof of value.",
             "Missing evidence is an evidence gap, not evidence of failure or success.",
             "Consequential claims must reference evidence, explicit assumptions, or labeled inference.",
             "Recommendation, commitment, authorization, execution, and outcome remain separate states.",
-            "No universal numeric health score is used."
+            "No universal numeric health score is used.",
+            "This self-owned engineering pilot is excluded from Gate 1; Gate 1 requires distinct real Strategic Projects."
           ],
           "lifecycle_stage": null,
           "provenance": {
