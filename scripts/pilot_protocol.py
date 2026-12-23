@@ -29,6 +29,13 @@ def validate_pilot_case(record: dict) -> list[str]:
         errors.append("lifecycle classification, sampling, and registration must be chronological")
     if record["sampling"]["decision"] != "included":
         return errors
+    project = record["project"]
+    if project["lifecycle_stratum"] == "classification_unresolved":
+        errors.append("an unclassified project cannot enter the enrolled cohort")
+    if project["lifecycle_stratum"] == "classification_unresolved" and project["classification"]["basis"] != "unclassified_pending_evidence":
+        errors.append("an unclassified project requires an explicit pending-evidence basis")
+    if project["lifecycle_stratum"] != "classification_unresolved" and project["classification"]["basis"] != "owner_declared_with_evidence":
+        errors.append("a classified project requires owner-declared stage supported by evidence")
     if record["consent"]["required"] and record["consent"]["status"] != "granted":
         errors.append("an enrolled case requires recorded consent")
     baseline = record["baseline"]
