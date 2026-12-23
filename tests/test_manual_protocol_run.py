@@ -109,7 +109,7 @@ class ManualProtocolRunTests(unittest.TestCase):
 
         project_assessment = next(
             item for item in first["pra"]["assessments"]
-            if item["subject"]["type"] == "project"
+            if item["subject"]["type"] == "strategic_project"
             and item["subject"]["project_id"] == PROJECT_ID
         )
         self.assertEqual(len(project_assessment["dimensions"]), 5)
