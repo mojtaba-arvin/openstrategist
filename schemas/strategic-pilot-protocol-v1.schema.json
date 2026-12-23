@@ -4,83 +4,18 @@
   "title": "OpenStrategist Gate 1 Strategic-Judgment Pilot Protocol v1",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "protocol_id",
-    "version",
-    "frozen_at",
-    "unit_of_analysis",
-    "sample_design",
-    "lifecycle_strata",
-    "eligibility",
-    "recruitment",
-    "baseline_contract",
-    "counterfactual_contract",
-    "material_decision_change",
-    "decision_quality_rubric",
-    "outcome_quality_rubric",
-    "attribution_rubric",
-    "evidence_retention",
-    "non_repository_evidence",
-    "inference_limits"
-  ],
+  "required": ["schema_version","protocol_id","version","frozen_at","unit_of_analysis","sample_design","lifecycle_strata","eligibility","recruitment","baseline_contract","counterfactual_contract","material_decision_change","decision_quality_rubric","outcome_quality_rubric","attribution_rubric","evidence_retention","non_repository_evidence","inference_limits"],
   "properties": {
-    "schema_version": {
-      "const": "1.0"
-    },
-    "protocol_id": {
-      "const": "openstrategist-gate1-pilot-v1"
-    },
-    "version": {
-      "const": "1.0"
-    },
-    "frozen_at": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "unit_of_analysis": {
-      "const": "strategic_project"
-    },
+    "schema_version": {"const":"1.0"},
+    "protocol_id": {"const":"openstrategist-gate1-pilot-v1"},
+    "version": {"const":"1.0"},
+    "frozen_at": {"type":"string","format":"date-time"},
+    "unit_of_analysis": {"const":"strategic_project"},
     "sample_design": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "target_projects",
-        "quota_per_stratum",
-        "strata_count",
-        "method",
-        "screening_log_required",
-        "outcome_blinded_at_selection",
-        "replacement_rule",
-        "population_claim"
-      ],
-      "properties": {
-        "target_projects": {
-          "const": 12
-        },
-        "quota_per_stratum": {
-          "const": 4
-        },
-        "strata_count": {
-          "const": 3
-        },
-        "method": {
-          "const": "stratified_purposive_maximum_variation"
-        },
-        "screening_log_required": {
-          "const": true
-        },
-        "outcome_blinded_at_selection": {
-          "const": true
-        },
-        "replacement_rule": {
-          "type": "string",
-          "minLength": 40
-        },
-        "population_claim": {
-          "const": "feasibility_only_not_population_prevalence_or_statistical_power"
-        }
-      }
+      "required": ["target_projects","quota_per_stratum","strata_count","method","screening_log_required","outcome_blinded_at_selection","replacement_rule","population_claim"],
+      "properties": {"target_projects":{"const":12},"quota_per_stratum":{"const":4},"strata_count":{"const":3},"method":{"const":"stratified_purposive_maximum_variation"},"screening_log_required":{"const":true},"outcome_blinded_at_selection":{"const":true},"replacement_rule":{"type":"string","minLength":40},"population_claim":{"const":"feasibility_only_not_population_prevalence_or_statistical_power"}}
     },
     "lifecycle_strata": {
       "type": "array",
@@ -89,440 +24,86 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "label",
-          "classification_rule",
-          "required_evidence",
-          "tie_break_rule"
-        ],
-        "properties": {
-          "id": {
-            "enum": [
-              "exploration_validation",
-              "active_development_growth",
-              "maintenance_transition"
-            ]
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1
-          },
-          "classification_rule": {
-            "type": "string",
-            "minLength": 40
-          },
-          "required_evidence": {
-            "type": "array",
-            "minItems": 2,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "tie_break_rule": {
-            "type": "string",
-            "minLength": 20
-          }
-        }
+        "required": ["id","label","classification_rule","required_evidence","tie_break_rule"],
+        "properties": {"id":{"enum":["exploration_validation","active_development_growth","maintenance_transition"]},"label":{"type":"string","minLength":1},"classification_rule":{"type":"string","minLength":40},"required_evidence":{"type":"array","minItems":2,"items":{"type":"string","minLength":1}},"tie_break_rule":{"type":"string","minLength":20}}
       }
     },
     "eligibility": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "inclusion",
-        "exclusion",
-        "unit_boundary"
-      ],
-      "properties": {
-        "inclusion": {
-          "type": "array",
-          "minItems": 4,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "exclusion": {
-          "type": "array",
-          "minItems": 4,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "unit_boundary": {
-          "const": "A Strategic Project may map to zero, one, or many repositories; a repository alone is not an eligible project."
-        }
-      }
+      "required": ["inclusion","exclusion","unit_boundary"],
+      "properties": {"inclusion":{"type":"array","minItems":4,"items":{"type":"string","minLength":1}},"exclusion":{"type":"array","minItems":4,"items":{"type":"string","minLength":1}},"unit_boundary":{"const":"A Strategic Project may map to zero, one, or many repositories; a repository alone is not an eligible project."}}
     },
     "recruitment": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "frame_definition",
-        "outreach_order",
-        "record_declines",
-        "no_outcome_based_replacement",
-        "shortfall_rule"
-      ],
-      "properties": {
-        "frame_definition": {
-          "type": "string",
-          "minLength": 30
-        },
-        "outreach_order": {
-          "type": "string",
-          "minLength": 30
-        },
-        "record_declines": {
-          "const": true
-        },
-        "no_outcome_based_replacement": {
-          "const": true
-        },
-        "shortfall_rule": {
-          "type": "string",
-          "minLength": 30
-        }
-      }
+      "required": ["frame_definition","outreach_order","record_declines","no_outcome_based_replacement","shortfall_rule"],
+      "properties": {"frame_definition":{"type":"string","minLength":30},"outreach_order":{"type":"string","minLength":30},"record_declines":{"const":true},"no_outcome_based_replacement":{"const":true},"shortfall_rule":{"type":"string","minLength":30}}
     },
     "baseline_contract": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "capture_before_protocol_review",
-        "same_method_for_followup",
-        "required_fields",
-        "missingness_rule",
-        "retrospective_baseline_eligible"
-      ],
-      "properties": {
-        "capture_before_protocol_review": {
-          "const": true
-        },
-        "same_method_for_followup": {
-          "const": true
-        },
-        "required_fields": {
-          "type": "array",
-          "minItems": 7,
-          "uniqueItems": true,
-          "items": {
-            "type": "string"
-          }
-        },
-        "missingness_rule": {
-          "type": "string",
-          "minLength": 40
-        },
-        "retrospective_baseline_eligible": {
-          "const": false
-        }
-      }
+      "required": ["capture_before_protocol_review","same_method_for_followup","required_fields","missingness_rule","retrospective_baseline_eligible"],
+      "properties": {"capture_before_protocol_review":{"const":true},"same_method_for_followup":{"const":true},"required_fields":{"type":"array","minItems":7,"uniqueItems":true,"items":{"type":"string"}},"missingness_rule":{"type":"string","minLength":40},"retrospective_baseline_eligible":{"const":false}}
     },
     "counterfactual_contract": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "capture_before_protocol_review",
-        "required_question",
-        "required_fields",
-        "retrospective_reconstruction_eligible"
-      ],
-      "properties": {
-        "capture_before_protocol_review": {
-          "const": true
-        },
-        "required_question": {
-          "const": "What action would most likely have been taken without OpenStrategist, and why?"
-        },
-        "required_fields": {
-          "type": "array",
-          "minItems": 4,
-          "uniqueItems": true,
-          "items": {
-            "type": "string"
-          }
-        },
-        "retrospective_reconstruction_eligible": {
-          "const": false
-        }
-      }
+      "required": ["capture_before_protocol_review","required_question","required_fields","retrospective_reconstruction_eligible"],
+      "properties": {"capture_before_protocol_review":{"const":true},"required_question":{"const":"What action would most likely have been taken without OpenStrategist, and why?"},"required_fields":{"type":"array","minItems":4,"uniqueItems":true,"items":{"type":"string"}},"retrospective_reconstruction_eligible":{"const":false}}
     },
     "material_decision_change": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "categories",
-        "confidence_change_alone_counts",
-        "maintainer_confirmation_required",
-        "unchanged_decisions_retained"
-      ],
-      "properties": {
-        "categories": {
-          "const": [
-            "action",
-            "timing",
-            "scope",
-            "priority_resource_allocation",
-            "stop_continue"
-          ]
-        },
-        "confidence_change_alone_counts": {
-          "const": false
-        },
-        "maintainer_confirmation_required": {
-          "const": true
-        },
-        "unchanged_decisions_retained": {
-          "const": true
-        }
-      }
+      "required": ["categories","confidence_change_alone_counts","maintainer_confirmation_required","unchanged_decisions_retained"],
+      "properties": {"categories":{"const":["action","timing","scope","priority_resource_allocation","stop_continue"]},"confidence_change_alone_counts":{"const":false},"maintainer_confirmation_required":{"const":true},"unchanged_decisions_retained":{"const":true}}
     },
     "decision_quality_rubric": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "scored_at_decision_time",
-        "separate_from_outcome_quality",
-        "scale",
-        "dimensions",
-        "no_aggregate_score"
-      ],
+      "required": ["scored_at_decision_time","separate_from_outcome_quality","scale","dimensions","no_aggregate_score"],
       "properties": {
-        "scored_at_decision_time": {
-          "const": true
-        },
-        "separate_from_outcome_quality": {
-          "const": true
-        },
-        "scale": {
-          "type": "array",
-          "minItems": 4,
-          "maxItems": 4,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rating",
-              "anchor"
-            ],
-            "properties": {
-              "rating": {
-                "enum": [
-                  "inadequate",
-                  "partial",
-                  "adequate",
-                  "strong"
-                ]
-              },
-              "anchor": {
-                "type": "string",
-                "minLength": 30
-              }
-            }
-          }
-        },
-        "dimensions": {
-          "const": [
-            "evidence_grounding",
-            "alternatives",
-            "uncertainty_calibration",
-            "objective_alignment",
-            "reversibility_and_risk"
-          ]
-        },
-        "no_aggregate_score": {
-          "const": true
-        }
+        "scored_at_decision_time": {"const":true},
+        "separate_from_outcome_quality": {"const":true},
+        "scale": {"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["rating","anchor"],"properties":{"rating":{"enum":["inadequate","partial","adequate","strong"]},"anchor":{"type":"string","minLength":30}}}},
+        "dimensions": {"const":["evidence_grounding","alternatives","uncertainty_calibration","objective_alignment","reversibility_and_risk"]},
+        "no_aggregate_score": {"const":true}
       }
     },
     "outcome_quality_rubric": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "scored_after_declared_horizon",
-        "separate_from_decision_quality",
-        "dimensions",
-        "scale",
-        "unintended_effects_required"
-      ],
+      "required": ["scored_after_declared_horizon","separate_from_decision_quality","dimensions","scale","unintended_effects_required"],
       "properties": {
-        "scored_after_declared_horizon": {
-          "const": true
-        },
-        "separate_from_decision_quality": {
-          "const": true
-        },
-        "dimensions": {
-          "const": [
-            "target_attainment",
-            "measurement_quality",
-            "implementation_fidelity",
-            "unintended_effects",
-            "durability"
-          ]
-        },
-        "scale": {
-          "type": "array",
-          "minItems": 4,
-          "maxItems": 4,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rating",
-              "anchor"
-            ],
-            "properties": {
-              "rating": {
-                "enum": [
-                  "inadequate",
-                  "partial",
-                  "adequate",
-                  "strong"
-                ]
-              },
-              "anchor": {
-                "type": "string",
-                "minLength": 30
-              }
-            }
-          }
-        },
-        "unintended_effects_required": {
-          "const": true
-        }
+        "scored_after_declared_horizon": {"const":true},
+        "separate_from_decision_quality": {"const":true},
+        "dimensions": {"const":["target_attainment","measurement_quality","implementation_fidelity","unintended_effects","durability"]},
+        "scale": {"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["rating","anchor"],"properties":{"rating":{"enum":["inadequate","partial","adequate","strong"]},"anchor":{"type":"string","minLength":30}}}},
+        "unintended_effects_required": {"const":true}
       }
     },
     "attribution_rubric": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "levels",
-        "before_after_alone_is_causal_proof",
-        "minimum_checks"
-      ],
+      "required": ["levels","before_after_alone_is_causal_proof","minimum_checks"],
       "properties": {
-        "levels": {
-          "type": "array",
-          "minItems": 4,
-          "maxItems": 4,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "level",
-              "criteria"
-            ],
-            "properties": {
-              "level": {
-                "enum": [
-                  "high",
-                  "medium",
-                  "low",
-                  "not_attributable"
-                ]
-              },
-              "criteria": {
-                "type": "string",
-                "minLength": 40
-              }
-            }
-          }
-        },
-        "before_after_alone_is_causal_proof": {
-          "const": false
-        },
-        "minimum_checks": {
-          "const": [
-            "temporal_precedence",
-            "comparable_measurement",
-            "counterfactual_recorded",
-            "confounders_assessed",
-            "independent_corroboration"
-          ]
-        }
+        "levels": {"type":"array","minItems":4,"maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["level","criteria"],"properties":{"level":{"enum":["high","medium","low","not_attributable"]},"criteria":{"type":"string","minLength":40}}}},
+        "before_after_alone_is_causal_proof": {"const":false},
+        "minimum_checks": {"const":["temporal_precedence","comparable_measurement","counterfactual_recorded","confounders_assessed","independent_corroboration"]}
       }
     },
     "evidence_retention": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "preserve_result_classes",
-        "preserve_unchanged_decisions",
-        "missing_is_not_zero",
-        "no_post_hoc_reconstruction"
-      ],
-      "properties": {
-        "preserve_result_classes": {
-          "const": [
-            "positive",
-            "negative",
-            "null",
-            "contradictory",
-            "inconclusive",
-            "missing",
-            "non_attributable"
-          ]
-        },
-        "preserve_unchanged_decisions": {
-          "const": true
-        },
-        "missing_is_not_zero": {
-          "const": true
-        },
-        "no_post_hoc_reconstruction": {
-          "const": true
-        }
-      }
+      "required": ["preserve_result_classes","preserve_unchanged_decisions","missing_is_not_zero","no_post_hoc_reconstruction"],
+      "properties": {"preserve_result_classes":{"const":["positive","negative","null","contradictory","inconclusive","missing","non_attributable"]},"preserve_unchanged_decisions":{"const":true},"missing_is_not_zero":{"const":true},"no_post_hoc_reconstruction":{"const":true}}
     },
     "non_repository_evidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "explicit_consent_required",
-        "purpose_limitation",
-        "data_minimization",
-        "raw_source_text_persisted",
-        "secrets_persisted",
-        "personal_data_persisted",
-        "retention_and_withdrawal_documented"
-      ],
-      "properties": {
-        "explicit_consent_required": {
-          "const": true
-        },
-        "purpose_limitation": {
-          "const": true
-        },
-        "data_minimization": {
-          "const": true
-        },
-        "raw_source_text_persisted": {
-          "const": false
-        },
-        "secrets_persisted": {
-          "const": false
-        },
-        "personal_data_persisted": {
-          "const": false
-        },
-        "retention_and_withdrawal_documented": {
-          "const": true
-        }
-      }
+      "required": ["explicit_consent_required","purpose_limitation","data_minimization","raw_source_text_persisted","secrets_persisted","personal_data_persisted","retention_and_withdrawal_documented"],
+      "properties": {"explicit_consent_required":{"const":true},"purpose_limitation":{"const":true},"data_minimization":{"const":true},"raw_source_text_persisted":{"const":false},"secrets_persisted":{"const":false},"personal_data_persisted":{"const":false},"retention_and_withdrawal_documented":{"const":true}}
     },
-    "inference_limits": {
-      "type": "array",
-      "minItems": 4,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "minLength": 20
-      }
-    }
+    "inference_limits": {"type":"array","minItems":4,"uniqueItems":true,"items":{"type":"string","minLength":20}}
   }
 }
