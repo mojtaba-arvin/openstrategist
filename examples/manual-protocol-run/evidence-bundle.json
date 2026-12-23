@@ -36,7 +36,7 @@
         "capture_method": "human_input",
         "delivery_id": null,
         "signature_status": "not_applicable",
-        "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "payload_digest": "sha256:fe7d07acbb093b825d3ea86f2395f1b82937e692c69e8ee6154c8796005146b6",
         "collector_version": "1.0.0",
         "normalizer_version": "1"
       },
