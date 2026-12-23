@@ -180,7 +180,8 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertNotIn("contents: write", workflow)
         self.assertIn('tee "$RUNNER_TEMP/observer-summary.json"', workflow)
         self.assertIn("jq -r '.observations // 0'", workflow)
-        self.assertEqual(workflow.split("if: steps.observation.outputs.has_observations == 'true'").length - 1, 3)
+        self.assertEqual(workflow.count("if: steps.observation.outputs.has_bundles == 'true'"), 2)
+        self.assertEqual(workflow.count("if: steps.observation.outputs.has_observations == 'true'"), 1)
         self.assertIn("retention-days: 90", workflow)
 
     def test_observer_requires_project_specific_source_attribution(self):

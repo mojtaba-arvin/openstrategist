@@ -54,18 +54,24 @@ jobs:
         id: observation
         run: |
           set -euo pipefail
-          count="$(jq -r '.observations // 0' "$RUNNER_TEMP/observer-summary.json")"
-          if [[ ! "$count" =~ ^[0-9]+$ ]]; then
-            echo "Observer summary did not contain a valid observation count." >&2
+          observations="$(jq -r '.observations // 0' "$RUNNER_TEMP/observer-summary.json")"
+          bundles="$(jq -r '.bundles // 0' "$RUNNER_TEMP/observer-summary.json")"
+          if [[ ! "$observations" =~ ^[0-9]+$ || ! "$bundles" =~ ^[0-9]+$ ]]; then
+            echo "Observer summary did not contain valid observation and bundle counts." >&2
             exit 1
           fi
-          if (( count > 0 )); then
+          if (( observations > 0 )); then
             echo "has_observations=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_observations=false" >> "$GITHUB_OUTPUT"
           fi
+          if (( bundles > 0 )); then
+            echo "has_bundles=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_bundles=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Validate collected bundles
-        if: steps.observation.outputs.has_observations == 'true'
+        if: steps.observation.outputs.has_bundles == 'true'
         env:
           BUNDLE_DIR: ${{ runner.temp }}/execution-observations/bundles
         run: |
@@ -77,7 +83,7 @@ jobs:
             python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
           fi
       - name: Reconcile append-only evidence and evaluate outcomes
-        if: steps.observation.outputs.has_observations == 'true'
+        if: steps.observation.outputs.has_bundles == 'true'
         env:
           OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
         run: |

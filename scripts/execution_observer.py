@@ -239,9 +239,18 @@ def observe_executions(
             )
         observations.append(base)
 
+    limitations = [
+        "GitHub repository events and CI runs are engineering observations, not proof of customer or project success.",
+        "Only records for this repository are queried; the workflow token is not used to access other repositories.",
+        "Only executions with a bound human decision and measurement contracts active at both execution and observation time are eligible.",
+        "Missing or expired measurement contracts are skipped before token loading or GitHub API access.",
+        "Outcome attribution still requires a predeclared, evidence-backed measurement contract and evaluation window.",
+        *skipped_limitations,
+    ]
     material = {
         "current_repository_id": current_repository_id,
         "observations": observations,
+        "limitations": limitations,
     }
     manifest = {
         "schema_version": "1.0",
@@ -250,14 +259,7 @@ def observe_executions(
         "current_repository_id": current_repository_id,
         "execution_records_seen": len(records),
         "observations": observations,
-        "limitations": [
-            "GitHub repository events and CI runs are engineering observations, not proof of customer or project success.",
-            "Only records for this repository are queried; the workflow token is not used to access other repositories.",
-            "Only executions with a bound human decision and measurement contracts active at both execution and observation time are eligible.",
-            "Missing or expired measurement contracts are skipped before token loading or GitHub API access.",
-            "Outcome attribution still requires a predeclared, evidence-backed measurement contract and evaluation window.",
-            *skipped_limitations,
-        ],
+        "limitations": limitations,
     }
     _validate(manifest)
     return manifest, bundles
