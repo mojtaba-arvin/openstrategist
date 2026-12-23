@@ -46,6 +46,14 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         case["outcome"].update({"classification":"supported_contribution","attribution":"high"})
         self.assertTrue(validate_pilot_case(case))
 
+    def test_consent_scope_and_quality_ratings_require_evidence(self):
+        case = copy.deepcopy(EXAMPLE)
+        case["consent"]["scope_ref"] = ""
+        self.assertTrue(validate_pilot_case(case) or any("consent" in str(error) for error in Draft202012Validator(SCHEMA, format_checker=FormatChecker()).iter_errors(case)))
+        case = copy.deepcopy(EXAMPLE)
+        del case["decision"]["quality"]["dimensions"][0]["evidence_refs"]
+        self.assertTrue(validate_pilot_case(case))
+
     def test_unclassified_candidate_cannot_be_enrolled(self):
         case = copy.deepcopy(EXAMPLE)
         case["project"]["lifecycle_stratum"] = "classification_unresolved"
