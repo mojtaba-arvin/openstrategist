@@ -51,6 +51,8 @@ Activity is a signal, not progress. Authentic provenance does not prove semantic
 
 ## 4. Initial self-owned pilot objective
 
+**Boundary clarification:** this self-owned pilot is an engineering-feasibility and process-integrity test only. It is not Gate 1, not a substitute for the 12-project/three-stratum strategic-judgment pilot, and not evidence of market validation or improved strategic decision quality.
+
 The first operational pilot validates the complete evidence-to-action-to-learning loop on the operator's verified, eligible, self-owned public-repository portfolio. It is an engineering-feasibility and governance pilot, not a market-validation study.
 
 The pilot must demonstrate that OpenStrategist can:
@@ -125,7 +127,7 @@ If evidence is insufficient or conflicting, preserve the stratum as unclassified
 
 - **Implementation readiness:** schemas, collectors, evidence ledger, deterministic projections, executable PRA/SBD/NBA, policy evaluation, execution records, and outcome observer are implemented and covered by tests.
 - **Self-owned pilot feasibility:** the configured portfolio completes the unattended evidence-to-decision-to-permitted-action-to-observation loop with policy and audit invariants intact.
-- **Gate 1 — decision usefulness:** evaluate at least 12 projects across the three predeclared lifecycle strata and observe at least three material decisions that change after evidence review. Include unchanged, negative, contradictory, and inconclusive cases. This is a feasibility/usefulness sample, not statistical or causal proof.
+- **Gate 1 — decision usefulness:** evaluate at least 12 Strategic Projects across all three predeclared lifecycle strata, with at least one complete protocol cycle per project. Pass only if at least one protocol produces a maintainer-confirmed judgment correction or material action change in at least three projects. If none does, contract the framework, publish the failure analysis, and re-examine the core proposition rather than expand. Include unchanged, negative, refuted, contradictory, inconclusive, and non-attributable cases. This is a feasibility/usefulness sample, not statistical or causal proof.
 - **Gate 2 — continuous ingestion:** justify it only with measured freshness/volume needs that local collection cannot reasonably meet, plus a tested permission, failure, reconciliation, privacy, and cost model.
 - **Gate 3 — deployment expansion:** require stable evidence contracts, tenant/authorization isolation, secrets lifecycle, backup/restore/export/deletion, residency, SLO/cost, and cross-tenant security evidence.
 
@@ -172,3 +174,17 @@ The append-only Execution Ledger contains three immutable `not_executed` records
 ## 9. Decision rule
 
 When choosing the next action, prefer the smallest reversible step that closes the most consequential evidence gap while preserving policy, provenance, and reproducibility. If no action has an admissible baseline/threshold or the evidence cannot distinguish competing explanations, choose evidence gathering or no action. Never turn uncertainty into permission.
+
+
+## 10. Strategic proposition and evaluation contract
+
+The governing proposition is: **in AI-assisted development environments, the gap between activity metrics and strategic project health is measurable; targeted judgment interventions can narrow that gap in attributable, verifiable ways.** This remains a hypothesis, not a product claim.
+
+For Gate 1:
+- Freeze the lifecycle rubric, sampling/recruitment rules, baseline availability/missingness, material decision-change definition, counterfactual expectation, decision-quality rubric, and experiment-specific horizon before observing outcomes.
+- Capture baseline and counterfactual before protocol review/intervention. Retrospectively reconstructed baselines are not eligible for incremental-effect evaluation.
+- Score decision quality at the time of decision and outcome quality later, as separate records.
+- Retain non-attributable, negative, null, unchanged, contradictory, refuted, and inconclusive cases.
+- Publish a bounded public verdict. If no protocol produces a maintainer-confirmed correction or material action change in at least three projects, contract and publish the failure analysis before reconsidering the proposition.
+
+The self-owned repository pilot in Section 4 remains an engineering-feasibility track and must never be reported as satisfying this Gate 1 test.
