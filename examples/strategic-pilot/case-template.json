@@ -21,6 +21,6 @@
     "rejected_alternatives": [{"option_ref":"option:rewrite-onboarding","rationale":"Too costly before confirming the bottleneck."}],
     "dissent": []
   },
-  "outcome": {"status":"pending","window_start":null,"window_end":null,"classification":"inconclusive","attribution":"not_attributable","evidence_refs":[],"confounders":[],"rationale":"Follow-up window has not elapsed; no outcome claim is made."},
+  "outcome": {"status":"pending","window_start":null,"window_end":null,"classification":"inconclusive","attribution":"not_attributable","evidence_refs":[],"confounders":[],"rationale":"Follow-up window has not elapsed; no outcome claim is made.","quality_dimensions":[]},
   "evidence_refs": ["context:project-stage","baseline:activation-001","counterfactual:sample-001"]
 }
