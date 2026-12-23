@@ -75,3 +75,12 @@ Classic branch-protection details could not be read through the current integrat
 ## Policy changes
 
 Update this document, the validator, tests, hook, and CI together in an Issue-linked branch. Do not rewrite merged/public history to remediate old messages.
+
+
+## Guarded autonomous branch lifecycle
+
+The autonomy policy's production v1.3 contract permits normal PR merge only with exact current head/base SHAs, verified active protection, all required checks successful on the exact head, resolved review threads, mergeability, and an explicit non-admin path. Repository rulesets remain authoritative; policy permission never bypasses them.
+
+Terminal branch deletion is not a direct connector or raw REST operation. It is allowed only through the configured central Gateway GH-005 `rest.refs.delete` capability with exact ref/default-branch SHA preconditions, no linked Issue work, no open PR references or active workflows, and an explicit `DELETE` or `DISCARD` disposition. Preserve unique content before `DELETE`; use `DISCARD` only with explicit confirmation. Read back the exact ref and verify absence after the Gateway reports a terminal result.
+
+The `work/issue-N-execution` claim-branch form is accepted by the autonomy evaluator as well as the repository branch validator. A one-time owner-approved policy migration exception may apply only to the exact production policy file under its named Issue and only while that Issue remains open; it never authorizes direct writes to `main` or general access to denied paths.
