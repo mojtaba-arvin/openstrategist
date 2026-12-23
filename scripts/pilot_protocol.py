@@ -29,8 +29,6 @@ def validate_pilot_case(record: dict) -> list[str]:
         errors.append("lifecycle classification, sampling, and registration must be chronological")
     if record["sampling"]["decision"] != "included":
         return errors
-    if record["project"]["classification"]["basis"] != "owner_declared_with_evidence":
-        errors.append("an enrolled case requires a resolved, evidence-backed lifecycle classification")
     project = record["project"]
     if project["lifecycle_stratum"] == "classification_unresolved":
         errors.append("an unclassified project cannot enter the enrolled cohort")
