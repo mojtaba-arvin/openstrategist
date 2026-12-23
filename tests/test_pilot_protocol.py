@@ -131,7 +131,7 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         case=copy.deepcopy(CASE)
         case["p2"]["hypothesis_status"]="no_defensible_hypothesis"
         case["p3"]["action_category"]="prioritize"
-        self.assertTrue(any("gather-objective-linked-evidence" in e for e in validate_pilot_case(case)))
+        self.assertTrue(any("must gather objective-linked evidence" in e for e in validate_pilot_case(case)))
 
     def test_counterfactual_is_recorded_before_review_without_owner_input(self):
         case=copy.deepcopy(CASE)
