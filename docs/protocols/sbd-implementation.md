@@ -14,7 +14,7 @@ The evidence-processing projection runs SBD after PRA for every declared active/
 ## Candidate eligibility
 
 SBD only creates a candidate from an explicit `bottleneck.signal` record when:
-- the record is source-observed, external-observed, or human-reported (never model-inferred);
+- the record is source-observed, external-observed, or human-reported (never model-inferred); human-reported records must already exist in authorized user-side evidence; do not solicit new target-owner input;
 - its source is explicitly project-specific to the requested project;
 - it references a declared objective;
 - it includes a symptom, proposed constraint, causal mechanism, at least one alternative explanation, predicted implication, and a falsification test;
@@ -28,8 +28,10 @@ Severity, leverage, reversibility, and uncertainty remain separate qualitative f
 
 ## Current pilot boundary
 
-The active project objective is `objective-evidence-grounded-decision-support-pilot` in `data/projects/registry.json`. The current evidence-processing replay includes that objective and produces no defensible bottleneck hypothesis because the accepted source bundles contain repository, issue, pull-request, commit, and workflow-run snapshots but no eligible `bottleneck.signal` record.
+The live Project Registry, Evidence Ledger manifest, ingestion/reconciliation reports, and pinned evidence references are authoritative for current coverage. This guide deliberately avoids hardcoded bundle or record counts because ingestion and compaction evolve. The current replay must be inspected at its pinned registry/ledger SHA and as-of time before a project-level finding is made.
 
-The current main-branch `data/evidence-ledger/ledger.json` is populated; the earlier statement that it was empty is superseded. The latest normalized baseline contains 193 bundles and 44,467 evidence records. Ingestion batches #291 and #292 add 44 later bundles that are not yet represented in that baseline. Replay/deduplication against the baseline identifies 8,440 candidate new records across the 22 repositories, including 317 for OpenStrategist; no evidence-record digest conflicts were found. The expanded monolithic JSON exceeds GitHub's single-file size limit, so the ledger is moving to a SHA-256-verified gzip payload and a small manifest before those additions are persisted. SBD must continue to distinguish observed evidence from owner decisions and must not infer a recommended option.
+Do not substitute repository activity, open Issue count, missing measurement contracts, CI results, or model-generated interpretations for an objective-linked project symptom. Human-reported signals may be used only when already present in authorized user-side evidence; no new target-owner data entry is requested. This is an evidence-sufficiency result, not a finding that the project is failing.
 
-Do not substitute repository activity, open Issue count, missing measurement contracts, CI results, or model-generated interpretations for an owner-declared project symptom. This is an evidence sufficiency result, not a finding that the project is failing.
+## Combined manual run
+
+For the bounded end-to-end operator flow, frozen worked case, and human-review checklist, see [Manual PRA → SBD → NBA run](manual-run.md).
