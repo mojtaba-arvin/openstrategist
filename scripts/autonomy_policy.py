@@ -353,7 +353,7 @@ def evaluate_action(
                 if context["source_sha"] != context["base_sha"]:
                     return deny("new_branch_source_must_equal_verified_base_sha")
                 issue_number = context.get("issue_number")
-                match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", branch)
+                match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/issue-([1-9][0-9]*)-", branch)
                 if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
                     return deny("branch_creation_requires_matching_issue_number")
             if context.get("changes_this_cycle", 0) >= limits["max_changes_per_cycle"]:
@@ -367,7 +367,7 @@ def evaluate_action(
             if repository.get("default_branch_sha") and context.get("base_sha") != repository["default_branch_sha"]:
                 return deny("base_sha_changed")
             issue_number = context.get("issue_number")
-            match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-([1-9][0-9]*)-", head)
+            match = re.match(r"^(?:feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/issue-([1-9][0-9]*)-", head)
             if not isinstance(issue_number, int) or not match or int(match.group(1)) != issue_number:
                 return deny("pull_request_issue_number_mismatch")
             if not re.fullmatch(r"[0-9a-f]{40}", str(context.get("source_sha", ""))) or not re.fullmatch(r"[0-9a-f]{40}", str(context.get("base_sha", ""))):
