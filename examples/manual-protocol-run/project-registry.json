@@ -26,7 +26,7 @@
           "purpose": "Synthetic demonstration of the PRA, SBD, and NBA manual workflow.",
           "problem_statement": "Pilot users report that setup prerequisites are unclear.",
           "constraints": [
-            "Use a small consenting cohort.",
+            "Use an existing, appropriately authorized pilot cohort; do not solicit new owner input.",
             "Do not infer business value from repository activity."
           ],
           "lifecycle_stage": "exploration_validation",
