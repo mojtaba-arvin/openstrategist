@@ -33,3 +33,7 @@ The active project objective is `objective-evidence-grounded-decision-support-pi
 The current main-branch `data/evidence-ledger/ledger.json` is populated; the earlier statement that it was empty is superseded. The latest normalized baseline contains 193 bundles and 44,467 evidence records. Ingestion batches #291 and #292 add 44 later bundles that are not yet represented in that baseline. Replay/deduplication against the baseline identifies 8,440 candidate new records across the 22 repositories, including 317 for OpenStrategist; no evidence-record digest conflicts were found. The expanded monolithic JSON exceeds GitHub's single-file size limit, so the ledger is moving to a SHA-256-verified gzip payload and a small manifest before those additions are persisted. SBD must continue to distinguish observed evidence from owner decisions and must not infer a recommended option.
 
 Do not substitute repository activity, open Issue count, missing measurement contracts, CI results, or model-generated interpretations for an owner-declared project symptom. This is an evidence sufficiency result, not a finding that the project is failing.
+
+## Combined manual run
+
+For the bounded end-to-end operator flow, frozen worked case, and human-review checklist, see [Manual PRA → SBD → NBA run](manual-run.md).

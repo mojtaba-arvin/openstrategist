@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "owner": {
+    "github_user_id": 1,
+    "login": "example-owner"
+  },
+  "source": {
+    "provider": "github",
+    "discovery_method": "gateway_app_installation",
+    "installation_id": "12345",
+    "connection_id": "github-app-installation:12345"
+  },
+  "inventory_state": "complete",
+  "repositories": [
+    {
+      "repository_id": "12345",
+      "full_name": "example-owner/example-project",
+      "owner": {
+        "github_user_id": 1,
+        "login": "example-owner"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "archived": false,
+      "disabled": false,
+      "access_scope": "owner",
+      "first_seen_at": "2026-12-01T09:00:00Z",
+      "last_changed_at": "2026-12-01T09:00:00Z",
+      "lifecycle_state": "active",
+      "last_transition": "discovered",
+      "previous_names": [],
+      "eligible_for_collection": true
+    }
+  ]
+}
