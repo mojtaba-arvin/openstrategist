@@ -8,6 +8,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "strategic-pilot-case-v1.schema.json"
+QUALITY_DIMENSIONS = {
+    "evidence_grounding", "alternatives", "uncertainty_calibration",
+    "objective_alignment", "reversibility_and_risk",
+}
 
 
 def _time(value: str) -> datetime:
@@ -29,26 +33,47 @@ def validate_pilot_case(record: dict) -> list[str]:
         return errors
     if record["consent"]["required"] and record["consent"]["status"] != "granted":
         errors.append("an enrolled case requires recorded consent")
+    baseline = record["baseline"]
+    if baseline["status"] == "complete":
+        if not baseline["captured_at"] or not baseline["measurement_method_id"] or not baseline["indicators"]:
+            errors.append("a complete baseline requires timestamp, method, and indicators")
+    elif baseline["status"] == "missing" and not baseline["missingness_reason"]:
+        errors.append("a missing baseline requires an explicit reason")
+    counterfactual = record["counterfactual"]
+    if counterfactual["status"] == "recorded" and not all(
+        counterfactual[key] for key in ("recorded_at", "maintainer_ref", "expected_action", "rationale")
+    ):
+        errors.append("a recorded counterfactual requires timestamp, maintainer, action, and rationale")
+    decision = record["decision"]
+    if decision["material_change"] and not decision["maintainer_confirmed"]:
+        errors.append("a material decision change requires maintainer confirmation")
+    dimensions = {item["dimension"] for item in decision["quality"]["dimensions"]}
+    if dimensions != QUALITY_DIMENSIONS:
+        errors.append("decision quality must score each of the five rubric dimensions exactly once")
+    outcome = record["outcome"]
+    if outcome["classification"] in {"supported_contribution", "contradicted"}:
+        if baseline["status"] != "complete" or counterfactual["status"] != "recorded":
+            errors.append("supported or contradicted attribution requires a valid baseline and counterfactual")
+        if outcome["attribution"] == "not_attributable":
+            errors.append("supported or contradicted classification requires an attribution level")
+    if outcome["status"] == "observed" and (not outcome["evidence_refs"] or not outcome["window_start"] or not outcome["window_end"]):
+        errors.append("an observed outcome requires a window and evidence references")
     cycle = record["protocol_cycle"]
     if cycle["status"] == "completed":
         started, completed = _time(cycle["started_at"]), _time(cycle["completed_at"])
-        reviewed = _time(record["decision"]["reviewed_at"])
+        reviewed = _time(decision["reviewed_at"])
         if not registered < started <= completed <= reviewed:
             errors.append("registration, protocol cycle, and decision review must be chronological")
-        baseline = record["baseline"]
         if baseline["status"] == "complete" and (
             not baseline["captured_before_review"] or _time(baseline["captured_at"]) >= started
         ):
             errors.append("a complete baseline must be captured before protocol review")
-        counterfactual = record["counterfactual"]
         if counterfactual["status"] == "recorded" and (
             not counterfactual["before_review"] or _time(counterfactual["recorded_at"]) >= started
         ):
             errors.append("the counterfactual must be recorded before protocol review")
-        decision = record["decision"]
         if _time(decision["quality"]["scored_at"]) > reviewed:
             errors.append("decision quality must be scored no later than the decision")
-        outcome = record["outcome"]
         if outcome["status"] == "observed":
             start, end = _time(outcome["window_start"]), _time(outcome["window_end"])
             if not reviewed <= start < end:
