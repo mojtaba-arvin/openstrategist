@@ -11,13 +11,17 @@ from scripts.pilot_protocol import validate_pilot_case
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / "schemas/strategic-pilot-case-v1.schema.json").read_text(encoding="utf-8"))
+PROTOCOL_SCHEMA = json.loads((ROOT / "schemas/strategic-pilot-protocol-v1.schema.json").read_text(encoding="utf-8"))
+PROTOCOL = json.loads((ROOT / "examples/strategic-pilot/protocol-v1.json").read_text(encoding="utf-8"))
 EXAMPLE = json.loads((ROOT / "examples/strategic-pilot/case-template.json").read_text(encoding="utf-8"))
 
 
 class StrategicPilotProtocolTests(unittest.TestCase):
     def test_schema_is_valid_and_example_conforms(self):
         Draft202012Validator.check_schema(SCHEMA)
+        Draft202012Validator.check_schema(PROTOCOL_SCHEMA)
         Draft202012Validator(SCHEMA, format_checker=FormatChecker()).validate(EXAMPLE)
+        Draft202012Validator(PROTOCOL_SCHEMA, format_checker=FormatChecker()).validate(PROTOCOL)
         self.assertEqual(validate_pilot_case(EXAMPLE), [])
 
     def test_material_change_requires_maintainer_confirmation(self):
