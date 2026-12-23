@@ -7,6 +7,7 @@
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
 - [Validation gates](strategy/validation-gates.md)
+- [Gate 0 pilot evaluation contract v1.0](strategy/pilot-evaluation-contract-v1.md) (case schema: [pilot-evaluation-case-v1.schema.json](../schemas/pilot-evaluation-case-v1.schema.json); [example](../examples/pilot-evaluation/pilot-evaluation-case-v1.json))
 
 ## Architecture
 - [Architecture overview](architecture/overview.md)
