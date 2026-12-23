@@ -12,6 +12,8 @@ This is unproven. The first substantive public result must be a reproducible jud
 
 ### Gate 0 — Protocol and evidence readiness
 
+The preregistered sampling, baseline/counterfactual, decision-quality, and outcome-attribution contract is defined in [Pilot Protocol v1.0](gate-1-pilot-protocol-v1.md).
+
 Purpose: ensure the framework can be used and falsified before automating or scaling it.
 
 Work:
