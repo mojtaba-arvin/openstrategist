@@ -7,6 +7,7 @@
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
 - [Validation gates](strategy/validation-gates.md)
+- [Gate 0 pilot evaluation contract v1.0](strategy/pilot-evaluation-contract-v1.md) (frozen protocol: [schema](../schemas/strategic-pilot-protocol-v1.schema.json) / [JSON](../examples/strategic-pilot/protocol-v1.json); per-project case: [schema](../schemas/strategic-pilot-case-v1.schema.json) / [example](../examples/strategic-pilot/case-template.json))
 
 ## Architecture
 - [Architecture overview](architecture/overview.md)
