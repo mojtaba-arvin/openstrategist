@@ -7,7 +7,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.pilot_protocol import validate_pilot_case, validate_pilot_protocol
+from scripts.pilot_protocol import validate_pilot_case, validate_pilot_cohort, validate_pilot_protocol
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_SCHEMA = json.loads((ROOT / "schemas/strategic-pilot-case-v1.schema.json").read_text(encoding="utf-8"))
@@ -16,33 +16,54 @@ CASE = json.loads((ROOT / "examples/strategic-pilot/case-template.json").read_te
 PROTOCOL = json.loads((ROOT / "examples/strategic-pilot/protocol-v1.json").read_text(encoding="utf-8"))
 
 
-def observed_case():
-    case = copy.deepcopy(CASE)
-    case["outcome"].update({
-        "status": "observed", "window_start": "2026-12-29T00:00:00Z",
-        "window_end": "2027-01-05T00:00:00Z", "classification": "supported_contribution",
-        "attribution": "medium", "incremental_effect_eligible": True,
-        "measurement_method_id": "method:activation-v1",
-        "indicators": [{
-            "indicator_id": "activation-rate", "unit": "percent", "value": 35,
-            "sample_size": 10, "cohort": "pilot cohort",
-            "measurement_method_id": "method:activation-v1",
-            "window_start": "2026-12-29T00:00:00Z", "window_end": "2027-01-05T00:00:00Z",
-            "result": "partially_met", "evidence_refs": ["followup:activation-001"]
-        }],
-        "quality_scored_at": "2027-01-06T09:00:00Z", "quality_scorer_ref": "reviewer:sample",
-        "quality_dimensions": [
-            {"dimension":"target_attainment","rating":"partial","rationale":"The declared target was only partly reached.","evidence_refs":["followup:activation-001"]},
-            {"dimension":"measurement_quality","rating":"adequate","rationale":"The same cohort and method were used.","evidence_refs":["followup:activation-001"]},
-            {"dimension":"implementation_fidelity","rating":"adequate","rationale":"The bounded test was delivered as planned.","evidence_refs":["execution:pilot-test"]},
-            {"dimension":"unintended_effects","rating":"adequate","rationale":"No material unintended effect was observed.","evidence_refs":["followup:activation-001"]},
-            {"dimension":"durability","rating":"partial","rationale":"The observation window is short.","evidence_refs":["followup:activation-001"]}
-        ],
-        "implementation_fidelity":"high","unintended_effects":[],
-        "attribution_checks":{"temporal_precedence":True,"comparable_measurement":True,"counterfactual_recorded":True,"confounders_assessed":True,"independent_corroboration":False},
-        "evidence_refs":["followup:activation-001"],"rationale":"A bounded contribution is plausible; independent corroboration remains incomplete."
+def approved_case(case, index):
+    case = copy.deepcopy(case)
+    repo_id = case["project"]["repository_refs"][0]["repository_id"]
+    approval = case["maintainer_approved_change"]
+    approval.update({
+        "status":"observed","event_type":"pull_request_merged","event_at":"2026-12-27T09:00:00Z",
+        "repository_ref":repo_id,"object_ref":f"pull-request:{index}","actor_ref_pseudonymous":f"actor:maintainer-{index}",
+        "github_actor_role":"maintainer","actor_role_evidence_ref":f"permission:maintainer-{index}",
+        "proposal_link_ref":case["p3"]["recommendation_ref"],"action_change_category":"action",
+        "evidence_refs":[f"event:merge-{index}",case["p3"]["recommendation_ref"]]
     })
     return case
+
+
+def complete_cohort():
+    cases=[]
+    stages=["exploration_validation","active_development_growth","maintenance_transition"]
+    for i in range(12):
+        case=copy.deepcopy(CASE)
+        stage=stages[i//4]
+        case["case_id"]=f"pilot-case:sample-project-{i+1:03d}"
+        case["project"]["project_id"]=f"strategic-project:sample-{i+1:03d}"
+        case["project"]["name"]=f"Synthetic Strategic Project {i+1}"
+        case["project"]["lifecycle_stratum"]=stage
+        case["project"]["repository_refs"][0]["repository_id"]=f"repo:{12345+i}"
+        case["project"]["repository_refs"][0]["full_name"]=f"example/project-{i+1}"
+        case["project"]["repository_refs"][1]["repository_id"]=f"repo:{20000+i}"
+        case["project"]["repository_refs"][1]["full_name"]=f"example/shared-docs-{i+1}"
+        case["project"]["mapping_evidence_refs"]=[f"ledger:map-{i+1}",f"user-side:map-{i+1}"]
+        case["project"]["classification"]["evidence_refs"]=[f"ledger:stage-{i+1}",f"user-side:stage-{i+1}"]
+        case["project"]["existing_user_side_evidence_refs"]=[f"user-side:objective-{i+1}"]
+        case["sampling"]["sampling_order"]=i+1
+        case["authorization"]["installation_ref"]=f"gateway-installation:{i+1}"
+        case["evidence_sources"]["repository_evidence_refs"]=[f"repo:evidence-{i+1}"]
+        case["evidence_sources"]["evidence_ledger_refs"]=[f"ledger:bundle-{i+1}"]
+        case["evidence_sources"]["existing_user_side_evidence_refs"]=[f"user-side:objective-{i+1}"]
+        case["baseline"]["evidence_bundle_ref"]=f"bundle:baseline-{i+1}"
+        case["baseline"]["metrics"][0]["source_refs"]=[f"repo:metric-{i+1}"]
+        case["baseline"]["metrics"][1]["source_refs"]=[f"repo:workflow-{i+1}"]
+        for stage_name in ("p1","p2","p3"):
+            case[stage_name]["artifact_ref"]=f"{stage_name}:case-{i+1}"
+        case["p3"]["recommendation_ref"]=f"proposal:case-{i+1}"
+        case["counterfactual"]["evidence_refs"]=[f"bundle:baseline-{i+1}"]
+        case["review"]["reviewer_ref"]=f"internal:reviewer-{i+1}"
+        if i<3:
+            case=approved_case(case,i+1)
+        cases.append(case)
+    return cases
 
 
 class StrategicPilotProtocolTests(unittest.TestCase):
@@ -54,70 +75,110 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         self.assertEqual(validate_pilot_case(CASE),[])
         self.assertEqual(validate_pilot_protocol(PROTOCOL),[])
 
-    def test_protocol_freezes_three_strata_and_four_per_stratum(self):
+    def test_protocol_freezes_12_projects_three_strata_and_four_per_stratum(self):
         protocol=copy.deepcopy(PROTOCOL)
-        protocol["sample_design"]["quota_per_stratum"]=3
+        protocol["sample_design"]["minimum_projects"]=10
+        self.assertTrue(validate_pilot_protocol(protocol))
+        protocol=copy.deepcopy(PROTOCOL)
+        protocol["lifecycle_strata"].pop()
         self.assertTrue(validate_pilot_protocol(protocol))
 
-    def test_registration_precedes_screening_and_selection(self):
+    def test_only_read_only_app_installation_and_no_manual_owner_input(self):
+        self.assertFalse(PROTOCOL["owner_interaction_contract"]["manual_data_entry_required"])
+        self.assertEqual(PROTOCOL["owner_interaction_contract"]["only_owner_action"],"install_read_only_github_app")
         case=copy.deepcopy(CASE)
-        case["pre_registration"]["registered_at"]="2026-12-26T09:00:00Z"
-        self.assertTrue(any("chronological" in e for e in validate_pilot_case(case)))
-
-    def test_confidence_change_alone_is_not_material(self):
+        case["authorization"]["permission_mode"]="write"
+        self.assertTrue(validate_pilot_case(case))
         case=copy.deepcopy(CASE)
-        case["decision"]["before"]={**case["decision"]["after"],"confidence":0.45}
-        case["decision"]["change_categories"]=[]
-        case["decision"]["material_change"]=False
-        self.assertEqual(validate_pilot_case(case),[])
-
-    def test_material_change_categories_match_before_after_fields(self):
-        case=copy.deepcopy(CASE)
-        case["decision"]["change_categories"]=[]
-        self.assertTrue(any("categories" in e for e in validate_pilot_case(case)))
-
-    def test_material_change_requires_maintainer_confirmation(self):
-        case=copy.deepcopy(CASE)
-        case["decision"]["maintainer_confirmed"]=False
+        case["evidence_sources"]["new_manual_owner_input_used"]=True
         self.assertTrue(validate_pilot_case(case))
 
-    def test_missing_baseline_or_counterfactual_is_not_incrementally_eligible(self):
+    def test_openstrategist_project_id_is_excluded(self):
         case=copy.deepcopy(CASE)
-        case["baseline"].update({"status":"missing","captured_at":None,"captured_before_review":False,"measurement_method_id":None,"indicators":[],"missingness_reason":"No valid pre-intervention measure exists."})
-        case["counterfactual"].update({"status":"missing","recorded_at":None,"before_review":False,"maintainer_ref":None,"expected_action":None,"rationale":None,"expected_outcome":None,"evidence_refs":[],"missingness_reason":"No pre-review counterfactual exists."})
-        case["outcome"].update({"status":"missing","classification":"not_attributable","attribution":"not_attributable","incremental_effect_eligible":False,"missingness_reason":"Baseline and counterfactual are unavailable."})
-        self.assertEqual(validate_pilot_case(case),[])
+        case["project"]["project_id"]="project-openstrategist-demo"
+        self.assertTrue(any("excluded from the Gate 1 cohort" in e for e in validate_pilot_case(case)))
 
-    def test_non_repository_evidence_requires_consent(self):
+    def test_openstrategist_repository_mapping_is_excluded(self):
         case=copy.deepcopy(CASE)
-        case["consent"]["status"]="declined"
-        self.assertTrue(any("consent" in e for e in validate_pilot_case(case)))
+        case["project"]["repository_refs"][0]["full_name"]="mojtaba-arvin/openstrategist"
+        self.assertTrue(any("excluded from the Gate 1 cohort" in e for e in validate_pilot_case(case)))
 
-    def test_followup_uses_same_measurement_method_and_cohort(self):
-        case=observed_case()
-        case["outcome"]["measurement_method_id"]="method:changed"
-        case["outcome"]["indicators"][0]["measurement_method_id"]="method:changed"
-        self.assertTrue(any("measurement method" in e for e in validate_pilot_case(case)))
-        case=observed_case()
-        case["outcome"]["indicators"][0]["cohort"]="different cohort"
-        self.assertTrue(any("cohort" in e for e in validate_pilot_case(case)))
-
-    def test_outcome_quality_is_scored_after_horizon(self):
-        case=observed_case()
-        case["outcome"]["quality_scored_at"]="2027-01-02T09:00:00Z"
-        self.assertTrue(any("after the declared outcome window" in e for e in validate_pilot_case(case)))
-
-    def test_high_attribution_requires_all_checks(self):
-        case=observed_case()
-        case["outcome"]["attribution"]="high"
-        self.assertTrue(any("high attribution" in e for e in validate_pilot_case(case)))
-
-    def test_declined_candidate_cannot_have_completed_cycle(self):
+    def test_project_is_not_a_repository_and_mapping_is_explicit(self):
         case=copy.deepcopy(CASE)
-        case["sampling"]["decision"]="declined"
-        case["consent"]["status"]="declined"
-        case["protocol_cycle"].update({"status":"not_run","started_at":None,"completed_at":None})
-        self.assertEqual(validate_pilot_case(case),[])
+        case["project"]["project_id"]=case["project"]["repository_refs"][0]["repository_id"]
+        self.assertTrue(any("must not be equated" in e for e in validate_pilot_case(case)))
+        case=copy.deepcopy(CASE)
+        case["project"]["mapping_status"]="unresolved"
+        self.assertTrue(any("mapping" in e for e in validate_pilot_case(case)))
+
+    def test_private_or_inactive_repositories_are_excluded(self):
+        case=copy.deepcopy(CASE)
+        case["project"]["repository_refs"][0]["visibility"]="private"
+        self.assertTrue(validate_pilot_case(case))
+        case=copy.deepcopy(CASE)
+        case["sampling"]["activity_age_days"]=15
+        self.assertTrue(validate_pilot_case(case))
+
+    def test_registration_and_baseline_precede_p1(self):
+        case=copy.deepcopy(CASE)
+        case["pre_registration"]["registered_at"]="2026-12-27T09:00:00Z"
+        self.assertTrue(any("chronological" in e for e in validate_pilot_case(case)))
+        case=copy.deepcopy(CASE)
+        case["baseline"]["captured_at"]="2026-12-26T10:00:00Z"
+        self.assertTrue(any("before P1" in e for e in validate_pilot_case(case)))
+
+    def test_p2_without_defensible_hypothesis_requires_evidence_gathering_nba(self):
+        case=copy.deepcopy(CASE)
+        case["p2"]["hypothesis_status"]="no_defensible_hypothesis"
+        case["p3"]["action_category"]="prioritize"
+        self.assertTrue(any("gather-objective-linked-evidence" in e for e in validate_pilot_case(case)))
+
+    def test_counterfactual_is_recorded_before_review_without_owner_input(self):
+        case=copy.deepcopy(CASE)
+        case["counterfactual"]["owner_input_used"]=True
+        self.assertTrue(validate_pilot_case(case))
+        case=copy.deepcopy(CASE)
+        case["counterfactual"]["recorded_at"]="2026-12-27T12:00:00Z"
+        self.assertTrue(any("before review" in e for e in validate_pilot_case(case)))
+
+    def test_maintainer_approval_requires_traceable_github_event_and_p3_link(self):
+        case=copy.deepcopy(CASE)
+        case["maintainer_approved_change"]["status"]="observed"
+        self.assertTrue(validate_pilot_case(case))
+        case=approved_case(CASE,1)
+        case["maintainer_approved_change"]["manual_confirmation_used"]=True
+        self.assertTrue(validate_pilot_case(case))
+
+    def test_decision_quality_and_outcome_quality_are_separate(self):
+        self.assertEqual({x["dimension"] for x in CASE["review"]["decision_quality_dimensions"]},{
+            "objective_alignment","evidence_grounding","serious_alternatives","uncertainty_calibration","reversibility_and_risk"
+        })
+        self.assertEqual(CASE["outcome"]["quality_dimensions"],[])
+
+    def test_missing_baseline_or_counterfactual_cannot_complete_cycle(self):
+        case=copy.deepcopy(CASE)
+        case["baseline"].update({"status":"missing","captured_at":None,"evidence_bundle_ref":None,"measurement_method_id":None,"metrics":[],"missingness_reason":"No pre-P1 baseline is available."})
+        case["counterfactual"].update({"status":"missing","recorded_at":None,"scenario":None,"expected_action_without_openstrategist":None,"evidence_refs":[],"missingness_reason":"No defensible counterfactual can be recorded from existing evidence."})
+        errors=validate_pilot_case(case)
+        self.assertTrue(any("baseline" in e for e in errors))
+        self.assertTrue(any("counterfactual" in e or "review" in e for e in errors))
+
+    def test_cohort_requires_12_projects_three_strata_and_three_maintainer_changes(self):
+        cases=complete_cohort()
+        self.assertEqual(validate_pilot_cohort(cases),[])
+        self.assertTrue(any("12 distinct" in e for e in validate_pilot_cohort(cases[:11])))
+        fewer=complete_cohort()
+        for case in fewer[2:]:
+            case["maintainer_approved_change"].update({"status":"not_observed","event_type":"none","event_at":None,"repository_ref":None,"object_ref":None,"actor_ref_pseudonymous":None,"github_actor_role":"unknown","actor_role_evidence_ref":None,"proposal_link_ref":None,"evidence_refs":[]})
+        self.assertTrue(any("three distinct projects" in e for e in validate_pilot_cohort(fewer)))
+
+    def test_gate1_never_claims_causality_or_business_outcomes(self):
+        case=copy.deepcopy(CASE)
+        case["outcome"]["causal_claim"]=True
+        self.assertTrue(validate_pilot_case(case))
+        case=copy.deepcopy(CASE)
+        case["outcome"]["business_outcome_claim"]=True
+        self.assertTrue(validate_pilot_case(case))
 
 
 if __name__=="__main__":

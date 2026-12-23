@@ -4,14 +4,14 @@ Gates are evidence requirements, not calendar deadlines. A gate passes only when
 
 ## Gate 0 — Protocol and evidence readiness
 
-The frozen Gate 1 sampling and evaluation contract is [Pilot Evaluation Contract v1.0](pilot-evaluation-contract-v1.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
+The frozen Gate 1 sampling and evaluation contract is [Pilot Evaluation Contract v1.1](pilot-evaluation-contract-v1.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
 
 Required:
 - Strategic Project domain and the three lifecycle strata (Exploration / Validation; Active Development / Growth; Maintenance / Transition) are defined before pilot selection.
-- Sampling, recruitment, inclusion/exclusion, privacy/consent, and baseline-missingness rules are versioned before outcomes are observed.
+- Sampling, recruitment, inclusion/exclusion, read-only App authorization, no-manual-owner-input, and baseline-missingness rules are versioned before outcomes are observed.
 - Canonical Evidence Bundle, provenance, attribution, coverage, freshness, and uncertainty semantics are versioned.
 - PRA, SBD, and NBA define inputs, outputs, support labels, contradictions, falsification, and rejection conditions.
-- Each protocol has a useful Markdown procedure and template executable manually in under 30 minutes on a bounded case.
+- Each protocol has a useful Markdown procedure and template executable internally (manual/model-assisted) in under 30 minutes on a bounded case; this does not create manual steps for target repository owners.
 - Factual claims are independently verified with deterministic checks; model-inferred content remains labeled as inference and is never promoted to source evidence by another model.
 - Decision-quality, counterfactual, baseline, outcome-quality, and attribution records are separate and replayable.
 - Repeatable local-first collection/replay exists; GitHub remains one connector and a repository is not treated as the Strategic Project.
@@ -21,23 +21,27 @@ Fail if protocol outputs cannot be reproduced from declared inputs, material cla
 
 ## Gate 1 — Strategic-judgment pilot feasibility and decision usefulness
 
-Run at least **12 Strategic Projects across all three predeclared lifecycle strata**, with at least one complete PRA → SBD → NBA → maintainer disposition → review/evaluation cycle per project.
+Run at least **12 distinct evidence-backed Strategic Projects across all three predeclared lifecycle strata** (four projects per stratum in the registered cohort, excluding the self-owned OpenStrategist engineering pilot), with a complete **baseline → P1 (PRA) → P2 (SBD) → P3 (NBA) → counterfactual → review → scoring** cycle for every counted project.
 
 Before sampling and protocol review, freeze:
 - lifecycle classification rubric and recruitment/inclusion/exclusion method;
 - baseline evidence availability and missingness;
-- the maintainer's counterfactual expectation (what would likely happen without the assessment);
+- a pre-registered internal counterfactual scenario based on baseline and already-available evidence, recorded before review; no target-owner form or new manual input;
 - definition of material decision change (action, timing, scope, priority/resource allocation, or stop/continue; confidence change alone does not count);
 - decision-quality rubric scored at decision time;
 - outcome measures, experiment-specific horizon, and attribution rules.
 
-For every project record source permissions, window and coverage; assessment and uncertainty; hypotheses and refutations; alternatives; maintainer decision before/after review including unchanged decisions; proposal disposition; decision quality; subsequent outcome quality; and attribution limits.
+For every project record evidence permissions, explicit project/repository mapping, window and coverage; baseline; P1/P2/P3 artifacts; counterfactual; internal review and decision-quality scores; normal GitHub maintainer-approved change events linked to P3; separate outcome-quality scores; and attribution limits. The self-owned OpenStrategist engineering pilot (`project-openstrategist-demo`) and unattributed source repositories are not Gate 1 projects. The only required target-owner action is installing the read-only GitHub App. No manual owner data entry, consent form, Issue/URL submission, secret, workflow configuration, or CLI step is required; OpenStrategist performs no target-repository writes.
 
-**Pass condition:** at least one protocol produces a maintainer-confirmed judgment correction or material action change in at least **three projects**, with traceable evidence and explicit limitations.
+**Pass condition:** at least one protocol produces a traceable maintainer-approved judgment correction or material action change linked to P3 in at least **three distinct Strategic Projects**, observed through normal GitHub events without manual confirmation forms, with traceable evidence and explicit limitations.
 
-**Fail condition:** if no protocol produces an attributable correction/action change, contract the framework, publish the failure analysis, and re-examine the core proposition. Do not expand the connector or feature surface.
+**Fail condition:** if the full eligible cohort completes the protocol but fewer than three distinct projects show a maintainer-approved change linked to P3, publish the failure analysis and re-examine the core proposition. If the cohort, baseline, counterfactual, or follow-up evidence is incomplete, report inconclusive rather than converting missingness into failure or success. Do not expand the connector or feature surface.
 
-Twelve projects and three changed projects are feasibility criteria, not statistical proof or causal attribution. Report evidence-supported contribution, not causal proof from baseline/counterfactual alone. Preserve negative, null, contradictory, refuted, inconclusive, unchanged, non-attributable, and missing-evidence cases.
+### Cohort readiness
+
+The current Project Registry contains one self-owned OpenStrategist engineering pilot (excluded from Gate 1) and 26 unattributed public repository sources (not projects). No valid 12-project cohort is currently registered. The minimal public Collector App intake (#29) and independent installation acceptance (#36) are prerequisites to onboarding distinct projects without manual owner data entry. Do not begin Gate 1 until 12 evidence-backed Strategic Projects, four per lifecycle stratum, are available. The only target-owner action is read-only App installation and repository selection.
+
+Twelve distinct Strategic Projects and three maintainer-approved changes are feasibility criteria, not statistical proof or causal attribution. A GitHub maintainer role does not prove business ownership. GitHub state does not establish business truth, market acceptance, or value. Report evidence-supported contribution, not causal proof from baseline/counterfactual alone. Preserve negative, null, contradictory, refuted, inconclusive, unchanged, non-attributable, and missing-evidence cases.
 
 ## Gate 2 — Continuous ingestion justification
 

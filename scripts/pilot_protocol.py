@@ -9,8 +9,9 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parents[1]
 CASE_SCHEMA_PATH = ROOT / "schemas" / "strategic-pilot-case-v1.schema.json"
 PROTOCOL_SCHEMA_PATH = ROOT / "schemas" / "strategic-pilot-protocol-v1.schema.json"
-DECISION_DIMENSIONS = {"evidence_grounding", "alternatives", "uncertainty_calibration", "objective_alignment", "reversibility_and_risk"}
+DECISION_DIMENSIONS = {"objective_alignment", "evidence_grounding", "serious_alternatives", "uncertainty_calibration", "reversibility_and_risk"}
 OUTCOME_DIMENSIONS = {"target_attainment", "measurement_quality", "implementation_fidelity", "unintended_effects", "durability"}
+LIFECYCLE_STRATA = {"exploration_validation", "active_development_growth", "maintenance_transition"}
 
 
 def _time(value: str) -> datetime:
@@ -27,12 +28,14 @@ def validate_pilot_protocol(record: dict) -> list[str]:
     errors = _validate_schema(PROTOCOL_SCHEMA_PATH, record)
     if errors:
         return sorted(errors)
-    strata = [item["id"] for item in record["lifecycle_strata"]]
-    expected = {"exploration_validation", "active_development_growth", "maintenance_transition"}
-    if set(strata) != expected or len(strata) != 3:
+    ids = [item["id"] for item in record["lifecycle_strata"]]
+    if set(ids) != LIFECYCLE_STRATA or len(ids) != 3:
         errors.append("the frozen protocol must define each lifecycle stratum exactly once")
-    if record["sample_design"]["target_projects"] != 12 or record["sample_design"]["quota_per_stratum"] != 4:
-        errors.append("the frozen feasibility cohort must remain 12 projects with four per stratum")
+    design = record["sample_design"]
+    if design["minimum_projects"] != 12 or design["minimum_lifecycle_stages"] != 3:
+        errors.append("Gate 1 requires at least 12 distinct Strategic Projects across at least three lifecycle stages")
+    if design["quota_per_stratum"] != 4 or design["strata_count"] != 3:
+        errors.append("the registered base cohort requires four distinct projects in each of the three strata")
     return sorted(errors)
 
 
@@ -40,135 +43,165 @@ def validate_pilot_case(record: dict) -> list[str]:
     errors = _validate_schema(CASE_SCHEMA_PATH, record)
     if errors:
         return sorted(errors)
+    if record["sampling"]["decision"] != "included":
+        if record["protocol_cycle"]["status"] == "completed":
+            errors.append("an excluded or unresolved project cannot have a completed pilot cycle")
+        return sorted(errors)
+
+    project = record["project"]
+    if project["mapping_status"] != "supported":
+        errors.append("only an explicitly evidence-backed Strategic Project mapping can count toward Gate 1")
+    if project["project_id"] == "project-openstrategist-demo" or any(item["full_name"].lower() == "mojtaba-arvin/openstrategist" for item in project["repository_refs"]):
+        errors.append("the self-owned OpenStrategist engineering pilot is excluded from the Gate 1 cohort")
+    repository_ids = {item["repository_id"] for item in project["repository_refs"]}
+    if project["project_id"] in repository_ids:
+        errors.append("a Strategic Project ID must not be equated with a repository ID")
+    if project["lifecycle_stratum"] not in LIFECYCLE_STRATA:
+        errors.append("an unresolved lifecycle stage cannot count toward a Gate 1 stratum")
+    if project["classification"]["basis"] != "repository_ledger_plus_existing_user_side_evidence":
+        errors.append("lifecycle classification requires repository/Ledger evidence plus existing user-side evidence")
+    if not project["existing_user_side_evidence_refs"]:
+        errors.append("a project objective/lifecycle claim cannot rely on GitHub state alone")
+
     sampling = record["sampling"]
     registered = _time(record["pre_registration"]["registered_at"])
     screened = _time(sampling["screened_at"])
-    classified = _time(record["project"]["classification"]["classified_at"])
+    classified = _time(project["classification"]["classified_at"])
     selected = _time(sampling["selected_at"])
     locked = _time(sampling["selection_locked_at"])
     if not registered <= screened <= classified <= selected <= locked:
         errors.append("protocol registration, screening, classification, and selection must be chronological")
-    if sampling["outcome_known_at_selection"]:
+    if sampling["activity_age_days"] > 14:
+        errors.append("repositories inactive for more than 14 days are not eligible")
+    if not sampling["outcome_blinded_at_selection"]:
         errors.append("candidate selection must be locked before outcome inspection")
-    if sampling["decision"] != "included":
-        if record["protocol_cycle"]["status"] == "completed":
-            errors.append("a declined or excluded candidate cannot have a completed protocol cycle")
-        return sorted(errors)
 
-    project = record["project"]
-    if project["lifecycle_stratum"] == "classification_unresolved":
-        errors.append("an unclassified project cannot enter the enrolled cohort")
-    if project["lifecycle_stratum"] != "classification_unresolved" and project["classification"]["basis"] != "owner_declared_with_evidence":
-        errors.append("a classified project requires owner-declared stage supported by evidence")
-
-    consent = record["consent"]
-    if consent["required"] and consent["status"] != "granted":
-        errors.append("an enrolled case requires recorded consent")
-    if consent["non_repository_evidence_used"] and consent["status"] != "granted":
-        errors.append("non-repository evidence requires explicit consent before use")
-    if consent["recorded_at"] and _time(consent["recorded_at"]) > selected:
-        errors.append("consent must be recorded before enrollment")
+    authorization = record["authorization"]
+    if authorization["permission_mode"] != "read_only" or authorization["target_repo_write_allowed"]:
+        errors.append("the pilot must use the read-only GitHub App and must not write to target repositories")
+    if authorization["manual_owner_input_required"] or authorization["consent_form_required"]:
+        errors.append("target repository owners must not be asked for manual data entry or consent forms")
+    sources = record["evidence_sources"]
+    if sources["new_manual_owner_input_used"] or sources["new_external_evidence_collection"]:
+        errors.append("only existing user-side evidence may supplement repository and Ledger evidence")
+    if any(sources[key] for key in ("raw_source_text_persisted", "comments_persisted", "source_files_persisted", "workflow_logs_persisted", "secrets_persisted", "personal_data_persisted")):
+        errors.append("the pilot case must not persist raw text, comments, source files, logs, secrets, or personal data")
 
     baseline = record["baseline"]
-    counterfactual = record["counterfactual"]
-    cycle = record["protocol_cycle"]
-    if baseline["status"] == "complete":
-        if not baseline["captured_at"] or not baseline["measurement_method_id"] or not baseline["indicators"]:
-            errors.append("a complete baseline requires timestamp, method, and indicators")
-        if baseline["missingness_reason"] is not None:
-            errors.append("a complete baseline cannot carry a missingness reason")
-        for indicator in baseline["indicators"]:
-            if indicator["measurement_method_id"] != baseline["measurement_method_id"]:
-                errors.append("baseline indicator method must match the declared baseline method")
-    elif baseline["status"] in {"partial", "missing"} and not baseline["missingness_reason"]:
-        errors.append("a partial or missing baseline requires an explicit reason")
+    p1, p2, p3 = record["p1"], record["p2"], record["p3"]
+    counterfactual, review, cycle = record["counterfactual"], record["review"], record["protocol_cycle"]
+    baseline_complete = baseline["status"] == "complete" and baseline["captured_at"] is not None
+    if baseline_complete:
+        if not baseline["evidence_bundle_ref"] or not baseline["measurement_method_id"] or not baseline["metrics"]:
+            errors.append("a complete baseline requires Evidence Bundle, measurement method, and metrics")
+        if _time(baseline["captured_at"]) >= _time(p1["started_at"]):
+            errors.append("baseline must be captured before P1 begins")
+        if not (_time(baseline["captured_at"]) <= _time(p1["started_at"]) <= _time(p1["completed_at"]) <= _time(p2["started_at"]) <= _time(p2["completed_at"]) <= _time(p3["started_at"]) <= _time(p3["completed_at"])):
+            errors.append("the baseline → P1 → P2 → P3 sequence must be chronological")
+    else:
+        errors.append("a case without a complete pre-P1 baseline cannot complete the Gate 1 cycle")
 
-    if counterfactual["status"] == "recorded":
-        if not all(counterfactual[key] for key in ("recorded_at", "maintainer_ref", "expected_action", "rationale")):
-            errors.append("a recorded counterfactual requires timestamp, maintainer, expected action, and rationale")
-        if not counterfactual["before_review"]:
-            errors.append("the counterfactual must be recorded before protocol review")
+    if p2["hypothesis_status"] == "no_defensible_hypothesis" and p3["action_category"] != "gather-objective-linked-evidence":
+        errors.append("when P2 has no defensible hypothesis, P3 must gather objective-linked evidence")
+
+    counterfactual_recorded = counterfactual["status"] == "recorded" and counterfactual["recorded_at"] is not None
+    if counterfactual_recorded:
+        if not counterfactual["scenario"] or not counterfactual["expected_action_without_openstrategist"] or not counterfactual["evidence_refs"]:
+            errors.append("a recorded counterfactual requires a scenario, expected no-OpenStrategist action, and evidence references")
+        if counterfactual["owner_input_used"]:
+            errors.append("the counterfactual must use existing evidence without target-owner data entry")
+        if _time(p3["completed_at"]) > _time(counterfactual["recorded_at"]):
+            errors.append("counterfactual must be recorded after P3 and before review")
     elif counterfactual["status"] == "missing" and not counterfactual["missingness_reason"]:
         errors.append("a missing counterfactual requires an explicit reason")
 
-    eligible = baseline["status"] == "complete" and counterfactual["status"] == "recorded"
-    outcome = record["outcome"]
-    if outcome["incremental_effect_eligible"] != eligible:
-        errors.append("incremental-effect eligibility requires both a complete baseline and a pre-review counterfactual")
-    if not eligible:
-        if outcome["classification"] not in {"inconclusive", "not_attributable", "missing_evidence"}:
-            errors.append("a case without baseline or counterfactual cannot claim an incremental effect")
-        if outcome["attribution"] != "not_attributable":
-            errors.append("a case without baseline or counterfactual must be not attributable")
+    if review["status"] == "completed":
+        if not review["reviewed_at"] or not review["reviewer_ref"] or not review["decision_quality_scored_at"]:
+            errors.append("completed review requires an internal reviewer and decision-quality scoring timestamp")
+        if not counterfactual_recorded:
+            errors.append("review cannot complete without a pre-review counterfactual")
+        elif _time(counterfactual["recorded_at"]) > _time(review["reviewed_at"]):
+            errors.append("counterfactual must be recorded before review")
+        if review["decision_quality_scored_at"] and review["reviewed_at"] and _time(review["decision_quality_scored_at"]) < _time(review["reviewed_at"]):
+            errors.append("decision-quality scoring must occur at or after review")
+        dims = [item["dimension"] for item in review["decision_quality_dimensions"]]
+        if set(dims) != DECISION_DIMENSIONS or len(dims) != len(DECISION_DIMENSIONS):
+            errors.append("decision quality must score each of the five dimensions exactly once")
 
-    decision = record["decision"]
-    before, after = decision["before"], decision["after"]
-    changes = []
-    if before["action"] != after["action"]: changes.append("action")
-    if before["timing"] != after["timing"]: changes.append("timing")
-    if before["scope"] != after["scope"]: changes.append("scope")
-    if before["priority"] != after["priority"] or before["resource_allocation"] != after["resource_allocation"]:
-        changes.append("priority_resource_allocation")
-    if before["stop_continue"] != after["stop_continue"]: changes.append("stop_continue")
-    if decision["change_categories"] != changes:
-        errors.append("material-change categories must exactly match before/after decision fields; confidence change alone is not material")
-    if decision["material_change"] != bool(changes):
-        errors.append("material_change must reflect an action, timing, scope, priority/resource, or stop/continue change")
-    if decision["material_change"] and not decision["maintainer_confirmed"]:
-        errors.append("a material decision change requires maintainer confirmation")
-    decision_dimensions = {item["dimension"] for item in decision["quality"]["dimensions"]}
-    if decision_dimensions != DECISION_DIMENSIONS or len(decision["quality"]["dimensions"]) != len(DECISION_DIMENSIONS):
-        errors.append("decision quality must score each of the five dimensions exactly once")
+    approval = record["maintainer_approved_change"]
+    if approval["status"] == "observed":
+        required = ("event_at", "repository_ref", "object_ref", "actor_ref_pseudonymous", "actor_role_evidence_ref", "proposal_link_ref")
+        if approval["event_type"] == "none" or not all(approval[key] for key in required):
+            errors.append("an observed maintainer change requires a traceable GitHub event, role evidence, and P3 proposal link")
+        if approval["github_actor_role"] != "maintainer":
+            errors.append("the pass criterion requires a GitHub maintainer-approved event")
+        if approval["action_change_category"] == "unknown":
+            errors.append("an observed maintainer change must identify a material decision-change category")
+        if approval["proposal_link_ref"] != p3["recommendation_ref"]:
+            errors.append("the observed maintainer change must link to this project's P3 recommendation")
+        if approval["repository_ref"] not in repository_ids:
+            errors.append("the maintainer event must belong to a repository explicitly mapped to this project")
+        if approval["event_at"] and _time(approval["event_at"]) < _time(p3["completed_at"]):
+            errors.append("the maintainer-approved event must follow the P3 recommendation")
+    if approval["manual_confirmation_used"] or approval["target_repo_write_performed"]:
+        errors.append("maintainer approval must be observed from GitHub; OpenStrategist must not write to the target repository")
+
+    outcome = record["outcome"]
+    if outcome["status"] == "observed":
+        if not outcome["window_start"] or not outcome["window_end"] or not outcome["quality_scored_at"]:
+            errors.append("an observed outcome requires a declared horizon and scoring timestamp")
+        else:
+            start, end = _time(outcome["window_start"]), _time(outcome["window_end"])
+            if review["reviewed_at"] and not _time(review["reviewed_at"]) <= start < end:
+                errors.append("the outcome observation window must follow review")
+            if _time(outcome["quality_scored_at"]) < end:
+                errors.append("outcome quality must be scored after the declared horizon")
+            dims = [item["dimension"] for item in outcome["quality_dimensions"]]
+            if set(dims) != OUTCOME_DIMENSIONS or len(dims) != len(OUTCOME_DIMENSIONS):
+                errors.append("outcome quality must score each of its five dimensions exactly once")
+    if not baseline_complete or not counterfactual_recorded:
+        if outcome["classification"] not in {"inconclusive", "not_attributable", "not_assessable"}:
+            errors.append("missing baseline or counterfactual excludes the case from incremental-effect evaluation")
+        if outcome["attribution"] != "not_attributable":
+            errors.append("missing baseline or counterfactual requires not_attributable status")
+    if outcome["attribution"] == "high" and not all(outcome["attribution_checks"].values()):
+        errors.append("high attribution requires every predeclared attribution check")
+    if outcome["attribution"] == "medium" and sum(outcome["attribution_checks"].values()) < 4:
+        errors.append("medium attribution requires at least four predeclared attribution checks")
+    if outcome["attribution"] == "low" and not any(outcome["attribution_checks"].values()):
+        errors.append("low attribution requires at least one explicit supporting attribution check")
+    if outcome["causal_claim"] or outcome["business_outcome_claim"]:
+        errors.append("Gate 1 does not authorize causal or business-outcome claims")
 
     if cycle["status"] == "completed":
-        started, completed = _time(cycle["started_at"]), _time(cycle["completed_at"])
-        reviewed = _time(decision["reviewed_at"])
-        if not registered <= started <= completed <= reviewed:
-            errors.append("registration, protocol cycle, and decision review must be chronological")
-        if baseline["status"] == "complete" and (
-            not baseline["captured_before_review"] or _time(baseline["captured_at"]) >= started
-        ):
-            errors.append("a complete baseline must be captured before protocol review")
-        if counterfactual["status"] == "recorded" and (
-            not counterfactual["before_review"] or _time(counterfactual["recorded_at"]) >= started
-        ):
-            errors.append("the counterfactual must be recorded before protocol review")
-        if _time(decision["quality"]["scored_at"]) > reviewed:
-            errors.append("decision quality must be scored no later than the decision disposition")
-        if outcome["status"] == "observed":
-            if not outcome["window_start"] or not outcome["window_end"] or not outcome["indicators"]:
-                errors.append("an observed outcome requires a declared window and measured indicators")
-            else:
-                start, end = _time(outcome["window_start"]), _time(outcome["window_end"])
-                if not reviewed <= start < end:
-                    errors.append("the outcome window must follow the decision review")
-                if not outcome["quality_scored_at"] or _time(outcome["quality_scored_at"]) < end:
-                    errors.append("outcome quality must be scored after the declared outcome window")
-                dimensions = {item["dimension"] for item in outcome["quality_dimensions"]}
-                if dimensions != OUTCOME_DIMENSIONS or len(outcome["quality_dimensions"]) != len(OUTCOME_DIMENSIONS):
-                    errors.append("outcome quality must score each of the five dimensions exactly once")
-                if baseline["status"] == "complete":
-                    if outcome["measurement_method_id"] != baseline["measurement_method_id"]:
-                        errors.append("follow-up must use the exact baseline measurement method")
-                    prior = {item["indicator_id"]: item for item in baseline["indicators"]}
-                    later = {item["indicator_id"]: item for item in outcome["indicators"]}
-                    if set(prior) != set(later):
-                        errors.append("follow-up must measure the same pre-registered indicator set as baseline")
-                    for key in set(prior) & set(later):
-                        if prior[key]["unit"] != later[key]["unit"] or prior[key]["cohort"] != later[key]["cohort"]:
-                            errors.append("follow-up unit and cohort must match baseline")
-                        if later[key]["measurement_method_id"] != prior[key]["measurement_method_id"]:
-                            errors.append("follow-up must use the exact baseline measurement method")
+        if not cycle["started_at"] or not cycle["completed_at"] or not baseline_complete or not counterfactual_recorded or not review["decision_quality_scored_at"]:
+            errors.append("a completed protocol cycle requires a complete baseline, counterfactual, review, and scoring")
+        else:
+            if _time(cycle["started_at"]) > _time(baseline["captured_at"]) or _time(cycle["completed_at"]) < _time(review["decision_quality_scored_at"]):
+                errors.append("protocol-cycle bounds must contain baseline through scoring")
+    return sorted(errors)
 
-    checks = outcome["attribution_checks"]
-    if outcome["attribution"] == "high" and not all(checks.values()):
-        errors.append("high attribution requires every predeclared attribution check")
-    if outcome["attribution"] == "medium" and sum(checks.values()) < 3:
-        errors.append("medium attribution requires at least three predeclared attribution checks")
-    if outcome["attribution"] == "low" and not any(checks.values()):
-        errors.append("low attribution requires at least one explicit supporting attribution check")
-    if outcome["status"] == "pending" and (
-        outcome["quality_dimensions"] or outcome["indicators"] or outcome["window_start"] or outcome["window_end"]
-    ):
-        errors.append("a pending outcome cannot contain post-intervention measurements or outcome-quality scores")
+
+def validate_pilot_cohort(cases: list[dict]) -> list[str]:
+    errors = []
+    for case in cases:
+        for error in validate_pilot_case(case):
+            errors.append(f"{case.get('case_id', 'unknown-case')}: {error}")
+    included = [case for case in cases if case.get("sampling", {}).get("decision") == "included" and case.get("project", {}).get("mapping_status") == "supported" and case.get("project", {}).get("project_id") != "project-openstrategist-demo" and not any(item.get("full_name", "").lower() == "mojtaba-arvin/openstrategist" for item in case.get("project", {}).get("repository_refs", []))]
+    project_ids = [case.get("project", {}).get("project_id") for case in included]
+    if len(set(project_ids)) < 12:
+        errors.append("Gate 1 requires at least 12 distinct evidence-backed Strategic Projects")
+    if len(project_ids) != len(set(project_ids)):
+        errors.append("a Strategic Project must be counted only once in the cohort")
+    stage_counts = {stage: sum(1 for case in included if case.get("project", {}).get("lifecycle_stratum") == stage) for stage in LIFECYCLE_STRATA}
+    if sum(1 for count in stage_counts.values() if count >= 4) < 3:
+        errors.append("Gate 1 requires at least four distinct projects in each of the three lifecycle strata")
+    approved_projects = {
+        case["project"]["project_id"] for case in included
+        if case.get("maintainer_approved_change", {}).get("status") == "observed"
+        and case["maintainer_approved_change"].get("github_actor_role") == "maintainer"
+        and case["maintainer_approved_change"].get("proposal_link_ref")
+    }
+    if len(approved_projects) < 3:
+        errors.append("Gate 1 requires a traceable maintainer-approved change in at least three distinct projects")
     return sorted(errors)
