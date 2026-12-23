@@ -56,24 +56,21 @@ A confidence, belief, or wording change without one of these changes is confiden
 
 ## 5. Decision-quality rubric
 
-Assess decision quality at decision time, before its later outcome is known. Rate each criterion independently; **do not sum, average, weight, rank, or collapse ratings into one score**.
+Score decision quality at decision time, separately from later outcome quality. Rate each dimension independently; **do not sum, average, weight, or collapse ratings into one score**.
 
-| Criterion | Weak | Adequate | Strong |
-|---|---|---|---|
-| Objective alignment | Disconnected from or conflicts with the declared objective without reason. | Plausibly advances/protects the objective; trade-offs stated. | Directly addresses a material objective/constraint and explains trade-offs. |
-| Evidence use | Material claims rely on unsupported assertions, proxies treated as facts, or ignored contradictions. | Relevant evidence and important gaps/contradictions identified. | Direct, attributable evidence used proportionately; limitations and contrary evidence inform the choice. |
-| Alternatives | Serious alternatives and status quo/no action omitted without justification. | At least one credible alternative and no-action/status quo where relevant considered. | Viable alternatives compared against explicit criteria and constraints. |
-| Uncertainty and assumptions | Material unknowns, assumptions, or confidence limits hidden. | Important assumptions and unknowns named with decision implications. | Uncertainty, competing explanations, and missing evidence explicit; decision robust or deliberately conditional. |
-| Risk and reversibility | Material risks, dependencies, or irreversible consequences overlooked. | Material risks, dependencies, and reversibility considered with safeguards. | Risk exposure, reversibility, dependencies, and stop/rollback conditions matched to consequences. |
-| Testability and review | No observable trigger or way to learn whether the decision was sound. | Relevant review trigger and observable indicators recorded. | Falsifiable expectations, measures, review owner/trigger, and stop/change conditions predeclared. |
+Use the frozen scale:
+- **Inadequate:** no relevant evidence/rationale; material assumptions and risks are not identified.
+- **Partial:** some relevant evidence is cited, but important gaps, alternatives, or risks remain unexamined.
+- **Adequate:** relevant evidence and at least one serious alternative are considered; uncertainty and material risks are explicit.
+- **Strong:** independent/contradictory evidence, serious alternatives, uncertainty, reversibility, and a measurable review trigger are addressed.
 
-Allowed ratings: weak, adequate, strong, or not assessable. Not assessable requires a reason. Record assessor role, timestamp, rationale, and evidence references. Prefer an independent assessor who has not seen later outcomes; disclose any other relationship. Never retroactively improve a decision-time rating because the outcome was positive.
+Score exactly these dimensions: objective alignment; evidence grounding; serious alternatives; uncertainty calibration; reversibility and risk. Record dimension-level rating, rationale, assessor, role, timestamp, and evidence references. A rating must not be improved retrospectively because the outcome was positive.
 
 ## 6. Outcome quality and observation
 
 Outcome quality is a separate, later record; it must not rescore the original decision. Before decision/intervention, define outcome measures, target population, method, baseline, expected direction/threshold where supplied by the project, and experiment-specific horizon. Use project-owned targets; do not invent universal thresholds. Separate leading indicators from lagging outcomes.
 
-At the horizon, classify each measure as observed, missing, unavailable, not applicable, or not yet due. Record value, timestamp/window, source, method, coverage, and limitations. A missed review is missing evidence, not success or failure. A favorable outcome does not prove a high-quality decision; an unfavorable outcome does not prove a poor-quality decision.
+Score five dimensions after the declared horizon: target attainment; measurement quality; implementation fidelity; unintended effects; and durability. Use the same four-level scale (inadequate, partial, adequate, strong), with a rationale for each dimension. Record value, timestamp/window, source, method, coverage, and limitations. A missed review is missing evidence, not success or failure. A favorable outcome does not prove a high-quality decision; an unfavorable outcome does not prove a poor-quality decision.
 
 ## 7. Attribution and evidence retention
 
@@ -106,4 +103,4 @@ Twelve projects and three changed projects are feasibility criteria only. Report
 
 ## 10. Canonical case record
 
-The Draft 2020-12 schema and non-sensitive example are linked from the documentation index. The schema keeps baseline, counterfactual, decision-time quality, later outcome, and attribution separate.
+The frozen protocol JSON and Draft 2020-12 schema are [protocol-v1.json](../../examples/strategic-pilot/protocol-v1.json) and [strategic-pilot-protocol-v1.schema.json](../../schemas/strategic-pilot-protocol-v1.schema.json). Per-project records use [case-template.json](../../examples/strategic-pilot/case-template.json) and [strategic-pilot-case-v1.schema.json](../../schemas/strategic-pilot-case-v1.schema.json). These contracts keep baseline, counterfactual, decision-time quality, later outcome, and attribution separate.
