@@ -1,7 +1,7 @@
 # Strategic brief
 
 ## Purpose
-OpenStrategist is an evidence infrastructure, strategic reasoning, and learning/evaluation framework for software projects. It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.
+OpenStrategist is an open-source framework of strategic-judgment protocols and reusable AI skills for evaluating strategic project health and decision quality in software projects. It combines evidence infrastructure, strategic reasoning, and learning/evaluation. It is not merely a repository dashboard, activity counter, code-generation agent, or universal health score.
 
 It combines:
 1. **Evidence infrastructure**: collect, normalize, preserve, qualify, and expose evidence with provenance, coverage, and uncertainty.
@@ -66,7 +66,7 @@ Automation should remove unnecessary human work from evidence collection and fac
 
 - **Evidence collection and factual verification:** automate collection, normalization, provenance checks, deterministic calculations, and repository/source fact checks. Verify factual claims with reproducible mechanisms (for example, Git object inspection, exact file/line checks, grep, static analysis, or deterministic calculations), not by asking another model to certify a model's claim.
 - **Analytical judgment:** automate candidate generation and comparison only under explicit evidence eligibility, provenance, coverage, contradiction, and uncertainty constraints. Model-generated interpretations remain hypotheses, not source evidence. Flag business-context claims that cannot be verified from available sources as external assumptions with a concrete verification action.
-- **Strategic commitment:** preserve accountable human authority for consequential and low-reversibility choices. Use human-on-the-loop (HOTL) exception and red-line intervention where evidence supports it; do not turn routine per-item approval into ceremonial rubber-stamping. Record intervention/override reasons and their evidence basis.
+- **Strategic commitment:** preserve accountable human authority for consequential and low-reversibility choices. Distinguish **HITL** (human input is a constitutive prerequisite to a specific output/decision) from **HOTL** (the system follows a bounded policy while a human remains external to the main causal chain and can block or modify behavior). Use HOTL exception and red-line intervention only where the action class, evidence, and reversibility permit it; retain explicit human authorization for actions that policy marks as requiring it. Do not turn routine per-item approval into ceremonial rubber-stamping. Record intervention/override reasons and their evidence basis.
 
 Track maturity explicitly:
 1. **Level 1 — Manual protocols:** a person executes the documented protocol and records the complete result.
