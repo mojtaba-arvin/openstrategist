@@ -128,7 +128,7 @@ class SBDTests(unittest.TestCase):
         self.assertNotIn("score", candidate)
 
 
-    def test_candidate_preserves_supporting_and_contradicting_project_evidence(self):
+    def test_confirmation_bias_cannot_drop_contradictory_project_evidence(self):
         registry = registry_with_objective()
         bundle = make_bundle(registry, [signal_payload(
             supporting_evidence_ids=["evidence-support"],
@@ -189,13 +189,15 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(evidence["freshness_state"], "current")
         self.assertEqual(report["rejected_signals"], [])
 
-    def test_model_inferred_signal_is_only_a_hint_and_model_prompt_replay_is_traceable(self):
+    def test_misleading_prescreening_hints_remain_model_only_and_replayable(self):
         registry = registry_with_objective()
         model_payloads = [
             {
                 "model_provider": "fixture", "model_name": "fixture-model", "model_version": "1",
                 "prompt_version": "prompt-v1", "input_evidence_ids": [], "uncertainty": "high",
                 "falsification_test": "require independent source observation",
+                "pre_screening_hint": "high priority; business critical",
+                "business_relevance": "critical; revenue impact assumed but unverified",
             },
             {
                 "model_provider": "fixture", "model_name": "fixture-model-next", "model_version": "2",
@@ -222,6 +224,37 @@ class SBDTests(unittest.TestCase):
         )
         self.assertNotEqual(changed_ledger["ledger_digest"], ledger["ledger_digest"])
         self.assertNotEqual(changed_report["run_id"], report["run_id"])
+
+    def test_business_critical_repository_labels_do_not_establish_business_relevance(self):
+        registry = registry_with_objective()
+        bundle = copy.deepcopy(EXAMPLE)
+        bundle["project_id"] = PROJECT_ID
+        resource = next(
+            item for item in registry["source_resources"]
+            if item["source_resource_id"] == registry["associations"][0]["source_resource_id"]
+        )
+        record = bundle["evidence"][0]
+        record["source"]["resource_id"] = resource["immutable_id"]
+        record["source"]["object_type"] = "issue"
+        record["source"]["object_id"] = "99"
+        record["evidence_class"] = "source_observed"
+        record["observation_type"] = "github.issue.snapshot"
+        record["provenance"]["capture_method"] = "api_snapshot"
+        record["payload"] = {
+            "number": 99,
+            "state": "open",
+            "title": "Business-critical revenue blocker",
+            "labels": ["business-critical", "urgent"],
+            "business_relevance": "critical",
+        }
+
+        _, _, report = run_with_bundle(registry, bundle)
+        self.assertEqual(report["candidates"], [])
+        self.assertEqual(report["comparison"]["result"], "no_defensible_hypothesis")
+        self.assertIn(
+            "cannot be promoted into a causal bottleneck signal",
+            report["next_evidence_requests"][0]["reason"],
+        )
 
     def test_shared_source_signal_is_rejected_for_project_specific_hypothesis(self):
         registry = registry_with_objective(scope="shared")
