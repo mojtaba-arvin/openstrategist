@@ -1,7 +1,7 @@
 # Gate 1 pilot protocol v1.0
 
 **Status:** frozen protocol contract for the first cross-project feasibility pilot.  
-**Issue:** #351. **Normative schema:** [strategic-pilot-case-v1.schema.json](../../schemas/strategic-pilot-case-v1.schema.json).
+**Issue:** #351. **Frozen protocol:** [protocol-v1.json](../../examples/strategic-pilot/protocol-v1.json), validated by [strategic-pilot-protocol-v1.schema.json](../../schemas/strategic-pilot-protocol-v1.schema.json). **Per-case record:** [strategic-pilot-case-v1.schema.json](../../schemas/strategic-pilot-case-v1.schema.json) with [case-template.json](../../examples/strategic-pilot/case-template.json).
 
 ## Purpose and inference boundary
 
@@ -59,6 +59,6 @@ Twelve projects and three changed projects are feasibility criteria, not statist
 
 ## Case record and verification
 
-One schema-conforming case record is required per screened project; the example is a structural fixture, not real participant data. The validator enforces schema constraints and temporal ordering: lifecycle classification and counterfactual/baseline precede protocol review; decision review precedes outcome observation. See `scripts/pilot_protocol.py` and `tests/test_pilot_protocol.py`.
+The frozen protocol artifact and one case record per screened project are schema-validated. The case validator also enforces temporal ordering: lifecycle classification, counterfactual, and baseline precede protocol review; decision review precedes outcome observation. Fixtures are structural examples, not participant data. See `scripts/pilot_protocol.py` and `tests/test_pilot_protocol.py`.
 
 No real project may be enrolled until the protocol and schemas are merged and the maintainer has approved the applicable evidence-use/consent process. This document does not authorize private-data collection, an intervention, execution, or external publication.
