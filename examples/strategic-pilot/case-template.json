@@ -20,16 +20,11 @@
     "method": "stratified_purposive",
     "decision": "included",
     "selected_at": "2026-12-02T09:00:00Z",
-    "inclusion_criteria": ["Accountable maintainer identified", "Evidence-use permission granted", "Complete protocol cycle feasible"],
+    "inclusion_criteria": ["Accountable maintainer identified","Evidence-use permission granted","Complete protocol cycle feasible"],
     "exclusion_reasons": [],
     "rationale": "Eligible project selected within the predeclared lifecycle stratum."
   },
-  "consent": {
-    "required": true,
-    "status": "granted",
-    "recorded_at": "2026-12-02T10:00:00Z",
-    "evidence_refs": ["consent:sample-001"]
-  },
+  "consent": {"required":true,"status":"granted","recorded_at":"2026-12-02T10:00:00Z","evidence_refs":["consent:sample-001"]},
   "pre_registration": {
     "protocol_version": "1.0",
     "registered_at": "2026-12-03T09:00:00Z",
@@ -94,9 +89,7 @@
         {"dimension":"reversibility_and_risk","rating":"strong","rationale":"The test is bounded and reversible."}
       ]
     },
-    "rejected_alternatives": [
-      {"option_ref":"option:rewrite-onboarding","rationale":"Too costly before confirming the bottleneck."}
-    ],
+    "rejected_alternatives": [{"option_ref":"option:rewrite-onboarding","rationale":"Too costly before confirming the bottleneck."}],
     "dissent": []
   },
   "outcome": {
@@ -109,5 +102,5 @@
     "confounders": [],
     "rationale": "Follow-up window has not elapsed; no outcome claim is made."
   },
-  "evidence_refs": ["context:project-stage", "baseline:activation-001", "counterfactual:sample-001"]
+  "evidence_refs": ["context:project-stage","baseline:activation-001","counterfactual:sample-001"]
 }
