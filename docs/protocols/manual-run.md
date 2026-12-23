@@ -1,0 +1,97 @@
+# Manual PRA → SBD → NBA run (under 30 minutes)
+
+This is the operator quick-start for a bounded, single-project assessment. The full normative procedures remain in [PRA](project-reality-assessment.md), [SBD](strategic-bottleneck-detection.md), and [NBA](next-best-action.md); executable details are in their implementation guides.
+
+## Safety and scope
+
+- The runner is local and read-only with respect to the project. It writes report files only to the output directory supplied by the operator.
+- It does not create a Decision Record, grant execution authorization, change a repository, or execute a recommendation.
+- A Strategic Project is the unit of assessment; a repository is only one possible source resource.
+- Model-generated suggestions remain model-inferred hints. They are never source evidence and cannot verify themselves.
+- Preserve missing, contradictory, rejected, null, unchanged, and non-attributable results. "No defensible hypothesis", "insufficient evidence", "defer", and "no action" are valid outputs.
+- Obtain consent before using non-public or human-reported evidence. Do not put personal/customer data, credentials, private communications, or raw source text into public fixtures or reports.
+
+## 25-minute operator budget
+
+| Step | Target time | Operator action |
+|---|---:|---|
+| Scope and input check | 3 min | Confirm project ID, objective, lifecycle context, evidence references, consent, and declared decision question. |
+| Deterministic run | 2 min | Execute the single runner command below. |
+| PRA review | 5 min | Review all five independent dimensions, support labels, contradictions, attribution, coverage, freshness, and evidence gaps. |
+| SBD review | 5 min | Check symptom/cause separation, alternatives, causal mechanism, falsification test, and whether ranking is defensible. |
+| NBA review | 5 min | Compare options including evidence gathering, defer, and no action; inspect costs, risks, reversibility, dependencies, and review trigger. |
+| Human disposition | 5 min | Record accept/modify/reject/defer/no-action/not-reviewed and rationale in the separate Decision Record process. No execution authorization is implied. |
+
+The budget is for one bounded project and a small, preselected evidence set. Larger ledgers or additional human research are outside this timebox; narrow the input scope rather than skipping protocol checks.
+
+## Reproducible worked case
+
+The fixture is synthetic and intentionally small. It demonstrates protocol behavior, not customer evidence, a real business-impact claim, or Gate 1 validation.
+
+| Input | Frozen reference |
+|---|---|
+| Project | `example-strategic-project` |
+| Objective | `objective-adoption` |
+| Evidence Bundle | `github-bundle:manual-protocol-example-v1` |
+| Evidence record | `evidence-manual-signal-001` |
+| Evidence class | `human_reported` |
+| Observation | `bottleneck.signal` |
+| Project/source mapping | `association-example-project` in the fixture registry |
+| Fixed assessment time | `2026-12-07T10:00:00Z` |
+
+The timestamps are deliberately fixed so the fixture's freshness and run IDs are reproducible. They are not a current assessment timestamp. The case contains one maintainer-reported symptom, one explicit alternative explanation, and a falsification test. It does not claim that the proposed business value is established.
+
+Run from the repository root:
+
+```sh
+python3 -m scripts.run_manual_protocols \
+  --registry examples/manual-protocol-run/project-registry.json \
+  --portfolio-manifest examples/manual-protocol-run/portfolio-manifest.json \
+  --bundle examples/manual-protocol-run/evidence-bundle.json \
+  --project-id example-strategic-project \
+  --generated-at 2026-12-07T10:00:00Z \
+  --output-dir /tmp/openstrategist-manual-run
+```
+
+The runner validates the bundle, builds a bounded Evidence Ledger, then runs PRA → SBD → NBA against the same registry and ledger. It prints the input digest, run IDs, candidate count, comparison result, recommendation, and explicit false values for decision-record/authorization creation.
+
+Expected behavior for this fixture:
+
+- PRA emits five independent dimension records and keeps evidence references traceable to the frozen bundle.
+- SBD emits one **proposed** hypothesis, links it to `evidence-manual-signal-001`, and does not rank a single candidate against itself.
+- NBA recommends a bounded falsification test rather than a direct intervention; a no-action option remains present.
+- The proposal has no Decision Record and no execution authorization. The maintainer must separately record a disposition.
+
+Output files:
+
+- `evidence-ledger.json`
+- `pra-run.json`
+- `sbd-run.json`
+- `decision-proposal.json`
+
+## Validation
+
+Install the repository's declared Python requirements, then run:
+
+```sh
+python3 -m unittest tests.test_pra tests.test_sbd tests.test_nba tests.test_manual_protocol_run -v
+```
+
+The frozen fixture and end-to-end test validate the schemas, evidence linkage, deterministic run IDs, five PRA dimensions, SBD hypothesis, NBA option boundary, and absence of execution authorization.
+
+## Operator checklist
+
+1. Confirm the project boundary, objective, lifecycle stratum, and decision owner; do not infer them from repository activity.
+2. Confirm every evidence reference resolves to the same project and declared time window. Preserve shared, disputed, unattributed, stale, and unknown evidence as such.
+3. Review all five PRA dimensions independently. Do not calculate an aggregate project-health score.
+4. For every SBD candidate, inspect the symptom, proposed constraint, causal mechanism, support, contradictions, alternatives, and falsification condition. Rank at most five; return insufficient evidence when comparison is not defensible.
+5. For NBA, compare at least two serious options, including status quo/no action where relevant. Keep costs, risks, reversibility, dependencies, and uncertainty explicit.
+6. Record the human disposition separately. Rejection, modification, deferral, no action, and no response are valid outcomes.
+7. If an action is contemplated, obtain a separate scoped authorization outside this runner. High-consequence, red-line, and low-reversibility commitments require human-in-the-loop review; do not add ceremonial approval to routine reversible evidence gathering.
+8. Schedule the review trigger and outcome horizon before any intervention. Never reconstruct a missing baseline or counterfactual after the fact.
+
+## Automation maturity
+
+- **Level 1 — Manual protocols:** a person executes the documented procedures and records complete, traceable results. This guide and the fixture demonstrate this level.
+- **Level 2 — Automation-assisted judgment:** evidence collection and deterministic calculations may be automated; models may produce bounded hypotheses/proposals; deterministic checks verify factual claims and route exceptions/red lines to a human. Model output never becomes source evidence.
+- **Level 3 — Autonomous action:** not enabled by these protocols. It requires empirical Gate 1 validation, explicit governance, bounded authority, reversibility controls, and independent safety evidence. Green CI or successful ingestion is not sufficient justification.
