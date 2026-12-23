@@ -9,7 +9,7 @@
     "lifecycle_stratum": "active_development_growth",
     "classification": {
       "rubric_version": "1.0",
-      "classified_at": "2026-12-24T09:00:00Z",
+      "classified_at": "2026-12-24T08:30:00Z",
       "basis": "owner_declared_with_evidence",
       "rationale": "Owner-declared active development with a validated use case.",
       "evidence_refs": [
@@ -28,23 +28,36 @@
       "Complete protocol cycle feasible"
     ],
     "exclusion_reasons": [],
-    "rationale": "Eligible project selected within the predeclared lifecycle stratum."
+    "rationale": "Eligible project selected within the predeclared lifecycle stratum.",
+    "candidate_ref": "candidate:sample-001",
+    "screened_at": "2026-12-24T08:00:00Z",
+    "approached_at": "2026-12-24T09:00:00Z",
+    "selection_locked_at": "2026-12-25T09:00:00Z",
+    "sampling_order": 1,
+    "outcome_known_at_selection": false
   },
   "consent": {
     "required": true,
     "status": "granted",
-    "recorded_at": "2026-12-25T10:00:00Z",
+    "recorded_at": "2026-12-25T08:00:00Z",
     "evidence_refs": [
       "consent:sample-001"
     ],
     "scope_ref": "consent-scope:sample-001",
     "retention_policy_ref": "retention-policy:pilot-v1",
     "withdrawal_route_ref": "withdrawal-route:pilot-owner",
-    "public_record_minimized": true
+    "public_record_minimized": true,
+    "non_repository_evidence_used": true,
+    "purpose_ref": "purpose:gate-1-pilot-evaluation-v1",
+    "privacy_attestation": {
+      "contains_secrets": false,
+      "contains_personal_data": false,
+      "contains_raw_source_text": false
+    }
   },
   "pre_registration": {
     "protocol_version": "1.0",
-    "registered_at": "2026-12-26T09:00:00Z",
+    "registered_at": "2026-12-23T13:00:00Z",
     "before_outcome_observation": true,
     "outcome_blinded": true,
     "evaluation_horizon": {
@@ -68,7 +81,9 @@
         "window_end": "2026-12-26T23:59:59Z",
         "evidence_refs": [
           "baseline:activation-001"
-        ]
+        ],
+        "measurement_method_id": "method:activation-v1",
+        "cohort": "pilot cohort"
       }
     ],
     "missingness_reason": null
@@ -82,7 +97,9 @@
     "rationale": "Current evidence does not isolate the onboarding bottleneck.",
     "evidence_refs": [
       "counterfactual:sample-001"
-    ]
+    ],
+    "expected_outcome": "The onboarding completion rate would likely remain near its current baseline.",
+    "missingness_reason": null
   },
   "protocol_cycle": {
     "status": "completed",
@@ -95,12 +112,8 @@
   },
   "decision": {
     "reviewed_at": "2026-12-28T10:00:00Z",
-    "before_action": "Continue the current onboarding workflow.",
-    "after_action": "Run a bounded onboarding usability test before changing implementation.",
     "material_change": true,
     "maintainer_confirmed": true,
-    "confidence_before": 0.45,
-    "confidence_after": 0.7,
     "quality": {
       "rubric_version": "1.0",
       "scored_at": "2026-12-28T10:00:00Z",
@@ -154,7 +167,32 @@
         "rationale": "Too costly before confirming the bottleneck."
       }
     ],
-    "dissent": []
+    "dissent": [],
+    "before": {
+      "action": "Continue the current onboarding workflow.",
+      "timing": "Revisit after next planned release",
+      "scope": "Current onboarding flow",
+      "priority": "Low",
+      "resource_allocation": "No dedicated capacity",
+      "stop_continue": "continue",
+      "confidence": 0.45
+    },
+    "after": {
+      "action": "Run a bounded onboarding usability test before changing implementation.",
+      "timing": "Before the next release",
+      "scope": "A bounded pilot cohort",
+      "priority": "High",
+      "resource_allocation": "One short research session",
+      "stop_continue": "start",
+      "confidence": 0.7
+    },
+    "change_categories": [
+      "action",
+      "timing",
+      "scope",
+      "priority_resource_allocation",
+      "stop_continue"
+    ]
   },
   "outcome": {
     "status": "pending",
@@ -165,12 +203,28 @@
     "evidence_refs": [],
     "confounders": [],
     "rationale": "Follow-up window has not elapsed; no outcome claim is made.",
-    "quality_dimensions": []
+    "quality_dimensions": [],
+    "incremental_effect_eligible": true,
+    "measurement_method_id": null,
+    "indicators": [],
+    "quality_scored_at": null,
+    "quality_scorer_ref": null,
+    "implementation_fidelity": "unknown",
+    "unintended_effects": [],
+    "attribution_checks": {
+      "temporal_precedence": false,
+      "comparable_measurement": false,
+      "counterfactual_recorded": false,
+      "confounders_assessed": false,
+      "independent_corroboration": false
+    },
+    "missingness_reason": null
   },
   "evidence_refs": [
     "context:project-stage",
     "baseline:activation-001",
     "counterfactual:sample-001",
     "decision:sample-001"
-  ]
+  ],
+  "record_type": "illustrative_fixture"
 }
