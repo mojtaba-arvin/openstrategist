@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import tempfile
@@ -12,7 +13,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.nba import PROPOSAL_SCHEMA
 from scripts.pra import PRA_SCHEMA
-from scripts.evidence_ledger import build_ledger
+from scripts.evidence_ledger import build_ledger, canonical_json
 from scripts.run_manual_protocols import main, run_manual_protocols
 from scripts.sbd import SBD_SCHEMA
 
@@ -38,6 +39,10 @@ class ManualProtocolRunTests(unittest.TestCase):
             value = json.loads(path.read_text(encoding="utf-8"))
             Draft202012Validator.check_schema(schema)
             Draft202012Validator(schema, format_checker=FormatChecker()).validate(value)
+        bundle = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))
+        payload = bundle["evidence"][0]["payload"]
+        expected_digest = "sha256:" + hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+        self.assertEqual(bundle["evidence"][0]["provenance"]["payload_digest"], expected_digest)
 
     def test_cli_writes_auditable_reports_only_to_the_requested_directory(self):
         with tempfile.TemporaryDirectory() as output_dir:
