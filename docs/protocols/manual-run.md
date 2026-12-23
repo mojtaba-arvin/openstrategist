@@ -4,7 +4,7 @@ This is the operator quick-start for a bounded, single-project assessment. The f
 
 ## Safety and scope
 
-- The runner is local and read-only with respect to the project. It writes report files only to the output directory supplied by the operator.
+- The runner is local and read-only with respect to the project. It makes no network or model calls, requires no LLM/API key, and writes report files only to the output directory supplied by the operator.
 - It does not create a Decision Record, grant execution authorization, change a repository, or execute a recommendation.
 - A Strategic Project is the unit of assessment; a repository is only one possible source resource.
 - Model-generated suggestions remain model-inferred hints. They are never source evidence and cannot verify themselves.
