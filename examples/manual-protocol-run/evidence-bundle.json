@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "bundle_id": "github-bundle:manual-protocol-example-v1",
+  "project_id": "example-strategic-project",
+  "created_at": "2026-12-01T10:05:00Z",
+  "collector": {
+    "name": "manual-protocol-example",
+    "version": "1.0.0",
+    "capture_method": "human_input"
+  },
+  "coverage": [
+    {
+      "source_ref": "github:repository:12345",
+      "scope": "one synthetic pre-existing user-side human-reported signal",
+      "status": "complete_for_declared_scope",
+      "reason": null
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "evidence-manual-signal-001",
+      "source": {
+        "provider": "github",
+        "connection_id": "github-app-installation:12345",
+        "resource_type": "repository",
+        "resource_id": "12345",
+        "object_type": "synthetic_user_side_record",
+        "object_id": "fixture-001"
+      },
+      "evidence_class": "human_reported",
+      "observation_type": "bottleneck.signal",
+      "occurred_at": "2026-12-01T10:00:00Z",
+      "observed_at": "2026-12-01T10:00:00Z",
+      "recorded_at": "2026-12-01T10:05:00Z",
+      "provenance": {
+        "capture_method": "human_input",
+        "delivery_id": null,
+        "signature_status": "not_applicable",
+        "payload_digest": "sha256:fe7d07acbb093b825d3ea86f2395f1b82937e692c69e8ee6154c8796005146b6",
+        "collector_version": "1.0.0",
+        "normalizer_version": "1"
+      },
+      "coverage": {
+        "scope": "one synthetic pre-existing user-side human-reported signal",
+        "status": "complete_for_declared_scope",
+        "reason": null
+      },
+      "payload": {
+        "author": "synthetic-fixture-only",
+        "capture_method": "human_input",
+        "objective_id": "objective-adoption",
+        "dimension": "product",
+        "symptom": "Pilot users cannot complete setup without undocumented prerequisites.",
+        "proposed_constraint": "The setup workflow depends on undocumented prerequisites.",
+        "causal_mechanism": "Undocumented prerequisites block users before the core workflow, reducing successful task completion.",
+        "alternative_explanations": [
+          {
+            "explanation": "The target segment may not need the workflow.",
+            "distinguishing_evidence": "Interview target users independently of the current setup process."
+          }
+        ],
+        "predicted_implication": "A documented guided setup path should improve setup completion if the proposed mechanism is material.",
+        "falsification_test": {
+          "measure": "Successful setup completion rate",
+          "cohort": "Synthetic fixture only; no real participants or new owner data entry.",
+          "baseline": "Capture before protocol review.",
+          "evaluation_horizon": "Seven days after a bounded setup change",
+          "weakens_if": "Setup completion does not improve after prerequisites are documented.",
+          "strengthens_if": "Setup completion improves while the cohort and task remain stable.",
+          "owner": "synthetic-fixture-only"
+        },
+        "severity": {
+          "level": "moderate",
+          "rationale": "The reported symptom blocks the declared pilot workflow."
+        },
+        "leverage": {
+          "level": "moderate",
+          "rationale": "A limited documentation experiment may remove setup friction."
+        },
+        "reversibility": {
+          "level": "easy_to_reverse",
+          "rationale": "A documentation-only change can be reverted."
+        },
+        "uncertainty": {
+          "level": "moderate",
+          "rationale": "The signal is human-reported and competing explanations remain."
+        },
+        "decision_implication": "Run a bounded falsification test before a broader onboarding redesign.",
+        "target_window": {
+          "start": "2026-12-01T00:00:00Z",
+          "end": "2026-12-08T00:00:00Z"
+        },
+        "assumptions_unknowns": [
+          "The reported cohort represents the intended target segment."
+        ]
+      },
+      "supersedes": null
+    }
+  ]
+}
