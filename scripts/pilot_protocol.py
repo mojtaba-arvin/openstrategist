@@ -8,10 +8,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "strategic-pilot-case-v1.schema.json"
-QUALITY_DIMENSIONS = {
-    "evidence_grounding", "alternatives", "uncertainty_calibration",
-    "objective_alignment", "reversibility_and_risk",
-}
+QUALITY_DIMENSIONS = {"evidence_grounding", "alternatives", "uncertainty_calibration", "objective_alignment", "reversibility_and_risk"}
+OUTCOME_DIMENSIONS = {"target_attainment", "measurement_quality", "implementation_fidelity", "unintended_effects", "durability"}
 
 
 def _time(value: str) -> datetime:
@@ -56,8 +54,13 @@ def validate_pilot_case(record: dict) -> list[str]:
             errors.append("supported or contradicted attribution requires a valid baseline and counterfactual")
         if outcome["attribution"] == "not_attributable":
             errors.append("supported or contradicted classification requires an attribution level")
-    if outcome["status"] == "observed" and (not outcome["evidence_refs"] or not outcome["window_start"] or not outcome["window_end"]):
-        errors.append("an observed outcome requires a window and evidence references")
+    if outcome["status"] == "observed":
+        if not outcome["evidence_refs"] or not outcome["window_start"] or not outcome["window_end"]:
+            errors.append("an observed outcome requires a window and evidence references")
+        if {item["dimension"] for item in outcome["quality_dimensions"]} != OUTCOME_DIMENSIONS:
+            errors.append("observed outcome quality must score each of the five dimensions exactly once")
+    elif outcome["quality_dimensions"]:
+        errors.append("outcome quality must remain unscored until the declared horizon")
     cycle = record["protocol_cycle"]
     if cycle["status"] == "completed":
         started, completed = _time(cycle["started_at"]), _time(cycle["completed_at"])
