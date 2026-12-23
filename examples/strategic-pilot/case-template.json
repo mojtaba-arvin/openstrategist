@@ -85,7 +85,11 @@
         {"dimension":"evidence_grounding","rating":"adequate","rationale":"Claims cite the frozen evidence set."},
         {"dimension":"alternatives","rating":"adequate","rationale":"The status quo and test-first option were compared."},
         {"dimension":"uncertainty_calibration","rating":"adequate","rationale":"Missing usage evidence remains explicit."},
-        {"dimension":"objective_alignment","rating":"strong","rationale":"The action addresses the declared activation objective."},
+        {
+          "dimension": "objective_alignment",
+          "rating": "strong",
+          "rationale": "The action addresses the declared activation objective."
+        },
         {"dimension":"reversibility_and_risk","rating":"strong","rationale":"The test is bounded and reversible."}
       ]
     },
