@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import copy
 import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.execution_observer import observe_executions
+from scripts.execution_observer import main, observe_executions
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -22,7 +24,7 @@ def execution_record(*, repository_id=REPOSITORY_ID, disposition="executed", hea
     return {
         "execution_id": EXECUTION_ID,
         "proposal_id": PROPOSAL_ID,
-        "decision_id": None,
+        "decision_id": "decision-record:sha256:" + "3" * 64,
         "project_id": PROJECT_ID,
         "repository_id": repository_id,
         "timestamp": EXECUTED_AT,
@@ -31,6 +33,12 @@ def execution_record(*, repository_id=REPOSITORY_ID, disposition="executed", hea
         "merge_sha": "c" * 40,
         "result": {"status": "success", "pull_request_number": 7},
         "disposition": disposition,
+        "measurement_contracts": [{
+            "evaluation_window": {
+                "start": "2026-12-12T00:00:00Z",
+                "end": "2026-12-14T12:17:00Z",
+            },
+        }],
     }
 
 
@@ -139,6 +147,41 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(bundles, [])
         self.assertEqual(client.calls, [])
 
+    def test_expired_measurement_contract_is_skipped_before_api_access(self):
+        record = execution_record()
+        record["measurement_contracts"][0]["evaluation_window"]["end"] = "2026-12-13T11:59:59Z"
+        manifest, bundles, client = self.observe(record)
+        self.assertEqual(manifest["observations"], [])
+        self.assertEqual(bundles, [])
+        self.assertEqual(client.calls, [])
+        self.assertTrue(any("not active at observation time" in item for item in manifest["limitations"]))
+
+    def test_missing_decision_or_measurement_contract_is_skipped_before_api_access(self):
+        for mutation in ("decision", "contract"):
+            record = execution_record()
+            if mutation == "decision":
+                record["decision_id"] = None
+            else:
+                record["measurement_contracts"] = []
+            manifest, bundles, client = self.observe(record)
+            self.assertEqual(manifest["observations"], [])
+            self.assertEqual(bundles, [])
+            self.assertEqual(client.calls, [])
+
+    def test_cli_does_not_load_github_token_without_active_execution(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            argv = [
+                "execution_observer.py",
+                "--current-repository-id", str(REPOSITORY_ID),
+                "--output-dir", output_dir,
+                "--generated-at", OBSERVED_AT,
+            ]
+            with patch("sys.argv", argv), patch(
+                "scripts.execution_observer.load_token",
+                side_effect=AssertionError("token must not be loaded for an empty authorized cohort"),
+            ):
+                self.assertEqual(main(), 0)
+
     def test_observer_workflow_is_scheduled_and_read_only(self):
         workflow = (ROOT / ".github/workflows/execution-outcome-observation.yml").read_text(encoding="utf-8")
         self.assertIn("schedule:", workflow)
@@ -151,6 +194,10 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertIn("pull-requests: read", workflow)
         self.assertIn("actions: read", workflow)
         self.assertNotIn("contents: write", workflow)
+        self.assertIn('tee "$RUNNER_TEMP/observer-summary.json"', workflow)
+        self.assertIn("jq -r '.observations // 0'", workflow)
+        self.assertEqual(workflow.count("if: steps.observation.outputs.has_bundles == 'true'"), 2)
+        self.assertEqual(workflow.count("if: steps.observation.outputs.has_observations == 'true'"), 1)
         self.assertIn("retention-days: 90", workflow)
 
     def test_observer_requires_project_specific_source_attribution(self):

@@ -49,8 +49,29 @@ jobs:
             --registry data/projects/registry.json \
             --current-repository-id "$REPOSITORY_ID" \
             --max-pages-per-endpoint 5 \
-            --output-dir "$OBSERVATION_DIR"
+            --output-dir "$OBSERVATION_DIR" | tee "$RUNNER_TEMP/observer-summary.json"
+      - name: Determine whether an authorized observation exists
+        id: observation
+        run: |
+          set -euo pipefail
+          observations="$(jq -r '.observations // 0' "$RUNNER_TEMP/observer-summary.json")"
+          bundles="$(jq -r '.bundles // 0' "$RUNNER_TEMP/observer-summary.json")"
+          if [[ ! "$observations" =~ ^[0-9]+$ || ! "$bundles" =~ ^[0-9]+$ ]]; then
+            echo "Observer summary did not contain valid observation and bundle counts." >&2
+            exit 1
+          fi
+          if (( observations > 0 )); then
+            echo "has_observations=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_observations=false" >> "$GITHUB_OUTPUT"
+          fi
+          if (( bundles > 0 )); then
+            echo "has_bundles=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_bundles=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Validate collected bundles
+        if: steps.observation.outputs.has_bundles == 'true'
         env:
           BUNDLE_DIR: ${{ runner.temp }}/execution-observations/bundles
         run: |
@@ -62,6 +83,7 @@ jobs:
             python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
           fi
       - name: Reconcile append-only evidence and evaluate outcomes
+        if: steps.observation.outputs.has_bundles == 'true'
         env:
           OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
         run: |
@@ -79,6 +101,7 @@ jobs:
             --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --output "$OBSERVATION_DIR/outcome-evaluation.json"
       - name: Publish immutable observation and outcome artifacts
+        if: steps.observation.outputs.has_observations == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: execution-outcomes-${{ github.run_id }}
