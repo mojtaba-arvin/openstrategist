@@ -50,7 +50,30 @@ jobs:
             --current-repository-id "$REPOSITORY_ID" \
             --max-pages-per-endpoint 5 \
             --output-dir "$OBSERVATION_DIR"
+      - name: Gate persistence on executed records
+        id: execution_gate
+        env:
+          OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest_path = Path(os.environ["OBSERVATION_DIR"]) / "execution-observation-manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          observations = manifest.get("observations")
+          if not isinstance(observations, list):
+              raise SystemExit("execution observation manifest must contain an observations array")
+          has_executed_records = bool(observations)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"has_executed_records={'true' if has_executed_records else 'false'}\n")
+          if not has_executed_records:
+              print("No executed records; skipping evidence-ledger reconciliation and artifact publication.")
+          PY
       - name: Validate collected bundles
+        if: steps.execution_gate.outputs.has_executed_records == 'true'
         env:
           BUNDLE_DIR: ${{ runner.temp }}/execution-observations/bundles
         run: |
@@ -62,6 +85,7 @@ jobs:
             python3 -m scripts.audit_evidence_bundle "${bundles[@]}"
           fi
       - name: Reconcile append-only evidence and evaluate outcomes
+        if: steps.execution_gate.outputs.has_executed_records == 'true'
         env:
           OBSERVATION_DIR: ${{ runner.temp }}/execution-observations
         run: |
@@ -79,9 +103,13 @@ jobs:
             --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --output "$OBSERVATION_DIR/outcome-evaluation.json"
       - name: Publish immutable observation and outcome artifacts
+        if: steps.execution_gate.outputs.has_executed_records == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: execution-outcomes-${{ github.run_id }}
-          path: ${{ runner.temp }}/execution-observations/
+          path: |
+            ${{ runner.temp }}/execution-observations/execution-observation-manifest.json
+            ${{ runner.temp }}/execution-observations/outcome-evaluation.json
+            ${{ runner.temp }}/execution-observations/bundles/
           if-no-files-found: error
           retention-days: 90

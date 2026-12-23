@@ -133,6 +133,12 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertEqual(len(bundles), 1)
         self.assertEqual(observation["evidence_bundle_id"], bundles[0]["bundle_id"])
 
+    def test_not_executed_records_do_not_trigger_api_calls_or_bundles(self):
+        manifest, bundles, client = self.observe(execution_record(disposition="not_executed"))
+        self.assertEqual(manifest["observations"], [])
+        self.assertEqual(bundles, [])
+        self.assertEqual(client.calls, [])
+
     def test_failed_or_rolled_back_executions_are_not_observed_as_success(self):
         manifest, bundles, client = self.observe(execution_record(disposition="rolled_back"))
         self.assertEqual(manifest["observations"], [])
@@ -152,6 +158,19 @@ class ExecutionObserverTests(unittest.TestCase):
         self.assertIn("actions: read", workflow)
         self.assertNotIn("contents: write", workflow)
         self.assertIn("retention-days: 90", workflow)
+
+    def test_workflow_skips_persistence_without_executed_records_and_excludes_full_ledger_snapshot(self):
+        workflow = (ROOT / ".github/workflows/execution-outcome-observation.yml").read_text(encoding="utf-8")
+        self.assertIn("id: execution_gate", workflow)
+        self.assertIn("has_executed_records", workflow)
+        self.assertIn("if: steps.execution_gate.outputs.has_executed_records == 'true'", workflow)
+        artifact_section = workflow.split("name: Publish immutable observation and outcome artifacts", 1)[1]
+        artifact_path = artifact_section.split("if-no-files-found:", 1)[0]
+        self.assertIn("execution-observation-manifest.json", artifact_path)
+        self.assertIn("outcome-evaluation.json", artifact_path)
+        self.assertIn("bundles/", artifact_path)
+        self.assertNotIn("evidence-ledger.json", artifact_path)
+        self.assertNotIn("path: ${{ runner.temp }}/execution-observations/", artifact_section)
 
     def test_observer_requires_project_specific_source_attribution(self):
         registry = copy.deepcopy(REGISTRY)
