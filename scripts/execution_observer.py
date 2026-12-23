@@ -49,6 +49,30 @@ def _time(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def _observation_authorization(record: dict[str, Any], generated_at: str) -> tuple[bool, str | None]:
+    decision_id = record.get("decision_id")
+    if not isinstance(decision_id, str) or not decision_id.strip():
+        return False, "the execution record has no bound human decision"
+    contracts = record.get("measurement_contracts")
+    if not isinstance(contracts, list) or not contracts:
+        return False, "the execution record has no bound measurement contract"
+    executed_at = _time(record["timestamp"])
+    observed_at = _time(generated_at)
+    if observed_at < executed_at:
+        return False, "the observation timestamp precedes the execution"
+    for contract in contracts:
+        window = contract.get("evaluation_window") if isinstance(contract, dict) else None
+        if not isinstance(window, dict) or not window.get("start") or not window.get("end"):
+            return False, "a bound measurement contract has no bounded evaluation window"
+        start = _time(window["start"])
+        end = _time(window["end"])
+        if end < start:
+            return False, "a bound measurement contract has an invalid evaluation window"
+        if not (start <= executed_at <= end and start <= observed_at <= end):
+            return False, "a bound measurement contract is not active at observation time"
+    return True, None
+
+
 def _validate(value: dict[str, Any]) -> None:
     schema = json.loads(OBSERVATION_SCHEMA.read_text(encoding="utf-8"))
     errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(value))
@@ -81,7 +105,7 @@ def observe_executions(
     registry: dict[str, Any],
     *,
     current_repository_id: int,
-    client: GitHubClient,
+    client: GitHubClient | None,
     generated_at: str,
     max_pages: int = 5,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -102,8 +126,15 @@ def observe_executions(
 
     observations: list[dict[str, Any]] = []
     bundles: list[dict[str, Any]] = []
+    skipped_limitations: list[str] = []
     for record in sorted(records, key=lambda item: (item["timestamp"], item["execution_id"])):
         if record["disposition"] != "executed":
+            continue
+        authorized, reason = _observation_authorization(record, generated_at)
+        if not authorized:
+            skipped_limitations.append(
+                f"Execution {record.get('execution_id', 'unknown')} was not observed: {reason}."
+            )
             continue
         project_id = record["project_id"]
         repository_id = str(record["repository_id"])
@@ -154,6 +185,8 @@ def observe_executions(
                 "login": registry["owner"]["login"],
             },
         }
+        if client is None:
+            raise ObservationError("an authorized execution requires a GitHub client")
         bundle = collect_project(
             client, mapping, max_pages=max_pages, capture_method="github_actions",
             expected_repository_id=repository_id, require_public=True,
@@ -220,7 +253,10 @@ def observe_executions(
         "limitations": [
             "GitHub repository events and CI runs are engineering observations, not proof of customer or project success.",
             "Only records for this repository are queried; the workflow token is not used to access other repositories.",
+            "Only executions with a bound human decision and measurement contracts active at both execution and observation time are eligible.",
+            "Missing or expired measurement contracts are skipped before token loading or GitHub API access.",
             "Outcome attribution still requires a predeclared, evidence-backed measurement contract and evaluation window.",
+            *skipped_limitations,
         ],
     }
     _validate(manifest)
@@ -241,9 +277,18 @@ def main() -> int:
     try:
         ledger = load_execution_ledger(args.execution_ledger)
         registry = json.loads(args.registry.read_text(encoding="utf-8"))
+        records = ledger.get("records")
+        if not isinstance(records, list):
+            raise ObservationError("execution ledger records must be an array")
+        has_authorized_records = any(
+            record.get("disposition") == "executed"
+            and _observation_authorization(record, args.generated_at)[0]
+            for record in records
+        )
+        client = GitHubClient(load_token()) if has_authorized_records else None
         manifest, bundles = observe_executions(
             ledger, registry, current_repository_id=args.current_repository_id,
-            client=GitHubClient(load_token()), generated_at=args.generated_at,
+            client=client, generated_at=args.generated_at,
             max_pages=args.max_pages_per_endpoint,
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
