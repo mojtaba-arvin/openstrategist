@@ -1,8 +1,10 @@
 """Collect post-execution GitHub observations and link them to immutable executions.
 
-This observer is read-only. It never dispatches workflows, mutates repositories, or
-interprets CI success as a project outcome. Outcome classification remains governed
-by pre-action measurement contracts in outcome_evaluation.py.
+This observer is read-only. It never dispatches workflows or mutates repositories.
+It queries GitHub only for executions with a bound human decision and measurement
+contracts whose evaluation windows cover both execution and observation time.
+Without an eligible execution it does not load a GitHub token or make API calls.
+Outcome classification remains governed by outcome_evaluation.py.
 """
 from __future__ import annotations
 

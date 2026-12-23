@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import copy
 import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.execution_observer import observe_executions
+from scripts.execution_observer import main, observe_executions
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -165,6 +167,20 @@ class ExecutionObserverTests(unittest.TestCase):
             self.assertEqual(manifest["observations"], [])
             self.assertEqual(bundles, [])
             self.assertEqual(client.calls, [])
+
+    def test_cli_does_not_load_github_token_without_active_execution(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            argv = [
+                "execution_observer.py",
+                "--current-repository-id", str(REPOSITORY_ID),
+                "--output-dir", output_dir,
+                "--generated-at", OBSERVED_AT,
+            ]
+            with patch("sys.argv", argv), patch(
+                "scripts.execution_observer.load_token",
+                side_effect=AssertionError("token must not be loaded for an empty authorized cohort"),
+            ):
+                self.assertEqual(main(), 0)
 
     def test_observer_workflow_is_scheduled_and_read_only(self):
         workflow = (ROOT / ".github/workflows/execution-outcome-observation.yml").read_text(encoding="utf-8")
