@@ -1,6 +1,6 @@
 """Run PRA, SBD, and NBA sequentially for one bounded, frozen project case.
 
-This runner is local and read-only with respect to the project. It writes only the
+This runner is local, model-free, and read-only with respect to the project. It writes only the
 three report files and the validated input ledger to the caller-selected output
 directory. It never creates a Decision Record or execution authorization.
 """
