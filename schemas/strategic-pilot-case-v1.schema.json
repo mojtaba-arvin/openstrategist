@@ -148,7 +148,18 @@
       "decision": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["reviewed_at","before_action","after_action","material_change","maintainer_confirmed","confidence_before","confidence_after","quality","rejected_alternatives","dissent"],
+        "required": [
+          "reviewed_at",
+          "before_action",
+          "after_action",
+          "material_change",
+          "maintainer_confirmed",
+          "confidence_before",
+          "confidence_after",
+          "quality",
+          "rejected_alternatives",
+          "dissent"
+        ],
         "properties": {
           "reviewed_at": {"type":"string","format":"date-time"},
           "before_action": {"type":"string","minLength":1},
@@ -174,7 +185,9 @@
                   "additionalProperties": false,
                   "required": ["dimension","rating","rationale"],
                   "properties": {
-                    "dimension": {"enum":["evidence_grounding","alternatives","uncertainty_calibration","objective_alignment","reversibility_and_risk"]},
+                    "dimension": {
+                      "enum": ["evidence_grounding","alternatives","uncertainty_calibration","objective_alignment","reversibility_and_risk"]
+                    },
                     "rating": {"enum":["inadequate","partial","adequate","strong"]},
                     "rationale": {"type":"string","minLength":1}
                   }
