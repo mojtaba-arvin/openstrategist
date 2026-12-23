@@ -46,6 +46,12 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         case["outcome"].update({"classification":"supported_contribution","attribution":"high"})
         self.assertTrue(validate_pilot_case(case))
 
+    def test_unclassified_candidate_cannot_be_enrolled(self):
+        case = copy.deepcopy(EXAMPLE)
+        case["project"]["lifecycle_stratum"] = "classification_unresolved"
+        case["project"]["classification"]["basis"] = "unclassified_pending_evidence"
+        self.assertTrue(any("unclassified" in error for error in validate_pilot_case(case)))
+
     def test_unenrolled_case_is_not_a_completed_pilot(self):
         case = copy.deepcopy(EXAMPLE)
         case["sampling"]["decision"] = "declined"
