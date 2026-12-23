@@ -29,6 +29,8 @@ def validate_pilot_case(record: dict) -> list[str]:
         errors.append("lifecycle classification, sampling, and registration must be chronological")
     if record["sampling"]["decision"] != "included":
         return errors
+    if record["project"]["classification"]["basis"] != "owner_declared_with_evidence":
+        errors.append("an enrolled case requires a resolved, evidence-backed lifecycle classification")
     project = record["project"]
     if project["lifecycle_stratum"] == "classification_unresolved":
         errors.append("an unclassified project cannot enter the enrolled cohort")
@@ -42,8 +44,8 @@ def validate_pilot_case(record: dict) -> list[str]:
     if baseline["status"] == "complete":
         if not baseline["captured_at"] or not baseline["measurement_method_id"] or not baseline["indicators"]:
             errors.append("a complete baseline requires timestamp, method, and indicators")
-    elif baseline["status"] == "missing" and not baseline["missingness_reason"]:
-        errors.append("a missing baseline requires an explicit reason")
+    elif baseline["status"] in {"partial", "missing"} and not baseline["missingness_reason"]:
+        errors.append("a partial or missing baseline requires an explicit reason")
     counterfactual = record["counterfactual"]
     if counterfactual["status"] == "recorded" and not all(
         counterfactual[key] for key in ("recorded_at", "maintainer_ref", "expected_action", "rationale")
@@ -70,6 +72,9 @@ def validate_pilot_case(record: dict) -> list[str]:
         errors.append("outcome quality must remain unscored until the declared horizon")
     cycle = record["protocol_cycle"]
     if cycle["status"] == "completed":
+        if not all(cycle[key] for key in ("started_at", "completed_at", "pra_ref", "sbd_ref", "nba_ref")):
+            errors.append("a completed protocol cycle requires timestamps and PRA/SBD/NBA output references")
+            return sorted(errors)
         started, completed = _time(cycle["started_at"]), _time(cycle["completed_at"])
         reviewed = _time(decision["reviewed_at"])
         if not registered < started <= completed <= reviewed:
