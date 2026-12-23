@@ -22,7 +22,7 @@ Ask the accountable maintainer for the current primary lifecycle objective and d
 
 ## 2. Recruitment, sampling, and eligibility
 
-Recruit at least **12 distinct Strategic Projects**, with at least **four in each stratum**. This is a feasibility cohort, not a statistically representative sample. Use purposive maximum-variation recruitment within each stratum. Freeze and timestamp the sampling frame and candidate-identification method before invitations. Include projects with sparse/no GitHub evidence and projects needing external evidence. Do not select by repository activity, code volume, issue volume, or apparent success.
+Recruit at least **12 distinct Strategic Projects**, with at least **four in each stratum**. The registered base cohort target is 12; any expansion requires a prospective protocol-version amendment and is reported separately. This is a feasibility cohort, not a statistically representative sample. Use purposive maximum-variation recruitment within each stratum. Freeze and timestamp the sampling frame and candidate-identification method before invitations. Include projects with sparse/no GitHub evidence and projects needing external evidence. Do not select by repository activity, code volume, issue volume, or apparent success.
 
 A candidate is evaluable only if it is a distinct Strategic Project with a stated objective/decision question, an identifiable accountable maintainer who consents, a lawful and proportionate evidence scope, and a pre-review baseline and counterfactual. If baseline cannot be captured, retain a process-only record but exclude it from incremental-effect evaluation.
 
@@ -91,7 +91,7 @@ Keep consent records and sensitive source material outside the public repository
 
 ## 9. Gate 1 reporting
 
-Complete Gate 1 only after at least 12 evaluable Strategic Projects have completed one PRA → SBD → NBA → maintainer disposition → review/evaluation cycle, with at least four per frozen stratum, or after a documented failure/inconclusive decision caused by recruitment/evidence insufficiency.
+Complete Gate 1 only after at least 12 evaluable Strategic Projects have completed one PRA → SBD → NBA → maintainer disposition → review/evaluation cycle, with at least four per frozen stratum, or after a documented failure/inconclusive decision caused by recruitment/evidence insufficiency. Any cohort expansion beyond the registered 12-project target requires a prospective versioned amendment and separate reporting.
 
 **Pass:** at least one protocol produces a maintainer-confirmed material decision correction/change in at least three distinct projects, with traceable evidence and limitations.
 
