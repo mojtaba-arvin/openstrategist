@@ -12,9 +12,7 @@
       "classified_at": "2026-12-01T09:00:00Z",
       "basis": "owner_declared_with_evidence",
       "rationale": "Owner-declared active development with a validated use case.",
-      "evidence_refs": [
-        "context:project-stage"
-      ]
+      "evidence_refs": ["context:project-stage"]
     }
   },
   "sampling": {
@@ -22,11 +20,7 @@
     "method": "stratified_purposive",
     "decision": "included",
     "selected_at": "2026-12-02T09:00:00Z",
-    "inclusion_criteria": [
-      "Accountable maintainer identified",
-      "Evidence-use permission granted",
-      "Complete protocol cycle feasible"
-    ],
+    "inclusion_criteria": ["Accountable maintainer identified", "Evidence-use permission granted", "Complete protocol cycle feasible"],
     "exclusion_reasons": [],
     "rationale": "Eligible project selected within the predeclared lifecycle stratum."
   },
@@ -34,19 +28,14 @@
     "required": true,
     "status": "granted",
     "recorded_at": "2026-12-02T10:00:00Z",
-    "evidence_refs": [
-      "consent:sample-001"
-    ]
+    "evidence_refs": ["consent:sample-001"]
   },
   "pre_registration": {
     "protocol_version": "1.0",
     "registered_at": "2026-12-03T09:00:00Z",
     "before_outcome_observation": true,
     "outcome_blinded": true,
-    "evaluation_horizon": {
-      "start": "2026-12-10T00:00:00Z",
-      "end": "2027-01-10T00:00:00Z"
-    }
+    "evaluation_horizon": {"start":"2026-12-10T00:00:00Z","end":"2027-01-10T00:00:00Z"}
   },
   "baseline": {
     "status": "complete",
@@ -62,9 +51,7 @@
         "sample_size": 10,
         "window_start": "2026-11-27T00:00:00Z",
         "window_end": "2026-12-03T23:59:59Z",
-        "evidence_refs": [
-          "baseline:activation-001"
-        ]
+        "evidence_refs": ["baseline:activation-001"]
       }
     ],
     "missingness_reason": null
@@ -76,9 +63,7 @@
     "maintainer_ref": "maintainer:sample",
     "expected_action": "Continue the current onboarding workflow for another release.",
     "rationale": "Current evidence does not isolate the onboarding bottleneck.",
-    "evidence_refs": [
-      "counterfactual:sample-001"
-    ]
+    "evidence_refs": ["counterfactual:sample-001"]
   },
   "protocol_cycle": {
     "status": "completed",
@@ -102,38 +87,15 @@
       "scored_at": "2026-12-05T10:00:00Z",
       "scorer_ref": "reviewer:sample",
       "dimensions": [
-        {
-          "dimension": "evidence_grounding",
-          "rating": "adequate",
-          "rationale": "Claims cite the frozen evidence set."
-        },
-        {
-          "dimension": "alternatives",
-          "rating": "adequate",
-          "rationale": "The status quo and test-first option were compared."
-        },
-        {
-          "dimension": "uncertainty_calibration",
-          "rating": "adequate",
-          "rationale": "Missing usage evidence remains explicit."
-        },
-        {
-          "dimension": "objective_alignment",
-          "rating": "strong",
-          "rationale": "The action addresses the declared activation objective."
-        },
-        {
-          "dimension": "reversibility_and_risk",
-          "rating": "strong",
-          "rationale": "The test is bounded and reversible."
-        }
+        {"dimension":"evidence_grounding","rating":"adequate","rationale":"Claims cite the frozen evidence set."},
+        {"dimension":"alternatives","rating":"adequate","rationale":"The status quo and test-first option were compared."},
+        {"dimension":"uncertainty_calibration","rating":"adequate","rationale":"Missing usage evidence remains explicit."},
+        {"dimension":"objective_alignment","rating":"strong","rationale":"The action addresses the declared activation objective."},
+        {"dimension":"reversibility_and_risk","rating":"strong","rationale":"The test is bounded and reversible."}
       ]
     },
     "rejected_alternatives": [
-      {
-        "option_ref": "option:rewrite-onboarding",
-        "rationale": "Too costly before confirming the bottleneck."
-      }
+      {"option_ref":"option:rewrite-onboarding","rationale":"Too costly before confirming the bottleneck."}
     ],
     "dissent": []
   },
@@ -147,9 +109,5 @@
     "confounders": [],
     "rationale": "Follow-up window has not elapsed; no outcome claim is made."
   },
-  "evidence_refs": [
-    "context:project-stage",
-    "baseline:activation-001",
-    "counterfactual:sample-001"
-  ]
+  "evidence_refs": ["context:project-stage", "baseline:activation-001", "counterfactual:sample-001"]
 }
