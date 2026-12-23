@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/autonomy-policy-v1.schema.json",
   "title": "OpenStrategist Unattended Autonomy Policy v1",
-  "description": "A fail-closed, versioned authority boundary for unattended self-owned repository assessment and bounded branch/PR execution.",
+  "description": "A fail-closed, versioned authority boundary for unattended self-owned repository assessment and guarded branch/PR lifecycle execution.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.2"
+      "const": "1.3"
     },
     "policy_id": {
       "type": "string",
@@ -143,7 +143,10 @@
                 "minLength": 1
               },
               "action": {
-                "const": "pull_request.create"
+                "enum": [
+                  "branch.update",
+                  "pull_request.create"
+                ]
               },
               "exception_id": {
                 "type": "string",
@@ -211,6 +214,7 @@
               "decision.artifact.create",
               "branch.create",
               "branch.update",
+              "branch.delete",
               "pull_request.create",
               "pull_request.merge",
               "workflow.dispatch"
@@ -232,6 +236,7 @@
             "enum": [
               "branch.create",
               "branch.update",
+              "branch.delete",
               "pull_request.create",
               "pull_request.merge",
               "workflow.dispatch"
@@ -358,7 +363,10 @@
           "path_not_allowlisted",
           "gateway_unavailable",
           "duplicate_request",
-          "base_sha_changed"
+          "base_sha_changed",
+          "branch_dependency_detected",
+          "unique_content_unpreserved",
+          "gateway_request_unverified"
         ]
       }
     },
@@ -441,5 +449,5 @@
       }
     }
   ],
-  "$comment": "Default deny. Only verified owner-owned public repositories and explicit allowed paths/workflows are in scope. No default-branch writes, force-push, governance bypass, CI weakening, secrets, releases, deployments, billing, data deletion, or external writes. Merge is allowed only through normal verified repository protections and successful required checks."
+  "$comment": "Default deny. Only verified owner-owned public repositories and explicit allowed paths/workflows are in scope. No default-branch writes, force-push, governance bypass, CI weakening, secrets, releases, deployments, billing, repository deletion, or external writes. Branch deletion is allowed only through exact-SHA Gateway GH-005 with no linked work or active references and preserved content or explicit discard confirmation. Merge is allowed only through normal verified repository protections and successful required checks."
 }
