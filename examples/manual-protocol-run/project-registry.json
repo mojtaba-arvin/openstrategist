@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "registry_id": "registry-manual-protocol-example-v1",
+  "owner": {
+    "github_user_id": 1,
+    "login": "example-owner"
+  },
+  "projects": [
+    {
+      "project_id": "example-strategic-project",
+      "name": "Example Strategic Project",
+      "status": "active",
+      "objectives": [
+        {
+          "objective_id": "objective-adoption",
+          "statement": "Improve successful completion of the intended onboarding workflow.",
+          "target": "At least 70 percent task completion in the declared pilot cohort.",
+          "measurement_method": "Observed task completion rate for the same cohort and workflow.",
+          "status": "active"
+        }
+      ],
+      "context_snapshots": [
+        {
+          "snapshot_id": "context-example-001",
+          "captured_at": "2026-12-01T09:00:00Z",
+          "purpose": "Synthetic demonstration of the PRA, SBD, and NBA manual workflow.",
+          "problem_statement": "Pilot users report that setup prerequisites are unclear.",
+          "constraints": [
+            "Use a small consenting cohort.",
+            "Do not infer business value from repository activity."
+          ],
+          "lifecycle_stage": "exploration_validation",
+          "provenance": {
+            "kind": "human_declared",
+            "reference": "examples/manual-protocol-run/README.md"
+          }
+        }
+      ]
+    }
+  ],
+  "source_resources": [
+    {
+      "source_resource_id": "github:repository:12345",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "12345",
+      "locator": "example-owner/example-project",
+      "owner": {
+        "provider_id": 1,
+        "login": "example-owner"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-01T09:00:00Z",
+      "provenance": {
+        "method": "human_declared",
+        "observation_id": "manual-protocol-fixture-v1",
+        "observed_at": "2026-12-01T09:00:00Z"
+      }
+    }
+  ],
+  "associations": [
+    {
+      "association_id": "association-example-project",
+      "version": 1,
+      "project_id": "example-strategic-project",
+      "source_resource_id": "github:repository:12345",
+      "attribution_scope": "project_specific",
+      "state": "active",
+      "effective_from": "2026-12-01T09:00:00Z",
+      "effective_to": null,
+      "rationale": "Synthetic fixture explicitly maps the example repository to the example Strategic Project.",
+      "provenance": {
+        "kind": "explicit_config",
+        "reference": "examples/manual-protocol-run/project-registry.json",
+        "recorded_at": "2026-12-01T09:00:00Z"
+      }
+    }
+  ]
+}
