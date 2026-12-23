@@ -23,4 +23,8 @@ The evidence-processing projection generates one immutable Decision Proposal per
 
 ## Separate states and human boundary
 
-The proposal is immutable and read-only. Its `decision_record` and `execution_authorization` fields are null. Human acceptance, modification, rejection, deferral, or no-action disposition must be recorded separately. Acceptance is not execution authorization. The initial OpenStrategist product does not execute repository or product writes.
+The proposal is immutable and read-only. Its `decision_record` and `execution_authorization` fields are null. An internal OpenStrategist reviewer may record acceptance, modification, rejection, deferral, or no-action disposition separately. This does not require target-owner data entry, does not count as the Gate 1 maintainer-approved change, and does not grant execution authorization. Gate 1 observes normal maintainer-approved GitHub events linked to P3. Acceptance is not execution authorization. The initial OpenStrategist product does not execute repository or product writes.
+
+## Combined manual run
+
+For the bounded end-to-end operator flow, frozen worked case, and human-review checklist, see [Manual PRA → SBD → NBA run](manual-run.md).
