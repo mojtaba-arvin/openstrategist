@@ -33,6 +33,26 @@ def prepare_isolated_root(root: Path) -> Path:
         source = repository_root / relative
         target = root / relative
         shutil.copytree(source, target)
+    # Keep this deterministic processing test focused on the self-pilot. The
+    # production registry contains the 12 Gate 1 projects as well; those are
+    # covered by the cohort and registry tests rather than multiplying this
+    # end-to-end fixture's runtime by the portfolio size.
+    registry_path = root / "data" / "projects" / "registry.json"
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    registry["projects"] = [
+        item for item in registry["projects"]
+        if item["project_id"] == "project-openstrategist-demo"
+    ]
+    registry["associations"] = [
+        item for item in registry["associations"]
+        if item["project_id"] == "project-openstrategist-demo"
+    ]
+    assert len(registry["projects"]) == 1
+    assert len(registry["associations"]) == 1
+    registry_path.write_text(
+        json.dumps(registry, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(json.dumps(build_ledger([]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

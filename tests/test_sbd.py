@@ -24,7 +24,7 @@ WINDOW = {"start": "2026-12-11T00:00:00Z", "end": "2026-12-18T00:00:00Z"}
 
 def registry_with_objective(*, scope="project_specific", include_objective=True):
     value = copy.deepcopy(REGISTRY)
-    project = value["projects"][0]
+    project = next(item for item in value["projects"] if item["project_id"] == "project-openstrategist-demo")
     project["objectives"] = [{
         "objective_id": "objective-adoption",
         "statement": "Improve successful completion of the declared pilot workflow.",
@@ -32,7 +32,7 @@ def registry_with_objective(*, scope="project_specific", include_objective=True)
         "measurement_method": "Cohort-based task completion observation.",
         "status": "active",
     }] if include_objective else []
-    value["associations"][0]["attribution_scope"] = scope
+    next(item for item in value["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = scope
     return value
 
 
@@ -74,7 +74,7 @@ def make_bundle(registry, signals, *, evidence_class="human_reported"):
     bundle = copy.deepcopy(EXAMPLE)
     bundle["bundle_id"] = "github-bundle:sbd-test"
     bundle["project_id"] = PROJECT_ID
-    resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == registry["associations"][0]["source_resource_id"])
+    resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"])
     evidence = []
     for index, signal in enumerate(signals, start=1):
         record = copy.deepcopy(EXAMPLE["evidence"][0])
@@ -231,7 +231,7 @@ class SBDTests(unittest.TestCase):
         bundle["project_id"] = PROJECT_ID
         resource = next(
             item for item in registry["source_resources"]
-            if item["source_resource_id"] == registry["associations"][0]["source_resource_id"]
+            if item["source_resource_id"] == next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
         )
         record = bundle["evidence"][0]
         record["source"]["resource_id"] = resource["immutable_id"]
@@ -265,12 +265,12 @@ class SBDTests(unittest.TestCase):
 
     def test_shared_source_evidence_is_not_double_attributed_across_projects(self):
         registry = registry_with_objective(scope="shared")
-        project_beta = copy.deepcopy(registry["projects"][0])
+        project_beta = copy.deepcopy(next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo"))
         project_beta["project_id"] = "project-beta"
         project_beta["name"] = "Project beta"
         project_beta["objectives"][0]["objective_id"] = "objective-beta-adoption"
         registry["projects"].append(project_beta)
-        second_association = copy.deepcopy(registry["associations"][0])
+        second_association = copy.deepcopy(next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686"))
         second_association["association_id"] = "association-project-beta-shared"
         second_association["project_id"] = "project-beta"
         registry["associations"].append(second_association)
@@ -291,10 +291,10 @@ class SBDTests(unittest.TestCase):
         source_candidates = [
             item for item in pra["assessments"]
             if item["subject"]["type"] == "source_candidate"
-            and item["subject"]["source_resource_id"] == registry["associations"][0]["source_resource_id"]
+            and item["subject"]["source_resource_id"] == next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
         ]
         self.assertEqual(len(source_candidates), 1)
-        self.assertEqual(source_candidates[0]["source_scope"]["shared_source_ids"], [registry["associations"][0]["source_resource_id"]])
+        self.assertEqual(source_candidates[0]["source_scope"]["shared_source_ids"], [next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]])
 
     def test_repository_activity_and_operational_symptoms_are_not_bottleneck_causes(self):
         registry = registry_with_objective()
@@ -380,7 +380,7 @@ class SBDTests(unittest.TestCase):
         registry = registry_with_objective()
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = PROJECT_ID
-        resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == registry["associations"][0]["source_resource_id"])
+        resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"])
         bundle["evidence"][0]["source"]["resource_id"] = resource["immutable_id"]
         ledger, pra, report = run_with_bundle(registry, bundle)
         self.assertEqual(report["candidates"], [])

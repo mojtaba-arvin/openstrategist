@@ -52,7 +52,7 @@ CONTRACT = {
 
 def project_registry_fixture():
     registry = copy.deepcopy(BASE_REGISTRY)
-    registry["projects"][0]["objectives"] = [{
+    next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
         "objective_id": "objective-openstrategist-pilot",
         "statement": "Maintain an auditable, policy-compliant repository improvement cycle.",
         "status": "active",
@@ -62,6 +62,7 @@ def project_registry_fixture():
 
 
 PROJECT_REGISTRY = project_registry_fixture()
+PILOT_PROJECT = next(item for item in PROJECT_REGISTRY["projects"] if item["project_id"] == "project-openstrategist-demo")
 
 
 def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=False, mismatched_baseline_source=False, future_evidence=False):
@@ -89,10 +90,10 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
             "payload": {"conclusion": "success"},
             "supersedes": None,
             "bundle_ids": [bundle_id],
-            "bundle_project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+            "bundle_project_ids": [PILOT_PROJECT["project_id"]],
             "attribution": {
                 "state": "shared" if shared else "project_specific",
-                "project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+                "project_ids": [PILOT_PROJECT["project_id"]],
                 "freshness_state": "not_assessed",
             },
             "record_digest": "b" * 64,
@@ -113,10 +114,10 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "payload": {"observation_id": "owner-observation-test"},
         "supersedes": None,
         "bundle_ids": [bundle_id],
-        "bundle_project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+        "bundle_project_ids": [PILOT_PROJECT["project_id"]],
         "attribution": {
             "state": "project_specific",
-            "project_ids": [PROJECT_REGISTRY["projects"][0]["project_id"]],
+            "project_ids": [PILOT_PROJECT["project_id"]],
             "freshness_state": "not_assessed",
         },
         "record_digest": "c" * 64,
@@ -127,7 +128,7 @@ def evidence_ledger_fixture(*, missing_ids=(), shared=False, model_inferred=Fals
         "normalizer_version": "1",
         "bundles": [{
             "bundle_id": bundle_id,
-            "project_id": PROJECT_REGISTRY["projects"][0]["project_id"],
+            "project_id": PILOT_PROJECT["project_id"],
             "created_at": observed_at,
             "bundle_digest": "a" * 64,
             "evidence_ids": [item["evidence_id"] for item in records],
@@ -486,7 +487,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_shared_source_registry_cannot_authorize_measurement_contract(self):
         registry = project_registry_fixture()
-        registry["associations"][0]["attribution_scope"] = "shared"
+        next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = "shared"
         with self.assertRaisesRegex(ValueError, "project registry validation failed"):
             build_execution_plan(
                 POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
@@ -547,7 +548,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
         registry = copy.deepcopy(PROJECT_REGISTRY)
         start = "2026-12-12T06:59:00Z"
-        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]["measurement_contracts"][0]
         registry_contract["evaluation_window"]["start"] = start
         proposal["measurement_contracts"][0]["evaluation_window"]["start"] = start
 
@@ -582,7 +583,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_expired_measurement_window_is_denied(self):
         registry = project_registry_fixture()
-        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]["measurement_contracts"][0]
         registry_contract["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"
         context = workflow_context()
         context["measurement_contracts"][0]["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"

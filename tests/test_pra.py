@@ -49,16 +49,18 @@ class PRATests(unittest.TestCase):
         empty_ledger = build_ledger([], project_registry=registry_without_objective)
         report = run_pra(registry_without_objective, empty_ledger, PORTFOLIO, generated_at=AS_OF)
         Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
-        self.assertEqual(len(report["assessments"]), len(registry_without_objective["source_resources"]))
         project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]
         candidate_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "source_candidate"]
-        self.assertEqual(len(project_assessments), 1)
-        self.assertEqual(len(candidate_assessments), len(registry_without_objective["source_resources"]) - len(registry_without_objective["associations"]))
+        expected_unassigned = len(registry_without_objective["source_resources"]) - len(registry_without_objective["associations"])
+        self.assertEqual(len(project_assessments), len(registry_without_objective["projects"]))
+        self.assertEqual(len(candidate_assessments), expected_unassigned)
+        self.assertEqual(len(report["assessments"]), len(project_assessments) + expected_unassigned)
         for assessment in report["assessments"]:
             self.assertEqual(len(assessment["dimensions"]), 5)
             self.assertEqual({item["support_label"] for item in assessment["dimensions"]}, {"unknown"})
             self.assertTrue(all(item["evidence_ids"] == [] for item in assessment["dimensions"]))
-        self.assertTrue(project_assessments[0]["context"]["objective_gap"])
+        objective_gap = next(item for item in project_assessments if item["subject"]["project_id"] == registry_without_objective["projects"][0]["project_id"])
+        self.assertTrue(objective_gap["context"]["objective_gap"])
         self.assertFalse(any("health_score" in item for item in report["assessments"]))
 
     def test_declared_project_uses_only_project_specific_evidence_and_keeps_objective_gap(self):

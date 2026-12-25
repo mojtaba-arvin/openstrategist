@@ -1,0 +1,266 @@
+{
+  "cohort_id": "gate1-owner-portfolio-2026-12-25",
+  "contract_version": "1.2",
+  "status": "pre_registered",
+  "frozen_at": "2026-12-25T05:49:30.412Z",
+  "effective_from": "2026-12-25T05:49:30.412Z",
+  "owner": {
+    "github_user_id": 6056661,
+    "login": "mojtaba-arvin"
+  },
+  "sample_size": 12,
+  "per_stratum": 4,
+  "material_change_threshold_projects": 3,
+  "excluded_project_ids": [
+    "project-openstrategist-demo"
+  ],
+  "strata": {
+    "Exploration / Validation": [
+      "project-ai-service-marketplace",
+      "project-demand-forecast-kit",
+      "project-data-to-decision-copilot",
+      "project-open-ielts-strategy"
+    ],
+    "Active Development / Growth": [
+      "project-ios-sim-call-recorder",
+      "project-android-sim-call-recorder",
+      "project-agent-native",
+      "project-video-service"
+    ],
+    "Maintenance / Transition": [
+      "project-phdnews-md",
+      "project-health-monitoring-helmet",
+      "project-github-repository-bootstrap",
+      "project-fastfeed"
+    ]
+  },
+  "projects": [
+    {
+      "project_id": "project-ai-service-marketplace",
+      "name": "AI Service Marketplace",
+      "source_repository": "mojtaba-arvin/ai-service-marketplace",
+      "source_resource_id": "github:repository:1463819374",
+      "readme_commit_sha": "dc32da0efeeddf7ae965557fb0d0577fc716bd7c",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/ai-service-marketplace/blob/dc32da0efeeddf7ae965557fb0d0577fc716bd7c/README.md",
+      "objective_id": "objective-ai-service-marketplace-v1",
+      "objective_statement": "Build a complete marketplace for discovering, comparing, and publishing AI services, with a product scope suitable for a first production pilot rather than a demo.",
+      "project_boundary": "Help buyers discover and evaluate AI services while enabling providers to publish and manage service offerings.",
+      "lifecycle_stage": "Exploration / Validation",
+      "lifecycle_basis": "The README describes a full-scope marketplace and an MVP ready for a first production pilot; repeatable market value remains to be validated.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-demand-forecast-kit",
+      "name": "Demand Forecast Kit",
+      "source_repository": "mojtaba-arvin/demand-forecast-kit",
+      "source_resource_id": "github:repository:1467434739",
+      "readme_commit_sha": "8c5f823ba4c73659f3d3d7f69df8eb195a23ebd8",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/demand-forecast-kit/blob/8c5f823ba4c73659f3d3d7f69df8eb195a23ebd8/README.md",
+      "objective_id": "objective-demand-forecast-kit-v1",
+      "objective_statement": "Validate retail demand forecasting using licensed real sales, inventory, purchase-order, and receipt data with an evidence-backed evaluation protocol.",
+      "project_boundary": "Forecast retail demand and support supply-chain planning using real operational data.",
+      "lifecycle_stage": "Exploration / Validation",
+      "lifecycle_basis": "The owner has explicitly set a NO-GO gate pending licensed retail and supply-chain datasets; this is a validation-stage project.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-data-to-decision-copilot",
+      "name": "Data-to-Decision Copilot",
+      "source_repository": "mojtaba-arvin/data-to-decision-copilot",
+      "source_resource_id": "github:repository:1467436189",
+      "readme_commit_sha": "7a442119894164ec107e2a1165a69a831a6c00fa",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/data-to-decision-copilot/blob/7a442119894164ec107e2a1165a69a831a6c00fa/README.md",
+      "objective_id": "objective-data-to-decision-copilot-v1",
+      "objective_statement": "Turn local datasets into reproducible, auditable decision-support outputs through a local-first copilot workflow.",
+      "project_boundary": "Help users move from data to decision-ready analysis and artifacts without relying on a generic cloud chat workflow.",
+      "lifecycle_stage": "Exploration / Validation",
+      "lifecycle_basis": "The repository defines a local-first product and its execution constraints; no external value/adoption validation is claimed.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-open-ielts-strategy",
+      "name": "Open IELTS Strategy",
+      "source_repository": "mojtaba-arvin/open-ielts-strategy",
+      "source_resource_id": "github:repository:1466261132",
+      "readme_commit_sha": "ff307525ebec6a449f48eebd9aca1acec77798b8",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/open-ielts-strategy/blob/ff307525ebec6a449f48eebd9aca1acec77798b8/README.md",
+      "objective_id": "objective-open-ielts-strategy-v1",
+      "objective_statement": "Provide an IELTS strategy-learning experience with versioned NotebookLM-ready materials and a chat-first workflow.",
+      "project_boundary": "Help IELTS learners build practical strategy through structured, reusable study materials and guided practice.",
+      "lifecycle_stage": "Exploration / Validation",
+      "lifecycle_basis": "The owner has specified NotebookLM as a permanent product capability; the project is still validating the learning workflow and reusable delivery model.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-ios-sim-call-recorder",
+      "name": "iOS SIM Call Recorder",
+      "source_repository": "mojtaba-arvin/ios-sim-call-recorder",
+      "source_resource_id": "github:repository:1462722944",
+      "readme_commit_sha": "779bce99a211e05201d5f4366f0d9be28484e88a",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/ios-sim-call-recorder/blob/779bce99a211e05201d5f4366f0d9be28484e88a/README.md",
+      "objective_id": "objective-ios-sim-call-recorder-v1",
+      "objective_statement": "Develop a platform-compliant iOS SIM call-recording workflow with explicit evidence and test coverage, avoiding unsupported claims about iOS capabilities.",
+      "project_boundary": "Deliver an iOS-native SIM call-recording solution within Apple's platform and device constraints.",
+      "lifecycle_stage": "Active Development / Growth",
+      "lifecycle_basis": "The iOS README defines a distinct platform-specific project; its pre-release implementation and evidence requirements are actively being developed.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-android-sim-call-recorder",
+      "name": "Android SIM Call Recorder",
+      "source_repository": "mojtaba-arvin/android-sim-call-recorder",
+      "source_resource_id": "github:repository:1461659929",
+      "readme_commit_sha": "88fdf89ab435c17f9df407f340e7da3b914f50c7",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/blob/88fdf89ab435c17f9df407f340e7da3b914f50c7/README.md",
+      "objective_id": "objective-android-sim-call-recorder-v1",
+      "objective_statement": "Publish a native Android call-recorder SDK package, a debug/integration APK, and reproducible profile-based APK builds with simple onboarding.",
+      "project_boundary": "Provide an Android-native SDK and usable debug application for SIM call recording.",
+      "lifecycle_stage": "Active Development / Growth",
+      "lifecycle_basis": "The owner has specified the SDK, debug APK, reproducible build, and simpler onboarding deliverables; active engineering work remains.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-agent-native",
+      "name": "Agent Native",
+      "source_repository": "mojtaba-arvin/agent-native",
+      "source_resource_id": "github:repository:1459775151",
+      "readme_commit_sha": "490bc70d8564ca88176e70d6e8749cd12fe8e3c9",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/agent-native/blob/490bc70d8564ca88176e70d6e8749cd12fe8e3c9/README.md",
+      "objective_id": "objective-agent-native-v1",
+      "objective_statement": "Provide a reliable agent runtime platform with explicit runtime selection, Postgres-backed state, and reproducible capacity evidence.",
+      "project_boundary": "Run agent workloads with controlled runtime choice, durable state, and measurable capacity behavior.",
+      "lifecycle_stage": "Active Development / Growth",
+      "lifecycle_basis": "The owner has made explicit runtime and backend decisions and is actively completing T02 capacity evidence.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-video-service",
+      "name": "Video Service",
+      "source_repository": "mojtaba-arvin/video-service",
+      "source_resource_id": "github:repository:340950715",
+      "readme_commit_sha": "1c01ae1a646563a555b5839e0ada52b2c5b8016e",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/video-service/blob/1c01ae1a646563a555b5839e0ada52b2c5b8016e/README.md",
+      "objective_id": "objective-video-service-v1",
+      "objective_statement": "Build a self-hostable video processing service with provider-based transcoding and reproducible CI acceptance.",
+      "project_boundary": "Provide a reliable video processing and delivery service with interchangeable provider integrations.",
+      "lifecycle_stage": "Active Development / Growth",
+      "lifecycle_basis": "The repository defines a self-hostable video service and an active provider architecture/acceptance roadmap.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-phdnews-md",
+      "name": "PhDNews Markdown",
+      "source_repository": "mojtaba-arvin/phdnews-md",
+      "source_resource_id": "github:repository:1493661212",
+      "readme_commit_sha": "e3a7600cc8d4e8f63819fe27fff3b5f57e3c53d6",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/phdnews-md/blob/e3a7600cc8d4e8f63819fe27fff3b5f57e3c53d6/README.md",
+      "objective_id": "objective-phdnews-md-v1",
+      "objective_statement": "Maintain a canonical Markdown-backed PhD news database with validated content, taxonomy, authors, media, and stable references independent of downstream sites.",
+      "project_boundary": "Provide the source of truth for PhD news content and metadata consumed by publishing and feed applications.",
+      "lifecycle_stage": "Maintenance / Transition",
+      "lifecycle_basis": "The owner has declared the Markdown database canonical and Gatsby retired; remaining work is source reconciliation, compatibility, and consumer transition rather than new product direction.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-health-monitoring-helmet",
+      "name": "Health Monitoring Helmet",
+      "source_repository": "mojtaba-arvin/health-monitoring-helmet",
+      "source_resource_id": "github:repository:1468247139",
+      "readme_commit_sha": "39e1a4e780dff50a879d59931709261e569abf85",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/39e1a4e780dff50a879d59931709261e569abf85/README.md",
+      "objective_id": "objective-health-monitoring-helmet-v1",
+      "objective_statement": "Sustain the software-complete helmet health-monitoring experience with an English dashboard, public GHCR image, and sensor-integration readiness.",
+      "project_boundary": "Monitor helmet-related health/environmental signals and expose them through a usable dashboard and reproducible deployment.",
+      "lifecycle_stage": "Maintenance / Transition",
+      "lifecycle_basis": "The owner has declared software complete before hardware acceptance; the remaining software obligation is reliability, compatibility, and support during hardware transition.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-github-repository-bootstrap",
+      "name": "GitHub Repository Bootstrap",
+      "source_repository": "mojtaba-arvin/github-repository-bootstrap",
+      "source_resource_id": "github:repository:1486049318",
+      "readme_commit_sha": "87e4b24b66f2ec32579ffb099c55993c74da0e25",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/87e4b24b66f2ec32579ffb099c55993c74da0e25/README.md",
+      "objective_id": "objective-github-repository-bootstrap-v1",
+      "objective_statement": "Maintain a reusable repository bootstrap template and validators that standardize branch lifecycle, issue creation, and repository governance across the owner's portfolio.",
+      "project_boundary": "Provide a consistent, reusable governance baseline for new and existing GitHub repositories.",
+      "lifecycle_stage": "Maintenance / Transition",
+      "lifecycle_basis": "The template is a reusable portfolio standard; current work is compatibility, rollout, and validator maintenance rather than a new end-user product direction.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    },
+    {
+      "project_id": "project-fastfeed",
+      "name": "FastFeed",
+      "source_repository": "mojtaba-arvin/fastfeed",
+      "source_resource_id": "github:repository:1482064690",
+      "readme_commit_sha": "5b4f35984a22c4688c84609a78f10f0b7c743230",
+      "readme_author": "mojtaba-arvin",
+      "readme_url": "https://github.com/mojtaba-arvin/fastfeed/blob/5b4f35984a22c4688c84609a78f10f0b7c743230/README.md",
+      "objective_id": "objective-fastfeed-v1",
+      "objective_statement": "Maintain a static-first, self-hostable publishing site that turns validated Markdown articles into accessible, search-friendly HTML with measured performance and reliable delivery.",
+      "project_boundary": "Publish validated article content as fast, accessible, crawlable static pages with a self-hosted delivery path.",
+      "lifecycle_stage": "Maintenance / Transition",
+      "lifecycle_basis": "The owner-authored README defines a stable static publishing surface; current obligations center on reliability, performance, compatibility, and self-hosted delivery.",
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
+    }
+  ],
+  "selection_basis": [
+    "The accountable owner delegated bounded cohort selection and explicit project-to-repository mapping under the standing instruction dated 2026-12-25; this cohort file is the explicit mapping record. README content supports the declared context but does not automatically create project identities or associations.",
+    "All 12 selected README revisions were authored by the accountable owner (GitHub login mojtaba-arvin); each README is pinned by immutable commit SHA.",
+    "Existing owner decisions and repository documents establish project purpose, constraints, and current primary work obligation.",
+    "iOS and Android SIM Call Recorder are separate platform-specific projects with distinct native deliverables and acceptance paths.",
+    "PhDNews Markdown and FastFeed are separate projects: canonical content source of truth versus static publishing consumer.",
+    "Lifecycle strata are assigned from explicit project purpose and current work obligations, not from repository activity or branch count."
+  ],
+  "delegation": {
+    "contract_version": "1.2",
+    "authorization_ref": "owner-instruction:2026-12-25-complete-remaining-repository-work",
+    "mode": "standing-owner-delegation-for-bounded-p3-selection-and-execution",
+    "decision_record_required": true,
+    "decision_record_binding": [
+      "proposal_id",
+      "project_id",
+      "selected_option_id",
+      "repository_scope",
+      "allowed_action_class",
+      "measurement_contract"
+    ],
+    "limits": [
+      "existing project objective",
+      "existing repository policy",
+      "normal topic branch and pull request lifecycle",
+      "required CI and merge protections"
+    ],
+    "prohibited": [
+      "security weakening",
+      "credential disclosure",
+      "unapproved data export",
+      "external financial or legal commitment",
+      "product-direction expansion",
+      "policy bypass"
+    ],
+    "per_action_human_review_claimed": false
+  },
+  "measurement_plan": {
+    "baseline_and_counterfactual": "Derive from persisted source bundles and existing project evidence before P3 action; do not invent values.",
+    "evaluation_window": "Register per project before action and after baseline extraction.",
+    "outcome_status_at_freeze": "not yet observed"
+  },
+  "notes": [
+    "All 12 projects belong to the same accountable owner; independent ownership or an external maintainer is not required.",
+    "The 12-project cohort excludes the OpenStrategist self-owned engineering pilot.",
+    "The 29-repository portfolio inventory is not treated as 29 projects; only the 12 evidence-backed project identities above are in this cohort."
+  ]
+}

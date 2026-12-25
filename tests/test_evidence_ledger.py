@@ -275,7 +275,7 @@ class EvidenceLedgerTests(unittest.TestCase):
 
     def test_bundle_project_id_is_provenance_not_attribution_authority(self):
         registry = copy.deepcopy(json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8")))
-        source_id = registry["associations"][0]["source_resource_id"]
+        source_id = next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
         resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = f"github-repository-{resource['immutable_id']}"
@@ -293,8 +293,8 @@ class EvidenceLedgerTests(unittest.TestCase):
 
     def test_explicitly_disputed_registry_association_remains_disputed(self):
         registry = copy.deepcopy(json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8")))
-        registry["associations"][0]["attribution_scope"] = "disputed"
-        source_id = registry["associations"][0]["source_resource_id"]
+        next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = "disputed"
+        source_id = next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
         resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == source_id)
         bundle = copy.deepcopy(EXAMPLE)
         bundle["project_id"] = f"github-repository-{resource['immutable_id']}"

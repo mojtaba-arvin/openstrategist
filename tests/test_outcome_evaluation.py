@@ -36,7 +36,7 @@ def contract():
 
 def registry_with_contract():
     registry = copy.deepcopy(REGISTRY_BASE)
-    registry["projects"][0]["objectives"] = [{
+    next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
         "objective_id": "objective-adoption", "statement": "Improve successful setup completion.",
         "target": "At least 40 percent.", "measurement_method": "Cohort-based task completion.",
         "status": "active", "measurement_contracts": [contract()],
@@ -71,12 +71,12 @@ def measurement_record(evidence_id, phase, value, *, recorded_at, sample_size, c
 
 def build_inputs(*, post_value=50.0, post_sample=15, confounders=None, include_baseline=True, disposition="executed", include_contract=True, concurrent=False, scope="project_specific"):
     registry = registry_with_contract()
-    registry["associations"][0]["attribution_scope"] = scope
+    next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = scope
     if scope == "shared":
         # A shared source cannot be declared as an objective measurement contract.
         # Keep the execution snapshot's historical contract to prove the evaluator
         # refuses to attribute later observations from a now-shared source.
-        registry["projects"][0]["objectives"][0]["measurement_contracts"] = []
+        next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]["measurement_contracts"] = []
     bundle = copy.deepcopy(EXAMPLE)
     bundle["bundle_id"] = "github-bundle:outcome-fixture"
     bundle["project_id"] = PROJECT_ID
