@@ -211,6 +211,16 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     }
     project_registry_path = root / "data" / "projects" / "registry.json"
     project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
+    cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
+    cohort_manifest = load_json(cohort_path) if cohort_path.exists() else {}
+    cohort_project_ids = {
+        item["project_id"]
+        for item in cohort_manifest.get("projects", [])
+        if isinstance(item, dict) and isinstance(item.get("project_id"), str)
+    }
+    inputs["gate1_cohort_digest"] = hashlib.sha256(
+        canonical_json(cohort_manifest).encode("utf-8")
+    ).hexdigest()
     existing_ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     existing_ledger = (
         load_evidence_ledger(existing_ledger_path, validate_schema=True)
@@ -248,7 +258,13 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     generated_at = assessment_at
     pra_run = run_pra(project_registry, analysis_evidence_ledger, portfolio_manifest, generated_at=generated_at)
     sbd_runs = [
-        run_sbd(project_registry, analysis_evidence_ledger, pra_run, project["project_id"])
+        run_sbd(
+            project_registry,
+            analysis_evidence_ledger,
+            pra_run,
+            project["project_id"],
+            manual_owner_input_allowed=project["project_id"] not in cohort_project_ids,
+        )
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
     ]
