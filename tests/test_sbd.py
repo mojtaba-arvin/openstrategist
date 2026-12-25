@@ -22,9 +22,9 @@ AS_OF = "2026-12-11T15:00:00Z"
 WINDOW = {"start": "2026-12-11T00:00:00Z", "end": "2026-12-18T00:00:00Z"}
 
 
-def registry_with_objective(*, scope="project_specific", include_objective=True):
+def registry_with_objective(*, scope="project_specific", include_objective=True, project_id: str = PROJECT_ID):
     value = copy.deepcopy(REGISTRY)
-    project = next(item for item in value["projects"] if item["project_id"] == "project-openstrategist-demo")
+    project = next(item for item in value["projects"] if item["project_id"] == project_id)
     project["objectives"] = [{
         "objective_id": "objective-adoption",
         "statement": "Improve successful completion of the declared pilot workflow.",
@@ -32,7 +32,7 @@ def registry_with_objective(*, scope="project_specific", include_objective=True)
         "measurement_method": "Cohort-based task completion observation.",
         "status": "active",
     }] if include_objective else []
-    next(item for item in value["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = scope
+    next(item for item in value["associations"] if item["project_id"] == project_id)["attribution_scope"] = scope
     return value
 
 
@@ -120,7 +120,7 @@ class SBDTests(unittest.TestCase):
         ledger = build_ledger([])
         pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
         report = run_sbd(
-            registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
+            registry, ledger, pra, project_id, manual_owner_input_allowed=False
         )
         Draft202012Validator(
             json.loads(SBD_SCHEMA.read_text(encoding="utf-8")),
@@ -136,14 +136,15 @@ class SBDTests(unittest.TestCase):
         self.assertIn("no manual owner input", report["human_boundary"].lower())
 
     def test_gateway_read_only_collection_is_distinct_from_manual_owner_input(self):
-        registry = registry_with_objective()
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id=project_id)
         ledger = build_ledger([])
         pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
         report = run_sbd(
             registry,
             ledger,
             pra,
-            PROJECT_ID,
+            project_id,
             manual_owner_input_allowed=False,
             gateway_app_read_only_allowed=True,
         )
@@ -156,7 +157,7 @@ class SBDTests(unittest.TestCase):
         self.assertEqual(source["provider"], "github")
         self.assertEqual(source["resource_type"], "repository_metadata_snapshot")
         self.assertEqual(source["access_mode"], "gateway_app_read_only")
-        self.assertIn("github:repository:1484734686", request["project_scope"]["source_resource_ids"])
+        self.assertIn("github:repository:1463819374", request["project_scope"]["source_resource_ids"])
         self.assertIn("no manual owner input", source["actor"].lower())
         self.assertIn("do not capture raw issue/pr bodies", source["privacy_boundary"].lower())
         self.assertIn("no manual owner input is requested", report["human_boundary"].lower())
