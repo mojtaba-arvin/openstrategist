@@ -559,6 +559,7 @@ def main() -> int:
     parser.add_argument("--pra-run", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--no-manual-owner-input", action="store_true")
+    parser.add_argument("--gateway-app-read-only-allowed", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -568,6 +569,7 @@ def main() -> int:
             _load(args.pra_run),
             args.project_id,
             manual_owner_input_allowed=not args.no_manual_owner_input,
+            gateway_app_read_only_allowed=args.gateway_app_read_only_allowed,
         )
         _validate(report, SBD_SCHEMA, "SBD run")
         args.output.parent.mkdir(parents=True, exist_ok=True)
