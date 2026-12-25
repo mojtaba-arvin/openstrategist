@@ -152,14 +152,8 @@ class NBATests(unittest.TestCase):
 
     def test_no_manual_owner_input_policy_blocks_evidence_gathering_recommendation(self):
         registry = registry_with_objective()
-        pra, sbd = proposal_inputs(registry, LEDGER)
-        source = sbd["next_evidence_requests"][0]["source_requirements"][0]
-        source.update({
-            "provider": "none",
-            "resource_type": "no_permitted_source",
-            "access_mode": "not_available_under_current_policy",
-            "actor": "No manual owner input is permitted; no request will be sent.",
-        })
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, LEDGER, pra, PROJECT_ID, manual_owner_input_allowed=False)
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         Draft202012Validator(
             json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
