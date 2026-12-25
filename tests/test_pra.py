@@ -53,7 +53,7 @@ class PRATests(unittest.TestCase):
         project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]
         candidate_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "source_candidate"]
         self.assertEqual(len(project_assessments), 1)
-        self.assertEqual(len(candidate_assessments), 26)
+        self.assertEqual(len(candidate_assessments), len(registry_without_objective["source_resources"]) - len(registry_without_objective["associations"]))
         for assessment in report["assessments"]:
             self.assertEqual(len(assessment["dimensions"]), 5)
             self.assertEqual({item["support_label"] for item in assessment["dimensions"]}, {"unknown"})
