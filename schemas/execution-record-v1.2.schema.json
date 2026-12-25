@@ -61,10 +61,10 @@
       ]
     },
     "policy_id": {
-      "type": "string"
+      "const": "openstrategist-owner-portfolio-gate1"
     },
     "policy_version": {
-      "type": "string"
+      "const": "1.2"
     },
     "actor": {
       "type": "object",
