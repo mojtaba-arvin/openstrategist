@@ -124,6 +124,10 @@ def _delegated_cohort_owner(
         return None
     if delegation.get("policy_id") != "openstrategist-owner-portfolio-gate1" or str(delegation.get("policy_version")) != "1.2":
         return None
+    if delegation.get("authorization_ref") != "owner-instruction:2026-12-25-complete-remaining-repository-work":
+        return None
+    if delegation.get("per_action_human_review_claimed") is not False:
+        return None
     if delegation.get("decision_record_required") is not True or delegation.get("execution_record_required") is not True:
         return None
     if delegation.get("direct_main_write_allowed") is not False:
@@ -506,6 +510,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "owner_login": delegated_owner,
             "policy_id": delegation["policy_id"],
             "policy_version": delegation["policy_version"],
+            "authorization_ref": delegation["authorization_ref"],
             "project_id": project_id,
             "source_resource_id": cohort_project["source_resource_id"],
         }
