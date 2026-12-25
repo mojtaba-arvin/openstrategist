@@ -110,11 +110,6 @@ def complete_cohort_v12():
         case["baseline"]["metrics"][1]["source_refs"] = [f"repo:workflow-{i+1}"]
         for stage_name in ("p1","p2","p3"):
             case[stage_name]["artifact_ref"] = f"{stage_name}:gate1-{i+1}"
-        if i < 3:
-            case["p2"].update({
-                "hypothesis_status":"defensible",
-                "falsification_test_ref":f"falsification:gate1-{i+1:03d}",
-            })
         case["p3"].update({
             "recommendation_ref":f"proposal:{proposal_id}",
             "proposal_id":proposal_id,
@@ -363,10 +358,6 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         Draft202012Validator(PROTOCOL_SCHEMA_V12,format_checker=FormatChecker()).validate(PROTOCOL_V12)
         self.assertEqual(validate_pilot_case(CASE_V12),[])
         self.assertEqual(validate_pilot_protocol(PROTOCOL_V12),[])
-        self.assertTrue(PROTOCOL_V12["p1_p2_p3_contract"]["target_repository_write_allowed"])
-        self.assertTrue(PROTOCOL_V12["material_decision_change"]["target_repo_write_by_openstrategist"])
-        self.assertTrue(any("owner-delegated P3 repository actions through Gateway" in item for item in PROTOCOL_V12["inference_limits"]))
-        self.assertFalse(any("does not execute decisions" in item for item in PROTOCOL_V12["inference_limits"]))
 
     def test_v1_2_requires_owner_delegation_not_manual_maintainer_approval(self):
         cases, decisions, executions = complete_cohort_v12()

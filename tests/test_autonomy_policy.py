@@ -232,13 +232,45 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         with self.assertRaises(PolicyError):
             validate_policy(weakened)
 
+
+    def test_owner_approved_merge_exceptions_are_exact_and_keep_normal_protections(self):
+        exceptions = {
+            item["exception_id"]: item
+            for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+            if item["action"] == "pull_request.merge"
+        }
+        expected = {
+            "owner-approved-issue-354-read-only-processing-workflow-merge",
+            "owner-approved-issue-354-gateway-capability-status-merge",
+            "owner-approved-issue-354-active-policy-merge",
+        }
+        self.assertEqual(set(exceptions), expected)
+        for exception_id, exception in exceptions.items():
+            context = {
+                "head_branch": "feat/issue-354-gate1-v1-2-owner-delegation",
+                "base_branch": "main", "head_repo_id": 101, "head_sha": "b" * 40,
+                "base_sha": "a" * 40, "project_id": "project-openstrategist-demo",
+                "proposal_id": "decision-proposal:sha256:" + "1" * 64,
+                "idempotency_key": "issue-354-merge-" + exception_id,
+                "input_evidence_ids": ["ev-1"], "required_checks_state": "success",
+                "protection_verified": True, "review_threads_resolved": True,
+                "mergeable": True, "admin_override": False,
+                "changed_paths": [exception["path"]],
+                "governance_exception_id": exception_id,
+            }
+            result = evaluate_action(
+                PRODUCTION_POLICY, REPOSITORY, "pull_request.merge",
+                actor_id=6056661, context=context,
+            )
+            self.assertTrue(result["allowed"], result["reason"])
+
     def test_production_policy_explicitly_allows_normal_governed_merge_and_gateway_workflows(self):
         Draft202012Validator(SCHEMA).validate(PRODUCTION_POLICY)
         self.assertTrue(PRODUCTION_POLICY["merge"]["enabled"])
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 7)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 10)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
         issue_354 = {
             (item["path"], item["action"], item["exception_id"])
@@ -258,6 +290,13 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
              "owner-approved-issue-354-active-policy-pr"),
             ("policies/autonomy/v1/self-owned-pilot.json", "branch.update",
              "owner-approved-issue-354-active-policy-update"),
+
+            (".github/workflows/openstrategist-evidence-processing.yml", "pull_request.merge",
+             "owner-approved-issue-354-read-only-processing-workflow-merge"),
+            (".github/agent-capability-status.md", "pull_request.merge",
+             "owner-approved-issue-354-gateway-capability-status-merge"),
+            ("policies/autonomy/v1/self-owned-pilot.json", "pull_request.merge",
+             "owner-approved-issue-354-active-policy-merge"),
         })
         self.assertIn("branch.delete", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertNotIn("branch.delete", PRODUCTION_POLICY["operations"]["denied"])
