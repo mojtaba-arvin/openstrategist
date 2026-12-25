@@ -23,6 +23,8 @@ Every evidence reference carries:
 
 The collector now captures a query hash over the exact normalized GET request URL, GitHub API version, repository identity, page bound, coverage result, and final pagination cursor. Before a captured hash is accepted, the verifier checks that the descriptor's repository ID, registry locator, HTTP method, API version, endpoint path, endpoint parameters, scope, coverage status, reason, and cursor agree with the evidence and bundle. The hash identifies the request contract and pagination boundary; it is not a signature of GitHub's response body. The normalized payload digest is the result hash.
 
+Exact-resource captures such as `exact:pull_request:<number>` and `exact:issue:<number>` are accepted only when the evidence object's type and payload number match the scope and the captured request URL resolves to that exact resource endpoint. An exact capture never widens into a repository-wide collection scope.
+
 ## Legacy evidence
 
 The accepted 20-repository corpus predates captured query hashes. A legacy query hash may be reconstructed only for the pinned collector contract \`0.1.0\` and only from the known endpoint/parameter contract plus the stored coverage status, reason, and cursor. Such a hash is labelled \`reconstructed\`, never \`captured\`. Unknown collector versions, missing scope mappings, or missing coverage records block the claim.
