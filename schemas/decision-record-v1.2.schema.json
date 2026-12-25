@@ -1,0 +1,607 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/decision-record-v1.2.schema.json",
+  "title": "OpenStrategist Owner-Delegated Decision Record v1.2",
+  "description": "An owner disposition of an immutable Decision Proposal, explicitly bound to a project repository, action class, measurement contract, and bounded Gate 1 delegation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision_id",
+    "proposal_id",
+    "proposal_version",
+    "project_id",
+    "disposition",
+    "owner_status",
+    "decision_owner",
+    "recorded_at",
+    "decision_at",
+    "rationale",
+    "selected_option_id",
+    "modification_summary",
+    "rejected_alternatives",
+    "dissent",
+    "override_of",
+    "review_trigger",
+    "authorization_refs",
+    "evidence_refs",
+    "not_reviewed_reason",
+    "repository_scope",
+    "allowed_action_class",
+    "measurement_contract_ref",
+    "measurement_contract_sha256",
+    "delegation_ref",
+    "delegation_version",
+    "policy_id",
+    "policy_version",
+    "execution_bounds"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.2"
+    },
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposal_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposal_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "disposition": {
+      "enum": [
+        "accepted",
+        "modified",
+        "rejected",
+        "deferred",
+        "no_action",
+        "not_reviewed"
+      ]
+    },
+    "owner_status": {
+      "enum": [
+        "assigned",
+        "unassigned"
+      ]
+    },
+    "decision_owner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor_id",
+            "role"
+          ],
+          "properties": {
+            "actor_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decision_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "selected_option_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "modification_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rejected_alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "option_id",
+          "rationale"
+        ],
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "dissent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actor_ref",
+          "position",
+          "rationale"
+        ],
+        "properties": {
+          "actor_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "position": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "override_of": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "description",
+            "owner_ref",
+            "target_at"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "date",
+                "metric",
+                "event",
+                "manual_review"
+              ]
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "authorization_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "References to separate authorization records; never an authorization grant by this Decision Record."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "not_reviewed_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "repository_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository_id",
+        "full_name",
+        "default_branch",
+        "visibility",
+        "relationship",
+        "project_id"
+      ],
+      "properties": {
+        "repository_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "full_name": {
+          "type": "string",
+          "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
+        },
+        "default_branch": {
+          "const": "main"
+        },
+        "visibility": {
+          "const": "public"
+        },
+        "relationship": {
+          "const": "primary"
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "allowed_action_class": {
+      "enum": [
+        "prioritize",
+        "scope",
+        "maintenance",
+        "release",
+        "stop_continue"
+      ]
+    },
+    "measurement_contract_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "measurement_contract_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "delegation_ref": {
+      "const": "data/projects/gate1-cohort-v1.json#delegation"
+    },
+    "delegation_version": {
+      "const": "1.2"
+    },
+    "policy_id": {
+      "const": "openstrategist-owner-portfolio-gate1"
+    },
+    "policy_version": {
+      "const": "1.2"
+    },
+    "execution_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_files_per_pr",
+        "max_lines_per_pr",
+        "max_changes_per_cycle",
+        "max_prs_per_cycle",
+        "max_prs_per_project",
+        "max_concurrent_projects",
+        "auto_merge_after_checks",
+        "require_all_checks_success",
+        "require_review_threads_resolved",
+        "allowed_paths",
+        "prohibited_operations",
+        "stop_conditions"
+      ],
+      "properties": {
+        "max_files_per_pr": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "max_lines_per_pr": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "max_changes_per_cycle": {
+          "const": 3
+        },
+        "max_prs_per_cycle": {
+          "const": 2
+        },
+        "max_prs_per_project": {
+          "const": 1
+        },
+        "max_concurrent_projects": {
+          "const": 2
+        },
+        "auto_merge_after_checks": {
+          "const": true
+        },
+        "require_all_checks_success": {
+          "const": true
+        },
+        "require_review_threads_resolved": {
+          "const": true
+        },
+        "allowed_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "prohibited_operations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stop_conditions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "owner_status": {
+            "const": "assigned"
+          }
+        },
+        "required": [
+          "owner_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_owner": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner_status": {
+            "const": "unassigned"
+          }
+        },
+        "required": [
+          "owner_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_owner": {
+            "type": "null"
+          },
+          "disposition": {
+            "const": "not_reviewed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "not_reviewed"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_at": {
+            "type": "null"
+          },
+          "not_reviewed_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "decision_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "not_reviewed_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "enum": [
+              "accepted",
+              "modified"
+            ]
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected_option_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "modified"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "modification_summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "deferred"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "review_trigger": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "no_action"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "selected_option_id": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner_status": {
+            "const": "assigned"
+          }
+        },
+        "required": [
+          "owner_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision_owner": {
+            "properties": {
+              "actor_id": {
+                "const": "6056661"
+              },
+              "role": {
+                "const": "repository_owner"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "enum": [
+              "accepted",
+              "modified"
+            ]
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "properties": {
+          "repository_scope": {
+            "type": "object"
+          },
+          "allowed_action_class": {
+            "enum": [
+              "prioritize",
+              "scope",
+              "maintenance",
+              "release",
+              "stop_continue"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$comment": "Canonical schema identifier follows the repository's published Evidence Bundle schema URI convention."
+}
