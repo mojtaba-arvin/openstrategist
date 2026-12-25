@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/openstrategist-evidence-processing.yml"
       - "data/ingestion/github/**"
       - "data/projects/registry.json"
       - "data/projects/gate1-cohort-v1.json"
