@@ -23,6 +23,10 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
 EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
+EXECUTION_RECORD_SCHEMA_PATHS = {
+    "1.1": EXECUTION_RECORD_SCHEMA,
+    "1.2": ROOT / "schemas" / "execution-record-v1.2.schema.json",
+}
 EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
 DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
 DEFAULT_PROJECT_REGISTRY = ROOT / "data" / "projects" / "registry.json"
@@ -33,6 +37,10 @@ PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schem
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 DEFAULT_DECISION_RECORDS_DIR = ROOT / "data" / "decision-records"
 DECISION_RECORD_SCHEMA = ROOT / "schemas" / "decision-record.schema.json"
+DECISION_RECORD_SCHEMA_PATHS = {
+    "1.0": DECISION_RECORD_SCHEMA,
+    "1.2": ROOT / "schemas" / "decision-record-v1.2.schema.json",
+}
 
 
 class ExecutionPlanError(ValueError):
@@ -47,6 +55,26 @@ def _load(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ExecutionPlanError(f"{path}: expected a JSON object")
     return value
+
+
+def _validate_versioned_record(record: dict[str, Any], schema_paths: dict[str, Path], label: str) -> dict[str, Any]:
+    version = str(record.get("schema_version", ""))
+    schema_path = schema_paths.get(version)
+    if schema_path is None:
+        raise ExecutionPlanError(f"{label}_schema_version_unsupported")
+    schema = _load(schema_path)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(record))
+    if errors:
+        raise ExecutionPlanError(f"{label}_invalid: {errors[0].message}")
+    return record
+
+
+def validate_execution_record(record: dict[str, Any]) -> dict[str, Any]:
+    return _validate_versioned_record(record, EXECUTION_RECORD_SCHEMA_PATHS, "execution_record")
+
+
+def validate_decision_record(record: dict[str, Any]) -> dict[str, Any]:
+    return _validate_versioned_record(record, DECISION_RECORD_SCHEMA_PATHS, "decision_record")
 
 
 def _sha(value: Any) -> str | None:
@@ -88,11 +116,11 @@ def load_execution_ledger(path: str | Path = DEFAULT_EXECUTION_LEDGER) -> dict[s
     actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
     if ledger.get("ledger_digest") != actual:
         raise ExecutionPlanError("execution ledger digest mismatch")
-    record_schema = _load(EXECUTION_RECORD_SCHEMA)
     for record in ledger["records"]:
-        record_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
-        if record_errors:
-            raise ExecutionPlanError(f"execution ledger contains invalid record: {record_errors[0].message}")
+        try:
+            validate_execution_record(record)
+        except ExecutionPlanError as exc:
+            raise ExecutionPlanError(f"execution ledger contains invalid record: {exc}") from None
     return ledger
 
 
@@ -125,12 +153,13 @@ def load_proposal_history(path: str | Path = DEFAULT_PROPOSAL_HISTORY) -> dict[s
 
 
 def _validate_decision_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    schema = _load(DECISION_RECORD_SCHEMA)
-    validator = Draft202012Validator(schema, format_checker=FormatChecker())
     identifiers = set()
     for record in records:
-        errors = list(validator.iter_errors(record))
-        if errors or record["decision_id"] in identifiers:
+        try:
+            validate_decision_record(record)
+        except ExecutionPlanError:
+            raise ExecutionPlanError("decision_record_invalid") from None
+        if record["decision_id"] in identifiers:
             raise ExecutionPlanError("decision_record_invalid")
         identifiers.add(record["decision_id"])
     return records
@@ -519,14 +548,12 @@ def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> d
     errors = list(Draft202012Validator(schema).iter_errors(ledger))
     if errors:
         raise ExecutionPlanError(f"execution ledger schema validation failed: {errors[0].message}")
-    record_schema = _load(EXECUTION_RECORD_SCHEMA)
-    errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
-    if errors:
-        raise ExecutionPlanError(f"execution record schema validation failed: {errors[0].message}")
+    validate_execution_record(record)
     for existing_record in ledger["records"]:
-        existing_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(existing_record))
-        if existing_errors:
-            raise ExecutionPlanError(f"existing execution record is invalid: {existing_errors[0].message}")
+        try:
+            validate_execution_record(existing_record)
+        except ExecutionPlanError as exc:
+            raise ExecutionPlanError(f"existing execution record is invalid: {exc}") from None
     existing = next((item for item in ledger["records"] if item["idempotency_key"] == record["idempotency_key"]), None)
     if existing is not None:
         if existing == record:
