@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from scripts.execution_controller import ExecutionPlanError, build_owner_delegated_execution_record
 from scripts.pilot_protocol import validate_pilot_case, validate_pilot_cohort, validate_pilot_protocol
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -388,6 +390,71 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         bad_decisions=copy.deepcopy(decisions)
         bad_decisions[decision_ref]["selected_option_id"]="different-option"
         self.assertTrue(any("selected-option" in error for error in validate_pilot_cohort(cases,bad_decisions,executions)))
+
+    def test_owner_delegated_execution_record_builder_enforces_contract_and_change_bounds(self):
+        cases, decisions, _ = complete_cohort_v12()
+        case = cases[0]
+        decision_ref = case["owner_delegated_execution"]["decision_record_ref"]
+        decision = copy.deepcopy(decisions[decision_ref])
+        contract = {
+            "indicator_id":"delivery-throughput",
+            "metric":"Merged pull requests in the registered measurement window",
+            "unit":"count",
+            "source_resource_id":f"github:repository:{case['owner_delegated_execution']['repository_id']}",
+        }
+        contract_sha = hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest()
+        contract_ref = f"contract:{case['project']['project_id']}:delivery-throughput"
+        decision["measurement_contract_ref"] = contract_ref
+        decision["measurement_contract_sha256"] = contract_sha
+        record = build_owner_delegated_execution_record(
+            decision,
+            decision_record_ref=decision_ref,
+            repository={"id":case["owner_delegated_execution"]["repository_id"],"full_name":case["owner_delegated_execution"]["repository_full_name"],"default_branch":"main","visibility":"public"},
+            actor={"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+            action="pull_request.merge",
+            request_id="gate1-test-request-001",
+            event_type="pull_request_merged",
+            event_at="2026-12-27T09:30:00Z",
+            source_sha="c"*40,
+            base_sha="b"*40,
+            head_sha="c"*40,
+            merge_sha="d"*40,
+            changed_paths=["src/maintenance.py","tests/test_maintenance.py"],
+            changed_lines=120,
+            checks=[{"name":"ci","status":"completed","conclusion":"success","run_id":9001,"html_url":"https://github.com/mojtaba-arvin/sample-project/actions/runs/9001","head_sha":"c"*40}],
+            input_evidence_ids=["evidence:baseline:001"],
+            hypothesis_ids=["hypothesis:gate1:project-001"],
+            measurement_contracts=[contract],
+            pull_request_number=101,
+            pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
+            result={"review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
+        )
+        self.assertEqual(record["schema_version"],"1.2")
+        self.assertTrue(record["target_repo_write_performed"])
+        with self.assertRaises(ExecutionPlanError):
+            build_owner_delegated_execution_record(
+                decision,
+                decision_record_ref=decision_ref,
+                repository={"id":case["owner_delegated_execution"]["repository_id"],"full_name":case["owner_delegated_execution"]["repository_full_name"],"default_branch":"main","visibility":"public"},
+                actor={"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+                action="pull_request.merge",
+                request_id="gate1-test-request-002",
+                event_type="pull_request_merged",
+                event_at="2026-12-27T09:30:00Z",
+                source_sha="c"*40,
+                base_sha="b"*40,
+                head_sha="c"*40,
+                merge_sha="d"*40,
+                changed_paths=["src/maintenance.py"],
+                changed_lines=501,
+                checks=[{"name":"ci","status":"completed","conclusion":"success","run_id":9002,"html_url":"https://github.com/mojtaba-arvin/sample-project/actions/runs/9002","head_sha":"c"*40}],
+                input_evidence_ids=["evidence:baseline:001"],
+                hypothesis_ids=["hypothesis:gate1:project-001"],
+                measurement_contracts=[contract],
+                pull_request_number=101,
+                pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
+                result={"review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
+            )
 
     def test_gate1_never_claims_causality_or_business_outcomes(self):
         case=copy.deepcopy(CASE)
