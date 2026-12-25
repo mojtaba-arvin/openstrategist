@@ -72,7 +72,7 @@ def _is_sha256(value: Any) -> bool:
 
 def _exact_resource_scope_matches_record(scope: Any, record: dict[str, Any]) -> bool:
     """Accept an exact issue/PR capture only for the matching immutable resource."""
-    match = re.fullmatch(r"exact:(issue|pull_request):(\\d+)", str(scope or ""))
+    match = re.fullmatch(r"exact:(issue|pull_request):(\d+)", str(scope or ""))
     if match is None:
         return False
     object_type, number = match.groups()
@@ -133,7 +133,7 @@ def _captured_query_descriptor_errors(
         errors.append("query_request_url_invalid")
         return errors
 
-    exact_resource = re.fullmatch(r"exact:(issue|pull_request):(\\d+)", str(scope or ""))
+    exact_resource = re.fullmatch(r"exact:(issue|pull_request):(\d+)", str(scope or ""))
     contract = QUERY_CONTRACT.get(scope)
     if exact_resource is not None:
         object_type, number = exact_resource.groups()
