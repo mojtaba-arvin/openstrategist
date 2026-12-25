@@ -1,9 +1,10 @@
 from __future__ import annotations
 import json, shutil, subprocess, sys, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 from scripts.process_ingestion import build_projection, collect_decision_claim_bundle_paths
 from scripts.decision_claims import build_decision_claim_manifest
-from scripts.evidence_ledger import build_ledger
+from scripts.evidence_ledger import build_analysis_ledger, build_ledger
 from scripts.evidence_ledger_storage import write_evidence_ledger_storage
 from scripts.source_candidates import build_github_repository_candidate
 
@@ -59,6 +60,57 @@ def prepare_isolated_root(root: Path) -> Path:
     return root
 
 class IngestionProcessingTests(unittest.TestCase):
+    def test_analysis_ledger_excludes_quarantined_bundles_without_mutating_canonical_ledger(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = sample_bundle()
+            second = sample_bundle()
+            second["bundle_id"] = "github-bundle:test-2"
+            second["evidence"][0]["evidence_id"] = "github:sha256:test-evidence-2"
+            first_path = root / "first.json"
+            second_path = root / "second.json"
+            first_path.write_text(json.dumps(first), encoding="utf-8")
+            second_path.write_text(json.dumps(second), encoding="utf-8")
+
+            canonical = build_ledger([first_path, second_path])
+            analysis = build_analysis_ledger(canonical, ["github-bundle:test-1"])
+
+            self.assertEqual(canonical["summary"]["bundle_count"], 2)
+            self.assertEqual(canonical["summary"]["record_count"], 2)
+            self.assertEqual(analysis["summary"]["bundle_count"], 1)
+            self.assertEqual(analysis["summary"]["record_count"], 1)
+            self.assertEqual([item["bundle_id"] for item in analysis["bundles"]], ["github-bundle:test-2"])
+            self.assertEqual([item["evidence_id"] for item in analysis["records"]], ["github:sha256:test-evidence-2"])
+            self.assertNotEqual(analysis["ledger_digest"], canonical["ledger_digest"])
+
+    def test_projection_excludes_quarantined_bundle_from_decision_analysis(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = prepare_isolated_root(Path(temporary) / "repository")
+            evidence_dir = Path(temporary) / "evidence"
+            candidate_dir = Path(temporary) / "candidates"
+            evidence_dir.mkdir()
+            candidate_dir.mkdir()
+            (evidence_dir / "bundle.json").write_text(json.dumps(sample_bundle()), encoding="utf-8")
+            resolution = {
+                "schema_version": "1.0",
+                "resolution_digest": "sha256:" + "f" * 64,
+                "quarantined_bundle_ids": ["github-bundle:test-1"],
+                "quarantined_evidence_ids": ["github:sha256:test-evidence"],
+                "summary": {"bundle_count": 1, "record_count": 1},
+            }
+            with patch("scripts.process_ingestion.load_provenance_resolutions", return_value=resolution):
+                projection = build_projection(
+                    evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z"
+                )
+
+            self.assertEqual(projection["summary"]["ledger_record_count"], 1)
+            self.assertEqual(projection["summary"]["analysis_ledger_record_count"], 0)
+            self.assertEqual(projection["summary"]["quarantined_bundle_excluded_count"], 1)
+            self.assertEqual(projection["summary"]["quarantined_record_excluded_count"], 1)
+            self.assertEqual(projection["analysis_evidence_ledger"]["excluded_quarantined_bundle_ids"], ["github-bundle:test-1"])
+            self.assertEqual(projection["decision_claims"]["summary"]["blocked_claim_count"], 0)
+            self.assertEqual(projection["decision_output_audit"]["status"], "passed")
+
     def test_projection_is_deterministic_for_same_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = prepare_isolated_root(Path(temporary) / "repository")
@@ -185,7 +237,7 @@ class IngestionProcessingTests(unittest.TestCase):
             imported_path.write_text(json.dumps(imported), encoding="utf-8")
 
             ledger = build_ledger([existing_path, imported_path])
-            decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path])
+            decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path], excluded_bundle_ids={"github-bundle:historical"})
             pra_run = {
                 "schema_version": "1.0",
                 "protocol": "project-reality-assessment",
@@ -215,6 +267,7 @@ class IngestionProcessingTests(unittest.TestCase):
                 generated_at="2026-12-11T00:00:00Z",
             )
             claim = manifest["claims"][0]
+            self.assertEqual([path.name for path in decision_bundle_paths], ["imported.json"])
             self.assertEqual(claim["evidence_refs"][0]["evidence_id"], "github:sha256:historical-evidence")
             self.assertEqual(
                 claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"],
