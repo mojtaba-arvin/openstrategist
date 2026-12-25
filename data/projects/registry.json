@@ -1077,11 +1077,11 @@
       "association_id": "association-gate1-agent-native-primary",
       "source_resource_id": "github:repository:1459775151",
       "project_id": "project-agent-native",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has made explicit runtime and backend decisions and is actively completing T02 capacity evidence.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has made explicit runtime and backend decisions and is actively completing T02 capacity evidence.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/agent-native/blob/490bc70d8564ca88176e70d6e8749cd12fe8e3c9/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1093,11 +1093,11 @@
       "association_id": "association-gate1-ai-service-marketplace-primary",
       "source_resource_id": "github:repository:1463819374",
       "project_id": "project-ai-service-marketplace",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The README describes a full-scope marketplace and an MVP ready for a first production pilot; repeatable market value remains to be validated.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The README describes a full-scope marketplace and an MVP ready for a first production pilot; repeatable market value remains to be validated.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/ai-service-marketplace/blob/dc32da0efeeddf7ae965557fb0d0577fc716bd7c/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1109,11 +1109,11 @@
       "association_id": "association-gate1-android-sim-call-recorder-primary",
       "source_resource_id": "github:repository:1461659929",
       "project_id": "project-android-sim-call-recorder",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has specified the SDK, debug APK, reproducible build, and simpler onboarding deliverables; active engineering work remains.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has specified the SDK, debug APK, reproducible build, and simpler onboarding deliverables; active engineering work remains.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/android-sim-call-recorder/blob/88fdf89ab435c17f9df407f340e7da3b914f50c7/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1125,11 +1125,11 @@
       "association_id": "association-gate1-data-to-decision-copilot-primary",
       "source_resource_id": "github:repository:1467436189",
       "project_id": "project-data-to-decision-copilot",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The repository defines a local-first product and its execution constraints; no external value/adoption validation is claimed.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The repository defines a local-first product and its execution constraints; no external value/adoption validation is claimed.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/data-to-decision-copilot/blob/7a442119894164ec107e2a1165a69a831a6c00fa/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1141,11 +1141,11 @@
       "association_id": "association-gate1-demand-forecast-kit-primary",
       "source_resource_id": "github:repository:1467434739",
       "project_id": "project-demand-forecast-kit",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has explicitly set a NO-GO gate pending licensed retail and supply-chain datasets; this is a validation-stage project.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has explicitly set a NO-GO gate pending licensed retail and supply-chain datasets; this is a validation-stage project.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/demand-forecast-kit/blob/8c5f823ba4c73659f3d3d7f69df8eb195a23ebd8/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1157,11 +1157,11 @@
       "association_id": "association-gate1-fastfeed-primary",
       "source_resource_id": "github:repository:1482064690",
       "project_id": "project-fastfeed",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner-authored README defines a stable static publishing surface; current obligations center on reliability, performance, compatibility, and self-hosted delivery.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner-authored README defines a stable static publishing surface; current obligations center on reliability, performance, compatibility, and self-hosted delivery.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/fastfeed/blob/5b4f35984a22c4688c84609a78f10f0b7c743230/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1173,11 +1173,11 @@
       "association_id": "association-gate1-github-repository-bootstrap-primary",
       "source_resource_id": "github:repository:1486049318",
       "project_id": "project-github-repository-bootstrap",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The template is a reusable portfolio standard; current work is compatibility, rollout, and validator maintenance rather than a new end-user product direction.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The template is a reusable portfolio standard; current work is compatibility, rollout, and validator maintenance rather than a new end-user product direction.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/87e4b24b66f2ec32579ffb099c55993c74da0e25/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1189,11 +1189,11 @@
       "association_id": "association-gate1-health-monitoring-helmet-primary",
       "source_resource_id": "github:repository:1468247139",
       "project_id": "project-health-monitoring-helmet",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has declared software complete before hardware acceptance; the remaining software obligation is reliability, compatibility, and support during hardware transition.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has declared software complete before hardware acceptance; the remaining software obligation is reliability, compatibility, and support during hardware transition.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/39e1a4e780dff50a879d59931709261e569abf85/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1205,11 +1205,11 @@
       "association_id": "association-gate1-ios-sim-call-recorder-primary",
       "source_resource_id": "github:repository:1462722944",
       "project_id": "project-ios-sim-call-recorder",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The iOS README defines a distinct platform-specific project; its pre-release implementation and evidence requirements are actively being developed.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The iOS README defines a distinct platform-specific project; its pre-release implementation and evidence requirements are actively being developed.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/ios-sim-call-recorder/blob/779bce99a211e05201d5f4366f0d9be28484e88a/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1221,11 +1221,11 @@
       "association_id": "association-gate1-open-ielts-strategy-primary",
       "source_resource_id": "github:repository:1466261132",
       "project_id": "project-open-ielts-strategy",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has specified NotebookLM as a permanent product capability; the project is still validating the learning workflow and reusable delivery model.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has specified NotebookLM as a permanent product capability; the project is still validating the learning workflow and reusable delivery model.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/open-ielts-strategy/blob/ff307525ebec6a449f48eebd9aca1acec77798b8/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1237,11 +1237,11 @@
       "association_id": "association-gate1-phdnews-md-primary",
       "source_resource_id": "github:repository:1493661212",
       "project_id": "project-phdnews-md",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has declared the Markdown database canonical and Gatsby retired; remaining work is source reconciliation, compatibility, and consumer transition rather than new product direction.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The owner has declared the Markdown database canonical and Gatsby retired; remaining work is source reconciliation, compatibility, and consumer transition rather than new product direction.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/phdnews-md/blob/e3a7600cc8d4e8f63819fe27fff3b5f57e3c53d6/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
@@ -1253,11 +1253,11 @@
       "association_id": "association-gate1-video-service-primary",
       "source_resource_id": "github:repository:340950715",
       "project_id": "project-video-service",
-      "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The repository defines a self-hostable video service and an active provider architecture/acceptance roadmap.",
+      "rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README is supporting source-declared evidence for purpose and scope; it does not automatically create the project identity or association, and the mapping does not assert customer value or market validation. The repository defines a self-hostable video service and an active provider architecture/acceptance roadmap.",
       "provenance": {
-        "kind": "verified_mapping",
-        "reference": "https://github.com/mojtaba-arvin/video-service/blob/1c01ae1a646563a555b5839e0ada52b2c5b8016e/README.md",
-        "recorded_at": "2026-12-25T05:49:30.412Z"
+        "kind": "human_declared",
+        "reference": "owner-instruction:2026-12-25",
+        "recorded_at": "2026-12-25T05:59:26.565Z"
       },
       "version": 1,
       "effective_from": "2026-12-25T05:49:30.412Z",
