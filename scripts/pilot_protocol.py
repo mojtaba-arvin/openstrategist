@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
 
@@ -355,6 +356,18 @@ def _validate_owner_delegated_links(
         if decision.get("disposition") not in {"accepted", "modified"}:
             errors.append("Decision Record does not contain an accepted or modified owner disposition")
     if execution.get("schema_version") == "1.2":
+        contract_ref = decision.get("measurement_contract_ref")
+        contract_matches = [
+            contract for contract in execution.get("measurement_contracts", [])
+            if contract_ref in {contract.get("contract_ref"), contract.get("ref"), contract.get("indicator_id")}
+            or (contract.get("indicator_id") and contract_ref.endswith(":" + str(contract["indicator_id"])))
+        ]
+        if len(contract_matches) != 1:
+            errors.append("Execution Record does not contain exactly one copy of the registered measurement contract")
+        else:
+            canonical_contract = json.dumps(contract_matches[0], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            if hashlib.sha256(canonical_contract).hexdigest() != decision.get("measurement_contract_sha256"):
+                errors.append("registered measurement contract digest does not match the Decision Record")
         comparisons = {
             "decision_id": decision.get("decision_id"),
             "decision_record_ref": delegated.get("decision_record_ref"),
