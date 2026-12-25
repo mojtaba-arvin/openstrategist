@@ -136,7 +136,7 @@ class IngestionProcessingTests(unittest.TestCase):
             root = prepare_isolated_root(Path(temporary) / "repository", project_id=project_id)
             cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
             cohort_manifest = json.loads(
-                (ROOT / "data" / "projects" / "gate1-cohort-v1.json").read_text(encoding="utf-8")
+                cohort_path.read_text(encoding="utf-8")
             )
             cohort_manifest["projects"] = [
                 item for item in cohort_manifest["projects"] if item["project_id"] == project_id
