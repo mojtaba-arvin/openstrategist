@@ -117,7 +117,7 @@ class SBDTests(unittest.TestCase):
 
     def test_no_manual_owner_input_policy_does_not_request_a_human_report(self):
         registry = registry_with_objective()
-        ledger = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
+        ledger = build_ledger([])
         pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
         report = run_sbd(
             registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
