@@ -291,7 +291,7 @@
           "const": false
         },
         "only_owner_action": {
-          "const": "provide_standing_delegation_for_bounded_p3_actions"
+          "const": "install_read_only_github_app"
         },
         "record_exclusion_reasons": {
           "const": true
