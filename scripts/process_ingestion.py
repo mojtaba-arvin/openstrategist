@@ -319,6 +319,16 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "sbd_run_count": len(sbd_runs),
             "sbd_candidate_count": sum(len(item["candidates"]) for item in sbd_runs),
             "nba_proposal_count": len(nba_proposals),
+            "gate1_cohort_project_count": len(cohort_project_ids),
+            "nba_policy_blocked_request_count": sum(
+                1 for proposal in nba_proposals
+                for request in proposal.get("evidence_requests", [])
+                if request.get("disposition") == "blocked_by_policy"
+            ),
+            "nba_insufficient_evidence_proposal_count": sum(
+                1 for proposal in nba_proposals
+                if proposal.get("comparison_result") == "insufficient_evidence_to_recommend"
+            ),
             "decision_claim_count": decision_claims["summary"]["claim_count"],
             "decision_claims_captured": decision_claims["summary"]["captured_query_claim_count"],
             "decision_claims_reconstructed": decision_claims["summary"]["reconstructed_query_claim_count"],
