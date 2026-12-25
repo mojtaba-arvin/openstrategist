@@ -100,7 +100,7 @@ def validate_policy(policy: Any) -> None:
         if (
             not isinstance(path, str) or not path or path.startswith("/")
             or ".." in path.split("/") or any(char in path for char in "*?[]{}")
-            or action_name not in {"branch.update", "pull_request.create"}
+            or action_name not in {"branch.update", "pull_request.create", "pull_request.merge"}
         ):
             raise PolicyError("path exceptions require an exact repository-relative path and supported action")
         exception_key = (path, action_name)
@@ -138,6 +138,13 @@ def validate_policy(policy: Any) -> None:
                 ".github/agent-capability-status.md",
                 "branch.update",
                 "owner-approved-issue-354-gateway-capability-status-update",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+            ),
+
+            (
+                "policies/autonomy/v1/self-owned-pilot.json",
+                "pull_request.merge",
+                "owner-approved-issue-354-active-policy-merge",
                 "https://github.com/mojtaba-arvin/openstrategist/issues/354",
             ),
             (

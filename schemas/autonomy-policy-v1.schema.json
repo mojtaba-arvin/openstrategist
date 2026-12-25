@@ -145,7 +145,8 @@
               "action": {
                 "enum": [
                   "branch.update",
-                  "pull_request.create"
+                  "pull_request.create",
+                  "pull_request.merge"
                 ]
               },
               "exception_id": {

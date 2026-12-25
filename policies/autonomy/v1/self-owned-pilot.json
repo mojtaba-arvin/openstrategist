@@ -102,6 +102,15 @@
         "approved_by": 6056661,
         "approved_at": "2026-12-25T09:34:00Z",
         "rationale": "One-time owner-authorized branch update to correct the target-specific Gateway capability record using live GH-022 qualification evidence; no credentials or private operational values are included."
+      },
+      {
+        "path": "policies/autonomy/v1/self-owned-pilot.json",
+        "action": "pull_request.merge",
+        "exception_id": "owner-approved-issue-354-active-policy-merge",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-25T09:34:00Z",
+        "rationale": "Standing owner authorization permits normal protected pull request merges after every required check succeeds; this exact exception adds no bypass, direct main write, or protection change."
       }
     ]
   },
