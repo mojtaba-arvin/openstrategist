@@ -587,6 +587,8 @@ def build_owner_delegated_execution_record(
         or scope.get("repository_id") != repository.get("id")
         or scope.get("full_name") != repository.get("full_name")
         or scope.get("project_id") != decision_record.get("project_id")
+        or repository.get("default_branch") != "main"
+        or repository.get("visibility") != "public"
     ):
         raise ExecutionPlanError("owner_delegated_decision_scope_invalid")
     action_class = decision_record.get("allowed_action_class")
