@@ -166,13 +166,22 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         request["attempt_count"] = len(matches) + 1
         previous_signal_ids = set(matches[-1].get("upstream", {}).get("bottleneck_signal_evidence_ids", [])) if matches else set()
         new_signal_ids = sorted(set(project_signal_evidence_ids) - previous_signal_ids)
-        if not matches:
+        policy_blocked = any(
+            source.get("access_mode") == "not_available_under_current_policy"
+            for source in request.get("source_requirements", [])
+        )
+        if policy_blocked:
+            request["disposition"] = "blocked_by_policy"
+            request["new_qualifying_evidence_ids"] = []
+        elif not matches:
             request["disposition"] = "new"
+            request["new_qualifying_evidence_ids"] = new_signal_ids
         elif new_signal_ids:
             request["disposition"] = "new_qualifying_evidence"
+            request["new_qualifying_evidence_ids"] = new_signal_ids
         else:
             request["disposition"] = "terminal_no_new_qualifying_evidence"
-        request["new_qualifying_evidence_ids"] = new_signal_ids
+            request["new_qualifying_evidence_ids"] = []
     hypothesis_objectives = {item["objective_id"] for item in hypotheses}
     if len(objectives) == 1:
         objective = objectives[0]
@@ -260,8 +269,22 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             for item in requests
         ) or "No specific evidence request is available; preserve the evidence gap."
         terminal_requests = [item for item in requests if item["disposition"] == "terminal_no_new_qualifying_evidence"]
-        actionable_requests = [item for item in requests if item["disposition"] != "terminal_no_new_qualifying_evidence"]
-        if terminal_requests and not actionable_requests:
+        policy_blocked_requests = [item for item in requests if item["disposition"] == "blocked_by_policy"]
+        actionable_requests = [
+            item for item in requests
+            if item["disposition"] not in {"terminal_no_new_qualifying_evidence", "blocked_by_policy"}
+        ]
+        if policy_blocked_requests and not actionable_requests:
+            comparison_result = "insufficient_evidence_to_recommend"
+            problem_statement = (
+                "No permitted evidence collection path is available under the cohort's no-manual-owner-input policy. "
+                "No manual owner request or intervention is issued; preserve missingness and report inconclusive."
+            )
+            recommended_option_id = None
+            expected_mechanism = "No collection or intervention is initiated; only already-persisted permitted evidence may change this result."
+            leading = ["A permitted, already-persisted, project-attributed objective signal becomes available."]
+            lagging = ["No outcome is claimed until a valid baseline and counterfactual are established."]
+        elif terminal_requests and not actionable_requests:
             comparison_result = "terminal_repeated_evidence_request"
             problem_statement = "The same evidence request has already been attempted and no new qualifying project-specific bottleneck signal has arrived. Stop automatic re-collection; preserve insufficient evidence and defer/no-action."
             recommended_option_id = None
