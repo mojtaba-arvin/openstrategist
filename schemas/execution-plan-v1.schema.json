@@ -33,7 +33,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.1"
+      "enum": [
+        "1.1",
+        "1.2"
+      ]
     },
     "execution_id": {
       "type": "string",
@@ -335,6 +338,235 @@
       "items": {
         "type": "string"
       }
+    },
+    "owner_delegated_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "action_class",
+        "cycle_id",
+        "case_ref",
+        "target_repository",
+        "changed_paths",
+        "changed_lines"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "pull_request.merge",
+            "issue.update"
+          ]
+        },
+        "action_class": {
+          "enum": [
+            "prioritize",
+            "scope",
+            "maintenance",
+            "release",
+            "stop_continue"
+          ]
+        },
+        "cycle_id": {
+          "type": "string",
+          "pattern": "^gate1-cycle-[0-9]{8}-[0-9]{2}$"
+        },
+        "case_ref": {
+          "type": "string",
+          "pattern": "^data/strategic-pilot/cases/[a-z0-9._-]+\\.json$"
+        },
+        "target_repository": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repository_id",
+            "full_name",
+            "owner_id",
+            "default_branch",
+            "visibility",
+            "base_sha"
+          ],
+          "properties": {
+            "repository_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "full_name": {
+              "type": "string",
+              "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
+            },
+            "owner_id": {
+              "const": 6056661
+            },
+            "default_branch": {
+              "const": "main"
+            },
+            "visibility": {
+              "const": "public"
+            },
+            "base_sha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          }
+        },
+        "changed_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "changed_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "pull_request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issue_number",
+            "branch_name",
+            "commit_message",
+            "title",
+            "body",
+            "changes"
+          ],
+          "properties": {
+            "issue_number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "branch_name": {
+              "type": "string",
+              "pattern": "^(feat|fix|docs|refactor|test|chore)/issue-[0-9]+-[a-z0-9-]+$"
+            },
+            "commit_message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            "changes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "operation",
+                  "content"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "operation": {
+                    "enum": [
+                      "create",
+                      "update"
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 200000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "issue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issue_number",
+            "state",
+            "state_reason",
+            "comment"
+          ],
+          "properties": {
+            "issue_number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "state": {
+              "const": "closed"
+            },
+            "state_reason": {
+              "enum": [
+                "completed",
+                "not_planned"
+              ]
+            },
+            "comment": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "pull_request.merge"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pull_request"
+            ],
+            "not": {
+              "required": [
+                "issue"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "issue.update"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "issue"
+            ],
+            "not": {
+              "required": [
+                "pull_request"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "owner_delegated_action_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "allOf": [
@@ -354,6 +586,43 @@
           "measurement_contracts": {
             "minItems": 1
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.2"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "owner_delegated_action",
+          "owner_delegated_action_sha256"
+        ],
+        "properties": {
+          "gateway_request": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.1"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "owner_delegated_action",
+            "owner_delegated_action_sha256"
+          ]
         }
       }
     }
