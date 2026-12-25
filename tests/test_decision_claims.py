@@ -119,7 +119,7 @@ class DecisionClaimTests(unittest.TestCase):
         manifest = self.build()
         claim = manifest["claims"][0]
         ref = claim["evidence_refs"][0]
-        self.assertEqual(claim["traceability_status"], "captured")
+        self.assertEqual(claim["traceability_status"], "captured", f"blockers={claim['blockers']!r}; refs={claim['evidence_refs']!r}")
         self.assertEqual(ref["result_hash"], self.bundle["evidence"][0]["provenance"]["payload_digest"])
         self.assertEqual(ref["query_hashes"][0]["query_hash"], self.bundle["coverage"][0]["query_hash"])
         self.assertEqual(ref["query_hashes"][0]["query_descriptor"], self.bundle["coverage"][0]["query_descriptor"])
@@ -308,7 +308,7 @@ class DecisionClaimTests(unittest.TestCase):
         claim = manifest["claims"][0]
 
         self.assertEqual(claim["traceability_status"], "blocked")
-        self.assertTrue(any("bundle_coverage_missing" in item for item in claim["blockers"]))
+        self.assertTrue(any("bundle_coverage_missing" in item for item in claim["blockers"]), repr(claim["blockers"]))
 
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
