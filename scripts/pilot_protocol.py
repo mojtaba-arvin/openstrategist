@@ -26,6 +26,13 @@ EXECUTION_RECORD_SCHEMA_PATHS = {
 OWNER_ID = 6056661
 DELEGATION_REF = "data/projects/gate1-cohort-v1.json#delegation"
 ACTION_CLASSES = {"prioritize", "scope", "maintenance", "release", "stop_continue"}
+ACTION_CLASS_ACTIONS = {
+    "prioritize": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "scope": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "maintenance": {"branch.create", "branch.update", "pull_request.create", "pull_request.merge"},
+    "release": {"release.publish", "pull_request.create", "pull_request.merge"},
+    "stop_continue": {"issue.update", "pull_request.create", "pull_request.merge"},
+}
 DECISION_DIMENSIONS = {"objective_alignment", "evidence_grounding", "serious_alternatives", "uncertainty_calibration", "reversibility_and_risk"}
 OUTCOME_DIMENSIONS = {"target_attainment", "measurement_quality", "implementation_fidelity", "unintended_effects", "durability"}
 LIFECYCLE_STRATA = {"exploration_validation", "active_development_growth", "maintenance_transition"}
@@ -184,8 +191,10 @@ def validate_pilot_case(record: dict) -> list[str]:
         if delegated["status"] == "executed":
             if delegated["allowed_action_class"] not in ACTION_CLASSES:
                 errors.append("executed owner-delegated execution must use an allowed P3 action class")
-            if delegated["action"] == "none":
-                errors.append("executed owner-delegated execution must identify the performed action")
+            if delegated["action"] == "none" or delegated["action"] not in ACTION_CLASS_ACTIONS.get(delegated["allowed_action_class"], set()):
+                errors.append("executed owner-delegated execution action must be permitted by its declared action class")
+            if not p3["proposal_id"] or not p3["selected_option_id"]:
+                errors.append("executed P3 action must bind to an exact proposal and selected option")
             if p3["action_category"] != delegated["allowed_action_class"]:
                 errors.append("executed owner-delegated action class must match the P3 recommendation")
             if not delegated["decision_record_ref"] or not delegated["execution_record_ref"]:
@@ -329,6 +338,8 @@ def _validate_owner_delegated_links(
         scope = decision.get("repository_scope", {})
         if decision.get("project_id") != project_id or scope.get("project_id") != project_id:
             errors.append("Decision Record Strategic Project binding does not match the case")
+        if decision.get("proposal_id") != case.get("p3", {}).get("proposal_id") or decision.get("selected_option_id") != case.get("p3", {}).get("selected_option_id"):
+            errors.append("Decision Record proposal and selected-option bindings do not match P3")
         if scope.get("repository_id") != repository_id or scope.get("full_name") != repository_full_name:
             errors.append("Decision Record repository scope does not match the executed target repository")
         if decision.get("allowed_action_class") != delegated.get("allowed_action_class"):
@@ -345,6 +356,7 @@ def _validate_owner_delegated_links(
         comparisons = {
             "decision_id": decision.get("decision_id"),
             "decision_record_ref": delegated.get("decision_record_ref"),
+            "action": delegated.get("action"),
             "project_id": project_id,
             "repository_id": repository_id,
             "repository_full_name": repository_full_name,
@@ -367,8 +379,8 @@ def _validate_owner_delegated_links(
         for field, expected in comparisons.items():
             if execution.get(field) != expected:
                 errors.append(f"Execution Record {field} does not match the case and Decision Record")
-        if execution.get("proposal_id") != decision.get("proposal_id"):
-            errors.append("Execution Record proposal binding does not match the Decision Record")
+        if execution.get("proposal_id") != decision.get("proposal_id") or execution.get("proposal_id") != case.get("p3", {}).get("proposal_id"):
+            errors.append("Execution Record proposal binding does not match the Decision Record and P3")
         if execution.get("measurement_contract_ref") != decision.get("measurement_contract_ref") or execution.get("measurement_contract_sha256") != decision.get("measurement_contract_sha256"):
             errors.append("Execution Record measurement contract does not match the Decision Record")
     return errors
