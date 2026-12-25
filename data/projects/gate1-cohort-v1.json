@@ -48,7 +48,7 @@
       "project_boundary": "Help buyers discover and evaluate AI services while enabling providers to publish and manage service offerings.",
       "lifecycle_stage": "Exploration / Validation",
       "lifecycle_basis": "The README describes a full-scope marketplace and an MVP ready for a first production pilot; repeatable market value remains to be validated.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-demand-forecast-kit",
@@ -63,7 +63,7 @@
       "project_boundary": "Forecast retail demand and support supply-chain planning using real operational data.",
       "lifecycle_stage": "Exploration / Validation",
       "lifecycle_basis": "The owner has explicitly set a NO-GO gate pending licensed retail and supply-chain datasets; this is a validation-stage project.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-data-to-decision-copilot",
@@ -78,7 +78,7 @@
       "project_boundary": "Help users move from data to decision-ready analysis and artifacts without relying on a generic cloud chat workflow.",
       "lifecycle_stage": "Exploration / Validation",
       "lifecycle_basis": "The repository defines a local-first product and its execution constraints; no external value/adoption validation is claimed.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-open-ielts-strategy",
@@ -93,7 +93,7 @@
       "project_boundary": "Help IELTS learners build practical strategy through structured, reusable study materials and guided practice.",
       "lifecycle_stage": "Exploration / Validation",
       "lifecycle_basis": "The owner has specified NotebookLM as a permanent product capability; the project is still validating the learning workflow and reusable delivery model.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-ios-sim-call-recorder",
@@ -108,7 +108,7 @@
       "project_boundary": "Deliver an iOS-native SIM call-recording solution within Apple's platform and device constraints.",
       "lifecycle_stage": "Active Development / Growth",
       "lifecycle_basis": "The iOS README defines a distinct platform-specific project; its pre-release implementation and evidence requirements are actively being developed.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-android-sim-call-recorder",
@@ -123,7 +123,7 @@
       "project_boundary": "Provide an Android-native SDK and usable debug application for SIM call recording.",
       "lifecycle_stage": "Active Development / Growth",
       "lifecycle_basis": "The owner has specified the SDK, debug APK, reproducible build, and simpler onboarding deliverables; active engineering work remains.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-agent-native",
@@ -138,7 +138,7 @@
       "project_boundary": "Run agent workloads with controlled runtime choice, durable state, and measurable capacity behavior.",
       "lifecycle_stage": "Active Development / Growth",
       "lifecycle_basis": "The owner has made explicit runtime and backend decisions and is actively completing T02 capacity evidence.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-video-service",
@@ -153,7 +153,7 @@
       "project_boundary": "Provide a reliable video processing and delivery service with interchangeable provider integrations.",
       "lifecycle_stage": "Active Development / Growth",
       "lifecycle_basis": "The repository defines a self-hostable video service and an active provider architecture/acceptance roadmap.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-phdnews-md",
@@ -168,7 +168,7 @@
       "project_boundary": "Provide the source of truth for PhD news content and metadata consumed by publishing and feed applications.",
       "lifecycle_stage": "Maintenance / Transition",
       "lifecycle_basis": "The owner has declared the Markdown database canonical and Gatsby retired; remaining work is source reconciliation, compatibility, and consumer transition rather than new product direction.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-health-monitoring-helmet",
@@ -183,7 +183,7 @@
       "project_boundary": "Monitor helmet-related health/environmental signals and expose them through a usable dashboard and reproducible deployment.",
       "lifecycle_stage": "Maintenance / Transition",
       "lifecycle_basis": "The owner has declared software complete before hardware acceptance; the remaining software obligation is reliability, compatibility, and support during hardware transition.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-github-repository-bootstrap",
@@ -198,7 +198,7 @@
       "project_boundary": "Provide a consistent, reusable governance baseline for new and existing GitHub repositories.",
       "lifecycle_stage": "Maintenance / Transition",
       "lifecycle_basis": "The template is a reusable portfolio standard; current work is compatibility, rollout, and validator maintenance rather than a new end-user product direction.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     },
     {
       "project_id": "project-fastfeed",
@@ -213,10 +213,11 @@
       "project_boundary": "Publish validated article content as fast, accessible, crawlable static pages with a self-hosted delivery path.",
       "lifecycle_stage": "Maintenance / Transition",
       "lifecycle_basis": "The owner-authored README defines a stable static publishing surface; current obligations center on reliability, performance, compatibility, and self-hosted delivery.",
-      "selection_rationale": "Owner-authored source declaration establishes a distinct project objective and repository boundary; the lifecycle stratum is based on the stated primary work obligation, not repository activity alone."
+      "selection_rationale": "The owner-delegated cohort decision explicitly registers this project boundary and primary source. The owner-authored README provides source-declared purpose and scope but does not automatically create identity; lifecycle is based on the stated primary work obligation, not repository activity alone."
     }
   ],
   "selection_basis": [
+    "The accountable owner delegated bounded cohort selection and explicit project-to-repository mapping under the standing instruction dated 2026-12-25; this cohort file is the explicit mapping record. README content supports the declared context but does not automatically create project identities or associations.",
     "All 12 selected README revisions were authored by the accountable owner (GitHub login mojtaba-arvin); each README is pinned by immutable commit SHA.",
     "Existing owner decisions and repository documents establish project purpose, constraints, and current primary work obligation.",
     "iOS and Android SIM Call Recorder are separate platform-specific projects with distinct native deliverables and acceptance paths.",
