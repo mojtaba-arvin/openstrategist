@@ -238,7 +238,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 8)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 9)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
         issue_354 = {
             (item["path"], item["action"], item["exception_id"])
