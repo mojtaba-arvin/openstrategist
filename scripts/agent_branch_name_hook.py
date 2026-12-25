@@ -117,7 +117,7 @@ def main()->int:
     if not creation:print("{}");return 0
     if error:print(json.dumps(_deny(host,f"Branch creation blocked: {error}")));return 0
     if not valid_name(name or ""):
-        reason=(f"Branch creation blocked: {name!r} does not match the repository policy. Use exactly <type>/issue-N or <same-type>/issue-N-recovery-K; allowed types: feat, fix, test, docs, refactor, perf, ci, build, chore, audit, quality. No slug is allowed. Derive the type from the linked Issue title, correct the name, and retry.")
+        reason=(f"Branch creation blocked: {name!r} does not match the repository configured validator. Read AGENTS.md and docs/governance/branch-and-commit-policy.md, derive a real Issue-linked name, and validate it with scripts/policy.py before retrying.")
         print(json.dumps(_deny(host,reason)));return 0
     print("{}");return 0
 if __name__=="__main__":raise SystemExit(main())
