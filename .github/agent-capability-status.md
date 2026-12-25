@@ -16,6 +16,7 @@ This file records target-specific governance and operational evidence. The canon
 - Configured immutable Gateway source pin: `3a4c433942f0f35d253efb3114a7ec351d3f075b`.
 - Configured Gateway Skill version: `0.2.0`; canonical Skill path: `skills/github-agent-gateway/SKILL.md`.
 - Gateway App ID: `6081322`; target installation ID: `189590100`.
+- The All-repositories installation and OpenStrategist inclusion were verified during the recorded GH-022 qualification; this is installation-scope evidence, not an expansion of the verified permission set.
 - These values match `.github/agent-gateway.json` and `.github/agent-gateway-skill.json`. This consumer pin is not silently advanced by a newer live runtime.
 
 ## Live Gateway qualification evidence
