@@ -631,6 +631,46 @@
         "observation_id": "portfolio-48542414414-1",
         "observed_at": "2026-12-10T12:08:19.352456Z"
       }
+    },
+    {
+      "source_resource_id": "github:repository:1493661212",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1493661212",
+      "locator": "mojtaba-arvin/phdnews-md",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-18T10:41:27.846647Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-51322794473-1",
+        "observed_at": "2026-12-23T11:38:33.213209Z"
+      }
+    },
+    {
+      "source_resource_id": "github:repository:1495828454",
+      "provider": "github",
+      "resource_type": "repository",
+      "immutable_id": "1495828454",
+      "locator": "mojtaba-arvin/original_performance_takehome",
+      "owner": {
+        "provider_id": 6056661,
+        "login": "mojtaba-arvin"
+      },
+      "visibility": "public",
+      "default_branch": "main",
+      "lifecycle_state": "active",
+      "discovered_at": "2026-12-14T21:09:07.844845Z",
+      "provenance": {
+        "method": "gateway_app_installation",
+        "observation_id": "portfolio-51322794473-1",
+        "observed_at": "2026-12-23T11:38:33.213209Z"
+      }
     }
   ],
   "associations": [
