@@ -1,0 +1,58 @@
+# Gate 1 pilot evaluation contract v1.2 amendment
+
+- **Effective:** 2026-12-25
+- **Base:** [Gate 0 / Gate 1 pilot evaluation contract v1.1](pilot-evaluation-contract-v1.md)
+- **Status:** Owner-authorized; prospective only
+- **Scope:** The owner-owned portfolio Gate 1 cohort and its delegated, policy-bounded execution path.
+
+## Reason
+
+The v1.1 readiness sequence conflated third-party Collector App onboarding with evaluation of the operator's already-installed owner portfolio. The owner has clarified that the Gateway App is installed on the relevant repositories and instructed that work continue without an independent maintainer or additional owner approval. Gateway has already demonstrated read-only collection by minting per-repository tokens scoped to `contents:read` and collecting six sources.
+
+This amendment removes third-party onboarding as a prerequisite for the owner's own portfolio. It does not weaken the project, lifecycle, evidence, decision-quality, or attribution criteria.
+
+## 1. Collector integration
+
+For the owner-owned portfolio, the existing **Mojtaba Repository Automation / Gateway App** installation is an accepted collector integration when it covers the selected repositories.
+
+- Collection must mint short-lived per-repository installation tokens scoped to `contents:read`.
+- The collector path remains read-only: no source-repository writes, branches, PRs, issue changes, protection changes, or deployments.
+- The Gateway App's broader control-plane permissions are not inherited by collection tokens; collection and control-plane actions remain separate.
+- A separate public Collector App registration/publication or installation by an unrelated external maintainer is **not** a Gate 1 prerequisite.
+- Public Collector App publication and external onboarding remain optional future product capabilities (Gate 2). Issues #29/#36 must not block owner-portfolio collection or Gate 1 cohort assembly.
+
+The existing Gateway installation and its read-only token path satisfy the target-owner installation requirement. No additional installation, consent form, manual data-entry form, or independent maintainer is required for this owner portfolio.
+
+## 2. Project ownership and cohort distinctness
+
+- All 12 Gate 1 Strategic Projects may be owned and maintained by the same accountable person. There is no independent-owner or independent-maintainer quota.
+- The cohort still requires **12 distinct Strategic Project identities**, four in each of the three predeclared lifecycle strata.
+- Distinctness is established by an evidence-backed project boundary and objective, not repository count. One project may map to multiple repositories; a repository may support multiple projects only with explicit mapping evidence.
+- The OpenStrategist self-owned engineering pilot remains excluded.
+- Existing owner-authored README/product documents, roadmaps, prior user-side project decisions, repository evidence, and Evidence Ledger records may establish source-declared context. Do not request new manual owner data. If existing evidence does not establish a project's boundary, objective, or lifecycle, keep it unclassified and do not count it.
+
+## 3. Delegated implementation after owner decision
+
+The v1.1 statement that “OpenStrategist does not perform the change” is amended for this owner-authorized portfolio:
+
+1. The accountable owner may delegate implementation and execution of an accepted P3 action to Gateway automation.
+2. Before dispatch, the owner decision must be recorded in a Decision Record bound to the exact current proposal, selected option, repository scope, allowed action class, and measurement contract. The owner's standing instruction to complete the current repository work authorizes bounded implementation within existing repository policies; it does not authorize an unrecorded strategy change, scope expansion, or policy bypass.
+3. Automation may implement and merge only the specific owner-accepted P3 action through normal topic-branch, pull-request, required-check, and merge protections. It may not author its own owner decision, approve its own proposal, choose an unaccepted strategic option, or treat an internal reviewer disposition as maintainer approval.
+4. The owner authorization is the decision evidence; the normal GitHub PR/merge, issue-state, or release event is the execution evidence. Record both and link them to the same P3 proposal.
+
+This is delegated execution under an explicit owner decision, not autonomous strategic authority.
+
+## 4. Unchanged requirements and prospective effect
+
+All other v1.1 requirements remain unchanged: 12 distinct projects; four per lifecycle stratum; the Exploration / Validation, Active Development / Growth, and Maintenance / Transition definitions; evidence-backed project mapping; predeclared baselines, counterfactuals, windows, and sample sizes; complete P1 → P2 → P3 → review → scoring cycles; at least three distinct projects with traceable owner-approved material judgment/action changes linked to P3; explicit uncertainty and attribution limits; exclusion of the OpenStrategist self-pilot and unattributed repositories; and no unsupported causal or market-value claims.
+
+Repository activity alone still cannot establish project lifecycle. If evidence is insufficient or conflicting, the project remains unclassified. Do not fabricate project identities or lifecycle strata.
+
+This amendment applies to cohort selection, owner decisions, and actions initiated on or after **2026-12-25**. It does not retroactively reclassify v1.1 observations or convert an incomplete historical cohort into a pass. The sample size, lifecycle strata, three-project material-change threshold, and outcome/attribution standards are unchanged.
+
+## Verification references
+
+- Gateway App installation and GH-022 qualification: [Gateway issue #13154](https://github.com/mojtaba-arvin/github-agent-gateway/issues/13154).
+- Owner portfolio inventory observation: `portfolio-51322794473-1`.
+- Read-only collection runs: [#51727681168](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51727681168) and [#51728398697](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51728398697).
+- Collection workflow: `.github/workflows/openstrategist-evidence-ingestion.yml` in `mojtaba-arvin/github-agent-gateway`.
