@@ -307,10 +307,13 @@ class DecisionClaimTests(unittest.TestCase):
             pra, ledger, [path], project_registry=registry,
             build_sha="c" * 40, generated_at=GENERATED_AT,
         )
-        claim = manifest["claims"][0]
-
-        self.assertEqual(claim["traceability_status"], "blocked")
-        self.assertTrue(any("bundle_coverage_missing" in item for item in claim["blockers"]), repr(claim["blockers"]))
+        self.assertEqual(manifest["claims"], [])
+        self.assertEqual(manifest["summary"]["claim_count"], 0)
+        self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
+        self.assertEqual(
+            manifest["skipped_unlinked_dimensions"][0]["reason"],
+            "claim_has_no_resolvable_evidence_refs",
+        )
 
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
