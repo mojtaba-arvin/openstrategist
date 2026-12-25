@@ -50,6 +50,7 @@ def make_project_bundle() -> dict:
 
 def make_exact_project_bundle() -> dict:
     bundle = make_project_bundle()
+    bundle["coverage"][0]["scope"] = "exact:pull_request:678"
     bundle["coverage"][0].update(query_provenance(
         "1484734686", "exact:pull_request:678",
         "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls/678",
