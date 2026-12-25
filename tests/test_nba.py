@@ -172,6 +172,30 @@ class NBATests(unittest.TestCase):
         )
         self.assertIn("no manual owner request", proposal["problem_statement"].lower())
 
+    def test_gateway_read_only_collection_allows_evidence_gathering_without_manual_input(self):
+        registry = registry_with_objective()
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(
+            registry,
+            LEDGER,
+            pra,
+            PROJECT_ID,
+            manual_owner_input_allowed=False,
+            gateway_app_read_only_allowed=True,
+        )
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        Draft202012Validator(
+            json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(proposal)
+        self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+        self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
+        request = proposal["evidence_requests"][0]
+        self.assertEqual(request["disposition"], "new")
+        self.assertEqual(request["source_requirements"][0]["provider"], "github")
+        self.assertEqual(request["source_requirements"][0]["access_mode"], "gateway_app_read_only")
+        self.assertIn("github:repository:1484734686", request["project_scope"]["source_resource_ids"])
+
     def test_registered_measurement_contract_owners_are_propagated(self):
         registry = copy.deepcopy(REGISTRY)
         pra, sbd = proposal_inputs(registry, LEDGER)
