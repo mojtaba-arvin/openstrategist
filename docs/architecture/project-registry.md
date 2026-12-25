@@ -6,7 +6,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 
 ## Registry contract
 
-`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `schemas/collector-map-v1.schema.json` defines the bounded collector input, including owner identity and either repository locators or immutable repository IDs. `data/projects/registry.json` is the current self-owned engineering-pilot registry. It contains one active `project-openstrategist-demo` record, its explicit objective/measurement contract, and one project-specific association to `mojtaba-arvin/openstrategist`. This self-owned engineering pilot is explicitly excluded from the separate Gate 1 12-project sample. The other 26 public source resources remain unattributed; they are repositories, not validated Strategic Projects, and must not be counted toward Gate 1.
+`schemas/project-registry-v1.schema.json` defines versioned projects, objective records, dated context snapshots, source resources, and versioned associations. `schemas/collector-map-v1.schema.json` defines the bounded collector input, including owner identity and either repository locators or immutable repository IDs. `data/projects/registry.json` contains 13 project records: the self-owned `project-openstrategist-demo` engineering pilot plus 12 owner-delegated Gate 1 cohort projects. The self-pilot remains explicitly excluded from Gate 1. The registry contains 29 immutable source resources, 13 active project-specific associations, and 16 unassociated sources. The 12 cohort mappings are explicit owner-delegated decisions recorded in `data/projects/gate1-cohort-v1.json` under contract v1.2; their association provenance is `human_declared` and references the owner's standing instruction. Each README is supporting `source_declared` context, not an automatic project identity or mapping.
 
 ## Attribution rules
 
@@ -16,7 +16,7 @@ A Strategic Project is independent of any repository. GitHub repositories and fu
 - A source with no active association is unattributed.
 - Association changes append a new version; prior records are retained as superseded or revoked.
 - Project objectives and context are only populated from explicit human declarations, source-declared records, or approved configuration. Missing values remain missing.
-- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection.
+- Repository names, README content, commit activity, and contributor identity never create project identities or associations automatically. A human-declared or owner-delegated mapping record is required; the Gate 1 cohort file is the explicit record for its 12 mappings. The production collector map is `data/projects/collector-map.json`; it binds project membership by immutable repository ID and verifies the configured owner identity before collection.
 
 ## Deterministic projection
 
