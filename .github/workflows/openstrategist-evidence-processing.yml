@@ -6,6 +6,18 @@ on:
     branches: [main]
     paths:
       - "data/ingestion/github/**"
+      - "data/projects/registry.json"
+      - "data/projects/gate1-cohort-v1.json"
+      - "data/portfolio/manifest.json"
+      - "data/evidence-ledger/**"
+      - "scripts/project_registry.py"
+      - "scripts/evidence_ledger.py"
+      - "scripts/evidence_ledger_storage.py"
+      - "scripts/pra.py"
+      - "scripts/sbd.py"
+      - "schemas/project-registry-v1.schema.json"
+      - "schemas/evidence-ledger-v1.schema.json"
+      - "schemas/evidence-bundle-v1.schema.json"
       - "data/source-candidates/github/**"
       - "data/decision-proposals/**"
       - "schemas/evidence-bundle.schema.json"
