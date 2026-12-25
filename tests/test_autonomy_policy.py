@@ -238,8 +238,27 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 3)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 8)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
+        issue_354 = {
+            (item["path"], item["action"], item["exception_id"])
+            for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+            if item["issue"].endswith("/354")
+        }
+        self.assertEqual(issue_354, {
+            (".github/workflows/openstrategist-evidence-processing.yml", "pull_request.create",
+             "owner-approved-issue-354-read-only-processing-workflow-pr"),
+            (".github/workflows/openstrategist-evidence-processing.yml", "branch.update",
+             "owner-approved-issue-354-read-only-processing-workflow-update"),
+            (".github/agent-capability-status.md", "pull_request.create",
+             "owner-approved-issue-354-gateway-capability-status-pr"),
+            (".github/agent-capability-status.md", "branch.update",
+             "owner-approved-issue-354-gateway-capability-status-update"),
+            ("policies/autonomy/v1/self-owned-pilot.json", "pull_request.create",
+             "owner-approved-issue-354-active-policy-pr"),
+            ("policies/autonomy/v1/self-owned-pilot.json", "branch.update",
+             "owner-approved-issue-354-active-policy-update"),
+        })
         self.assertIn("branch.delete", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertNotIn("branch.delete", PRODUCTION_POLICY["operations"]["denied"])
 
