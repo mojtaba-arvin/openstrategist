@@ -1,0 +1,1772 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/openstrategist/blob/main/schemas/strategic-pilot-case-v1.2.schema.json",
+  "title": "OpenStrategist Strategic Project Pilot Case v1.2 — Owner-Delegated P3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "protocol_id",
+    "case_id",
+    "project",
+    "sampling",
+    "authorization",
+    "evidence_sources",
+    "pre_registration",
+    "baseline",
+    "p1",
+    "p2",
+    "p3",
+    "counterfactual",
+    "review",
+    "maintainer_approved_change",
+    "outcome",
+    "protocol_cycle",
+    "evidence_refs",
+    "owner_delegated_execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.2"
+    },
+    "record_type": {
+      "enum": [
+        "pilot_case",
+        "illustrative_fixture"
+      ]
+    },
+    "protocol_id": {
+      "const": "openstrategist-gate1-pilot-v1"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^pilot-case:[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "name",
+        "mapping_status",
+        "repository_refs",
+        "mapping_evidence_refs",
+        "existing_user_side_evidence_refs",
+        "lifecycle_stratum",
+        "classification"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mapping_status": {
+          "enum": [
+            "supported",
+            "ambiguous",
+            "unresolved"
+          ]
+        },
+        "repository_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository_id",
+              "full_name",
+              "visibility",
+              "relationship",
+              "evidence_refs"
+            ],
+            "properties": {
+              "repository_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "full_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "visibility": {
+                "const": "public"
+              },
+              "relationship": {
+                "enum": [
+                  "primary",
+                  "shared",
+                  "related"
+                ]
+              },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "mapping_evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "existing_user_side_evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lifecycle_stratum": {
+          "enum": [
+            "exploration_validation",
+            "active_development_growth",
+            "maintenance_transition",
+            "unresolved"
+          ]
+        },
+        "classification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rubric_version",
+            "classified_at",
+            "basis",
+            "rationale",
+            "evidence_refs",
+            "owner_input_used"
+          ],
+          "properties": {
+            "rubric_version": {
+              "const": "1.0"
+            },
+            "classified_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "basis": {
+              "enum": [
+                "repository_ledger_plus_existing_user_side_evidence",
+                "unresolved"
+              ]
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence_refs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "owner_input_used": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_id",
+        "method",
+        "decision",
+        "screened_at",
+        "selected_at",
+        "selection_locked_at",
+        "sampling_order",
+        "activity_age_days",
+        "public_repositories_only",
+        "outcome_blinded_at_selection",
+        "inclusion_criteria",
+        "exclusion_reasons",
+        "rationale"
+      ],
+      "properties": {
+        "frame_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "const": "stratified_purposive_maximum_variation"
+        },
+        "decision": {
+          "enum": [
+            "included",
+            "excluded",
+            "unresolved"
+          ]
+        },
+        "screened_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "selected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "selection_locked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sampling_order": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "activity_age_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14
+        },
+        "public_repositories_only": {
+          "const": true
+        },
+        "outcome_blinded_at_selection": {
+          "const": true
+        },
+        "inclusion_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclusion_reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "permission_mode",
+        "installed_at",
+        "installation_ref",
+        "owner_action",
+        "manual_owner_input_required",
+        "consent_form_required",
+        "target_repo_write_allowed",
+        "delegation_ref",
+        "owner_id",
+        "allowed_action_classes",
+        "project_scope"
+      ],
+      "properties": {
+        "source": {
+          "const": "github_app_installation"
+        },
+        "permission_mode": {
+          "const": "read_only_with_owner_delegated_p3_write"
+        },
+        "installed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "installation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_action": {
+          "const": "standing_owner_delegation_for_bounded_p3_actions"
+        },
+        "manual_owner_input_required": {
+          "const": false
+        },
+        "consent_form_required": {
+          "const": false
+        },
+        "target_repo_write_allowed": {
+          "const": true
+        },
+        "delegation_ref": {
+          "const": "data/projects/gate1-cohort-v1.json#delegation"
+        },
+        "owner_id": {
+          "const": 6056661
+        },
+        "allowed_action_classes": {
+          "const": [
+            "prioritize",
+            "scope",
+            "maintenance",
+            "release",
+            "stop_continue"
+          ]
+        },
+        "project_scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "project_id",
+            "repository_id",
+            "full_name",
+            "visibility",
+            "default_branch"
+          ],
+          "properties": {
+            "project_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "repository_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "full_name": {
+              "type": "string",
+              "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
+            },
+            "visibility": {
+              "const": "public"
+            },
+            "default_branch": {
+              "const": "main"
+            }
+          }
+        }
+      }
+    },
+    "evidence_sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository_evidence_refs",
+        "evidence_ledger_refs",
+        "existing_user_side_evidence_refs",
+        "new_manual_owner_input_used",
+        "new_external_evidence_collection",
+        "raw_source_text_persisted",
+        "comments_persisted",
+        "source_files_persisted",
+        "workflow_logs_persisted",
+        "secrets_persisted",
+        "personal_data_persisted",
+        "collection_method"
+      ],
+      "properties": {
+        "repository_evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence_ledger_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "existing_user_side_evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "new_manual_owner_input_used": {
+          "const": false
+        },
+        "new_external_evidence_collection": {
+          "enum": [
+            true,
+            false
+          ]
+        },
+        "raw_source_text_persisted": {
+          "const": false
+        },
+        "comments_persisted": {
+          "const": false
+        },
+        "source_files_persisted": {
+          "const": false
+        },
+        "workflow_logs_persisted": {
+          "const": false
+        },
+        "secrets_persisted": {
+          "const": false
+        },
+        "personal_data_persisted": {
+          "const": false
+        },
+        "collection_method": {
+          "enum": [
+            "none",
+            "gateway_app_read_only"
+          ]
+        }
+      }
+    },
+    "pre_registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "registered_at",
+        "before_outcome_observation",
+        "outcome_blinded",
+        "sampling_frame_ref"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.2"
+        },
+        "registered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "before_outcome_observation": {
+          "const": true
+        },
+        "outcome_blinded": {
+          "const": true
+        },
+        "sampling_frame_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "captured_at",
+        "captured_before_p1",
+        "evidence_bundle_ref",
+        "measurement_method_id",
+        "metrics",
+        "missingness_reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "missing"
+          ]
+        },
+        "captured_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "captured_before_p1": {
+          "const": true
+        },
+        "evidence_bundle_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "measurement_method_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric_id",
+              "definition",
+              "unit",
+              "value",
+              "window_start",
+              "window_end",
+              "measurement_method_id",
+              "source_refs",
+              "missingness_reason"
+            ],
+            "properties": {
+              "metric_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "definition": {
+                "type": "string",
+                "minLength": 10
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "window_start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "window_end": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "measurement_method_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_refs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "missingness_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "missingness_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "p1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "started_at",
+        "completed_at",
+        "artifact_ref",
+        "method_version",
+        "model_version",
+        "assessment_status",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "missing"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assessment_status": {
+          "enum": [
+            "supported",
+            "insufficient_evidence",
+            "contradictory",
+            "inconclusive"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "p2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "started_at",
+        "completed_at",
+        "artifact_ref",
+        "method_version",
+        "model_version",
+        "hypothesis_status",
+        "problem_signal_refs",
+        "alternative_explanation_refs",
+        "falsification_test_ref",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "missing"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hypothesis_status": {
+          "enum": [
+            "defensible",
+            "no_defensible_hypothesis",
+            "contradictory",
+            "inconclusive"
+          ]
+        },
+        "problem_signal_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "alternative_explanation_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "falsification_test_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "p3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "started_at",
+        "completed_at",
+        "artifact_ref",
+        "method_version",
+        "model_version",
+        "action_category",
+        "recommendation_ref",
+        "expected_change",
+        "evidence_refs",
+        "decision_record_ref",
+        "execution_record_ref",
+        "action_class",
+        "repository_id",
+        "repository_full_name",
+        "measurement_contract_ref",
+        "measurement_contract_sha256"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "missing"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action_category": {
+          "enum": [
+            "gather-objective-linked-evidence",
+            "prioritize",
+            "scope",
+            "maintenance",
+            "release",
+            "stop_continue"
+          ]
+        },
+        "recommendation_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_change": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "decision_record_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "execution_record_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action_class": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "prioritize",
+            "scope",
+            "maintenance",
+            "release",
+            "stop_continue",
+            null
+          ]
+        },
+        "repository_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "repository_full_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
+        },
+        "measurement_contract_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "measurement_contract_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "counterfactual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "recorded_at",
+        "method",
+        "scenario",
+        "expected_action_without_openstrategist",
+        "assumptions",
+        "horizon",
+        "evidence_refs",
+        "recorded_before_review",
+        "owner_input_used",
+        "missingness_reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "recorded",
+            "missing",
+            "inconclusive"
+          ]
+        },
+        "recorded_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "method": {
+          "enum": [
+            "pre_registered_internal_scenario_using_existing_evidence",
+            "matched_project_reference",
+            "historical_reference"
+          ]
+        },
+        "scenario": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_action_without_openstrategist": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "horizon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "recorded_before_review": {
+          "const": true
+        },
+        "owner_input_used": {
+          "const": false
+        },
+        "missingness_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewed_at",
+        "reviewer_ref",
+        "decision_quality_scored_at",
+        "decision_quality_dimensions",
+        "review_evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "pending"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewer_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decision_quality_scored_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "decision_quality_dimensions": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dimension",
+              "rating",
+              "rationale",
+              "evidence_refs"
+            ],
+            "properties": {
+              "dimension": {
+                "enum": [
+                  "objective_alignment",
+                  "evidence_grounding",
+                  "serious_alternatives",
+                  "uncertainty_calibration",
+                  "reversibility_and_risk"
+                ]
+              },
+              "rating": {
+                "enum": [
+                  "inadequate",
+                  "partial",
+                  "adequate",
+                  "strong",
+                  "not_assessable"
+                ]
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_refs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "review_evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "maintainer_approved_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "event_type",
+        "event_at",
+        "repository_ref",
+        "object_ref",
+        "actor_ref_pseudonymous",
+        "github_actor_role",
+        "actor_role_evidence_ref",
+        "proposal_link_ref",
+        "action_change_category",
+        "evidence_refs",
+        "manual_confirmation_used",
+        "target_repo_write_performed"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "observed",
+            "not_observed",
+            "inconclusive"
+          ]
+        },
+        "event_type": {
+          "enum": [
+            "pull_request_review_approved",
+            "pull_request_merged",
+            "issue_state_change",
+            "release_published",
+            "none"
+          ]
+        },
+        "event_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "repository_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "object_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor_ref_pseudonymous": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "github_actor_role": {
+          "enum": [
+            "maintainer",
+            "collaborator",
+            "unknown"
+          ]
+        },
+        "actor_role_evidence_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposal_link_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action_change_category": {
+          "enum": [
+            "action",
+            "timing",
+            "scope",
+            "priority_resource_allocation",
+            "stop_continue",
+            "unknown"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "manual_confirmation_used": {
+          "const": false
+        },
+        "target_repo_write_performed": {
+          "const": false
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "window_start",
+        "window_end",
+        "classification",
+        "attribution",
+        "metrics",
+        "quality_scored_at",
+        "quality_scorer_ref",
+        "quality_dimensions",
+        "evidence_refs",
+        "confounders",
+        "attribution_checks",
+        "business_outcome_claim",
+        "causal_claim",
+        "missingness_reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "observed",
+            "negative",
+            "null",
+            "contradictory",
+            "inconclusive",
+            "missing"
+          ]
+        },
+        "window_start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "window_end": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "classification": {
+          "enum": [
+            "positive",
+            "negative",
+            "null",
+            "contradictory",
+            "inconclusive",
+            "not_attributable",
+            "not_assessable"
+          ]
+        },
+        "attribution": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "not_attributable"
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric_id",
+              "definition",
+              "unit",
+              "value",
+              "window_start",
+              "window_end",
+              "measurement_method_id",
+              "source_refs",
+              "missingness_reason"
+            ],
+            "properties": {
+              "metric_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "definition": {
+                "type": "string",
+                "minLength": 10
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "window_start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "window_end": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "measurement_method_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_refs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "missingness_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "quality_scored_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "quality_scorer_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quality_dimensions": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dimension",
+              "rating",
+              "rationale",
+              "evidence_refs"
+            ],
+            "properties": {
+              "dimension": {
+                "enum": [
+                  "objective_alignment",
+                  "evidence_grounding",
+                  "serious_alternatives",
+                  "uncertainty_calibration",
+                  "reversibility_and_risk",
+                  "target_attainment",
+                  "measurement_quality",
+                  "implementation_fidelity",
+                  "unintended_effects",
+                  "durability"
+                ]
+              },
+              "rating": {
+                "enum": [
+                  "inadequate",
+                  "partial",
+                  "adequate",
+                  "strong",
+                  "not_assessable"
+                ]
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_refs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "confounders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "attribution_checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "temporal_precedence",
+            "counterfactual_recorded",
+            "confounders_assessed",
+            "independent_corroboration",
+            "maintainer_change_linked"
+          ],
+          "properties": {
+            "temporal_precedence": {
+              "type": "boolean"
+            },
+            "counterfactual_recorded": {
+              "type": "boolean"
+            },
+            "confounders_assessed": {
+              "type": "boolean"
+            },
+            "independent_corroboration": {
+              "type": "boolean"
+            },
+            "maintainer_change_linked": {
+              "type": "boolean"
+            }
+          }
+        },
+        "business_outcome_claim": {
+          "const": false
+        },
+        "causal_claim": {
+          "const": false
+        },
+        "missingness_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "protocol_cycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "started_at",
+        "completed_at",
+        "stage_order"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "incomplete",
+            "not_run"
+          ]
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "stage_order": {
+          "const": [
+            "baseline",
+            "P1",
+            "P2",
+            "P3",
+            "counterfactual",
+            "review",
+            "scoring"
+          ]
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "owner_delegated_execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "delegation_ref",
+        "decision_record_ref",
+        "execution_record_ref",
+        "project_id",
+        "repository_id",
+        "repository_full_name",
+        "allowed_action_class",
+        "action",
+        "target_repo_write_performed",
+        "event_type",
+        "event_at",
+        "pull_request_number",
+        "pull_request_url",
+        "head_sha",
+        "merge_sha",
+        "checks_passed",
+        "evidence_refs",
+        "stop_or_rollback_status",
+        "limitation"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "executed",
+            "blocked",
+            "not_executed"
+          ]
+        },
+        "delegation_ref": {
+          "const": "data/projects/gate1-cohort-v1.json#delegation"
+        },
+        "decision_record_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "execution_record_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "repository_full_name": {
+          "type": "string",
+          "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
+        },
+        "allowed_action_class": {
+          "enum": [
+            "prioritize",
+            "scope",
+            "maintenance",
+            "release",
+            "stop_continue"
+          ]
+        },
+        "action": {
+          "enum": [
+            "branch.create",
+            "branch.update",
+            "pull_request.create",
+            "pull_request.merge",
+            "issue.create",
+            "issue.update",
+            "release.publish",
+            "workflow.dispatch"
+          ]
+        },
+        "target_repo_write_performed": {
+          "type": "boolean"
+        },
+        "event_type": {
+          "enum": [
+            "pull_request_merged",
+            "issue_state_change",
+            "release_published",
+            "none"
+          ]
+        },
+        "event_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "pull_request_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "pull_request_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "head_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "merge_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "checks_passed": {
+          "type": "boolean"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stop_or_rollback_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "status": {
+                "const": "executed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "owner_delegated_execution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "decision_record_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "execution_record_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target_repo_write_performed": {
+                "const": true
+              },
+              "event_type": {
+                "enum": [
+                  "pull_request_merged",
+                  "issue_state_change",
+                  "release_published"
+                ]
+              },
+              "event_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "checks_passed": {
+                "const": true
+              },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "pending",
+                  "blocked",
+                  "not_executed"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "owner_delegated_execution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "target_repo_write_performed": {
+                "const": false
+              },
+              "event_type": {
+                "const": "none"
+              },
+              "event_at": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "event_type": {
+                "const": "pull_request_merged"
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          }
+        },
+        "required": [
+          "owner_delegated_execution"
+        ]
+      },
+      "then": {
+        "properties": {
+          "owner_delegated_execution": {
+            "properties": {
+              "pull_request_number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "pull_request_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "head_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "merge_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "checks_passed": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
