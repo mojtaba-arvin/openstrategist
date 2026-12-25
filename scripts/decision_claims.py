@@ -70,6 +70,20 @@ def _is_sha256(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", value) is not None
 
 
+def _exact_resource_scope_matches_record(scope: Any, record: dict[str, Any]) -> bool:
+    """Accept an exact issue/PR capture only for the matching immutable resource."""
+    match = re.fullmatch(r"exact:(issue|pull_request):(\\d+)", str(scope or ""))
+    if match is None:
+        return False
+    object_type, number = match.groups()
+    source = record.get("source", {})
+    payload = record.get("payload", {})
+    return (
+        source.get("object_type") == object_type
+        and str(payload.get("number", "")) == number
+    )
+
+
 def _captured_query_descriptor_errors(
     descriptor: dict[str, Any],
     coverage: dict[str, Any],
@@ -119,10 +133,21 @@ def _captured_query_descriptor_errors(
         errors.append("query_request_url_invalid")
         return errors
 
+    exact_resource = re.fullmatch(r"exact:(issue|pull_request):(\\d+)", str(scope or ""))
     contract = QUERY_CONTRACT.get(scope)
-    if scope == "repository":
-        valid_paths = {f"/repositories/{repository_id}", f"/repos/{locator}"}
+    if exact_resource is not None:
+        object_type, number = exact_resource.groups()
+        if (
+            source.get("object_type") != object_type
+            or str(record.get("payload", {}).get("number", "")) != number
+        ):
+            errors.append("query_exact_scope_record_mismatch")
+        endpoint = "issues" if object_type == "issue" else "pulls"
+        valid_paths = {f"/repos/{locator}/{endpoint}/{number}"}
         expected_params: dict[str, list[str]] = {}
+    elif scope == "repository":
+        valid_paths = {f"/repositories/{repository_id}", f"/repos/{locator}"}
+        expected_params = {}
     elif contract is not None:
         endpoint, params = contract
         valid_paths = {f"/repos/{locator}/{endpoint}"}
@@ -239,7 +264,11 @@ def _evidence_ref(
                 blockers.append(f"bundle_record_invalid:{bundle_id}")
         matches = [
             item for item in ledger_bundle.get("coverage", [])
-            if item.get("source_ref") == expected_source_ref and item.get("scope") == expected_scope
+            if item.get("source_ref") == expected_source_ref
+            and (
+                item.get("scope") == expected_scope
+                or _exact_resource_scope_matches_record(item.get("scope"), record)
+            )
         ]
         if not matches:
             blockers.append(f"bundle_coverage_missing:{bundle_id}")
