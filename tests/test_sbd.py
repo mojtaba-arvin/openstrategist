@@ -162,7 +162,7 @@ class SBDTests(unittest.TestCase):
         self.assertIn("do not capture raw issue/pr bodies", source["privacy_boundary"].lower())
         self.assertIn("no manual owner input is requested", report["human_boundary"].lower())
         blocked = run_sbd(
-            registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
+            registry, ledger, pra, project_id, manual_owner_input_allowed=False
         )
         self.assertNotEqual(report["run_id"], blocked["run_id"])
 
