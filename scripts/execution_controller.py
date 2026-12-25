@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -562,6 +563,7 @@ def build_owner_delegated_execution_record(
     head_sha: str | None,
     merge_sha: str | None,
     changed_paths: list[str],
+    changed_lines: int,
     checks: list[dict[str, Any]],
     input_evidence_ids: list[str],
     hypothesis_ids: list[str],
@@ -600,20 +602,51 @@ def build_owner_delegated_execution_record(
         raise ExecutionPlanError("owner_delegated_event_type_does_not_match_action")
     if not request_id or not changed_paths or not input_evidence_ids or not hypothesis_ids or not measurement_contracts:
         raise ExecutionPlanError("owner_delegated_execution_evidence_incomplete")
+    bounds = decision_record.get("execution_bounds", {})
+    if len(set(changed_paths)) > bounds.get("max_files_per_pr", 0) or changed_lines > bounds.get("max_lines_per_pr", 0):
+        raise ExecutionPlanError("owner_delegated_change_bounds_exceeded")
+    allowed_paths = bounds.get("allowed_paths", [])
+    if not allowed_paths or any(not any(fnmatch.fnmatch(path, pattern) for pattern in allowed_paths) for path in changed_paths):
+        raise ExecutionPlanError("owner_delegated_changed_path_outside_scope")
+    contract_ref = decision_record.get("measurement_contract_ref")
+    contract_sha = decision_record.get("measurement_contract_sha256")
+    matching_contracts = [
+        contract for contract in measurement_contracts
+        if contract_ref in {contract.get("contract_ref"), contract.get("ref"), contract.get("indicator_id")}
+        or (contract.get("indicator_id") and contract_ref.endswith(":" + str(contract["indicator_id"])))
+    ]
+    if len(matching_contracts) != 1:
+        raise ExecutionPlanError("owner_delegated_measurement_contract_missing_or_ambiguous")
+    canonical_contract = json.dumps(matching_contracts[0], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if hashlib.sha256(canonical_contract).hexdigest() != contract_sha:
+        raise ExecutionPlanError("owner_delegated_measurement_contract_digest_mismatch")
+    result_data = result or {}
+    if (
+        result_data.get("review_threads_resolved") is not True
+        or result_data.get("admin_override") is not False
+        or result_data.get("direct_main_write") is not False
+        or result_data.get("required_checks_verified") is not True
+    ):
+        raise ExecutionPlanError("owner_delegated_protection_preflight_incomplete")
+    if action == "pull_request.merge" and (
+        result_data.get("auto_merge_enabled") is not True
+        or result_data.get("base_branch") != "main"
+    ):
+        raise ExecutionPlanError("owner_delegated_merge_not_on_protected_main_or_not_auto")
     checks_passed = bool(checks) and all(
         item.get("status") == "completed" and item.get("conclusion") == "success"
         for item in checks
     )
     if not checks_passed:
         raise ExecutionPlanError("owner_delegated_execution_checks_not_successful")
+    if _parse_iso_datetime(event_at) < _parse_iso_datetime(decision_record["decision_at"]):
+        raise ExecutionPlanError("owner_delegated_execution_precedes_decision")
     if event_type == "pull_request_merged" and (
         not pull_request_number or not pull_request_url or not _sha(head_sha) or not _sha(merge_sha)
     ):
         raise ExecutionPlanError("owner_delegated_merged_pr_evidence_incomplete")
     if not _sha(source_sha) or not _sha(base_sha):
         raise ExecutionPlanError("owner_delegated_source_or_base_sha_invalid")
-    contract_ref = decision_record.get("measurement_contract_ref")
-    contract_sha = decision_record.get("measurement_contract_sha256")
     execution_identity = {
         "decision_id": decision_record["decision_id"],
         "repository_id": scope["repository_id"],
@@ -655,7 +688,7 @@ def build_owner_delegated_execution_record(
         "changed_paths": changed_paths,
         "checks": checks,
         "timestamp": event_at,
-        "result": result or {},
+        "result": result_data,
         "disposition": "executed",
         "stop_or_rollback_status": stop_or_rollback_status,
         "target_repo_write_performed": True,
