@@ -162,8 +162,10 @@ class IngestionProcessingTests(unittest.TestCase):
 
             self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 1)
             self.assertEqual(projection["summary"]["nba_policy_blocked_request_count"], 0)
-            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 1)
+            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 0)
             proposal = next(item for item in projection["nba_proposals"] if item["project_id"] == project_id)
+            self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+            self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
             request = proposal["evidence_requests"][0]
             self.assertEqual(request["disposition"], "new")
             source = request["source_requirements"][0]
