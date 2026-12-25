@@ -270,7 +270,7 @@ def _validate_human_decision(
         or record.get("proposal_version") != latest.get("version")
         or record.get("disposition") not in {"accepted", "modified"}
         or record.get("owner_status") != "assigned"
-        or decision_owner.get("actor_id") != owner.get("login")
+        or str(decision_owner.get("actor_id", "")) not in {str(owner.get("login", "")), str(owner.get("id", ""))}
         or selected_option is None
         or (
             not selection_matches_recommendation
