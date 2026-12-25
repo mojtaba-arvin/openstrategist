@@ -47,6 +47,8 @@ def prepare_isolated_root(root: Path) -> Path:
         item for item in registry["associations"]
         if item["project_id"] == "project-openstrategist-demo"
     ]
+    assert len(registry["projects"]) == 1
+    assert len(registry["associations"]) == 1
     registry_path.write_text(
         json.dumps(registry, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
