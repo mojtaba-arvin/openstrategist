@@ -94,7 +94,9 @@
       "full_name": "mojtaba-arvin/sample-project",
       "visibility": "public",
       "default_branch": "main"
-    }
+    },
+    "policy_id": "openstrategist-owner-portfolio-gate1",
+    "policy_version": "1.2"
   },
   "evidence_sources": {
     "repository_evidence_refs": [
