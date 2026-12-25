@@ -117,16 +117,40 @@ def validate_policy(policy: Any) -> None:
                 "https://github.com/mojtaba-arvin/openstrategist/issues/227",
             ),
             (
-                "policies/autonomy/v1/self-owned-pilot.json",
+                ".github/workflows/openstrategist-evidence-processing.yml",
+                "pull_request.create",
+                "owner-approved-issue-354-read-only-processing-workflow-pr",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+            ),
+            (
+                ".github/workflows/openstrategist-evidence-processing.yml",
                 "branch.update",
-                "owner-approved-issue-344-policy-migration-update",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+                "owner-approved-issue-354-read-only-processing-workflow-update",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+            ),
+            (
+                ".github/agent-capability-status.md",
+                "pull_request.create",
+                "owner-approved-issue-354-gateway-capability-status-pr",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+            ),
+            (
+                ".github/agent-capability-status.md",
+                "branch.update",
+                "owner-approved-issue-354-gateway-capability-status-update",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
             ),
             (
                 "policies/autonomy/v1/self-owned-pilot.json",
                 "pull_request.create",
-                "owner-approved-issue-344-policy-migration-pr",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
+                "owner-approved-issue-354-active-policy-pr",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+            ),
+            (
+                "policies/autonomy/v1/self-owned-pilot.json",
+                "branch.update",
+                "owner-approved-issue-354-active-policy-update",
+                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
             ),
         }
         if (

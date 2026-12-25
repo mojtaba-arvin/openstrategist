@@ -238,8 +238,27 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 3)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 7)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
+        issue_354 = {
+            (item["path"], item["action"], item["exception_id"])
+            for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+            if item["issue"].endswith("/354")
+        }
+        self.assertEqual(issue_354, {
+            (".github/workflows/openstrategist-evidence-processing.yml", "pull_request.create",
+             "owner-approved-issue-354-read-only-processing-workflow-pr"),
+            (".github/workflows/openstrategist-evidence-processing.yml", "branch.update",
+             "owner-approved-issue-354-read-only-processing-workflow-update"),
+            (".github/agent-capability-status.md", "pull_request.create",
+             "owner-approved-issue-354-gateway-capability-status-pr"),
+            (".github/agent-capability-status.md", "branch.update",
+             "owner-approved-issue-354-gateway-capability-status-update"),
+            ("policies/autonomy/v1/self-owned-pilot.json", "pull_request.create",
+             "owner-approved-issue-354-active-policy-pr"),
+            ("policies/autonomy/v1/self-owned-pilot.json", "branch.update",
+             "owner-approved-issue-354-active-policy-update"),
+        })
         self.assertIn("branch.delete", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertNotIn("branch.delete", PRODUCTION_POLICY["operations"]["denied"])
 
@@ -362,10 +381,12 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertEqual(self.evaluate("branch.delete", no_evidence, policy=PRODUCTION_POLICY)["reason"],
                          "branch_delete_lifecycle_evidence_missing")
 
-    def test_policy_migration_exception_is_exact_issue_bound_and_temporary(self):
+    def test_closed_issue_344_policy_migration_exception_is_retired(self):
         path = "policies/autonomy/v1/self-owned-pilot.json"
-        exception = next(item for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
-                         if item["action"] == "branch.update")
+        self.assertFalse(any(
+            item["issue"].endswith("/344")
+            for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
+        ))
         context = {
             "branch": "work/issue-344-execution", "force_push": False,
             "project_id": "project-openstrategist-demo",
@@ -374,12 +395,11 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "input_evidence_ids": ["owner-approval:issue-344"],
             "source_sha": "b" * 40, "base_sha": "a" * 40,
             "changed_paths": [path], "diff_lines": 80,
-            "governance_exception_id": exception["exception_id"],
-            "issue_number": 344, "governance_issue_state": "open",
         }
-        self.assertTrue(self.evaluate("branch.update", context, policy=PRODUCTION_POLICY)["allowed"])
-        pr_exception = next(item for item in PRODUCTION_POLICY["scope"]["path_exceptions"]
-                            if item["action"] == "pull_request.create" and item["issue"].endswith("/344"))
+        self.assertEqual(
+            self.evaluate("branch.update", context, policy=PRODUCTION_POLICY)["reason"],
+            "path_explicitly_denied",
+        )
         pr_context = {
             "head_branch": "work/issue-344-execution", "base_branch": "main",
             "head_repo_id": 101, "issue_number": 344,
@@ -389,22 +409,11 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             "input_evidence_ids": ["owner-approval:issue-344"],
             "source_sha": "b" * 40, "head_sha": "b" * 40, "base_sha": "a" * 40,
             "changed_paths": [path], "diff_lines": 250,
-            "governance_exception_id": pr_exception["exception_id"],
-            "governance_issue_state": "open",
         }
-        self.assertTrue(self.evaluate("pull_request.create", pr_context, policy=PRODUCTION_POLICY)["allowed"])
-        self.assertEqual(self.evaluate("pull_request.create", {**pr_context, "governance_issue_state": "closed"},
-                                       policy=PRODUCTION_POLICY)["reason"],
-                         "policy_migration_exception_not_active")
-        closed = {**context, "governance_issue_state": "closed"}
-        self.assertEqual(self.evaluate("branch.update", closed, policy=PRODUCTION_POLICY)["reason"],
-                         "policy_migration_exception_not_active")
-        wrong_issue = {**context, "issue_number": 345}
-        self.assertEqual(self.evaluate("branch.update", wrong_issue, policy=PRODUCTION_POLICY)["reason"],
-                         "policy_migration_exception_not_active")
-        wrong_path = {**context, "changed_paths": ["policies/autonomy/v1/other-policy.json"]}
-        self.assertEqual(self.evaluate("branch.update", wrong_path, policy=PRODUCTION_POLICY)["reason"],
-                         "path_explicitly_denied")
+        self.assertEqual(
+            self.evaluate("pull_request.create", pr_context, policy=PRODUCTION_POLICY)["reason"],
+            "path_explicitly_denied",
+        )
 
     def test_audit_record_preserves_policy_actor_repository_evidence_and_result(self):
         record = build_audit_record(
