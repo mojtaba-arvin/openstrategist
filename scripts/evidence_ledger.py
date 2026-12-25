@@ -326,6 +326,63 @@ def build_ledger(
     return {**body, "ledger_digest": digest(body)}
 
 
+
+def build_analysis_ledger(
+    ledger: dict[str, Any],
+    quarantined_bundle_ids: list[str] | set[str],
+    *,
+    project_registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a derived analysis view without mutating the append-only canonical ledger.
+
+    Every record associated with a quarantined bundle is excluded from decision
+    analysis. The original ledger remains unchanged and is retained for audit.
+    """
+    if not isinstance(quarantined_bundle_ids, (list, set, tuple)) or any(
+        not isinstance(item, str) or not item for item in quarantined_bundle_ids
+    ):
+        raise EvidenceLedgerError("quarantined bundle IDs must be a collection of non-empty strings")
+    excluded = set(quarantined_bundle_ids)
+    known = {item["bundle_id"] for item in ledger.get("bundles", [])}
+    excluded.intersection_update(known)
+    if not excluded:
+        return build_ledger([], project_registry=project_registry, existing_ledger=ledger)
+
+    bundles = [
+        item for item in ledger["bundles"]
+        if item["bundle_id"] not in excluded
+    ]
+    records = [
+        item for item in ledger["records"]
+        if not (set(item.get("bundle_ids", [])) & excluded)
+    ]
+    # build_ledger validates this deterministic seed and recomputes all metrics
+    # and summary counts from the retained immutable records.
+    filtered_body = {
+        "schema_version": ledger["schema_version"],
+        "ledger_id": ledger["ledger_id"],
+        "normalizer_version": ledger["normalizer_version"],
+        "bundles": bundles,
+        "records": records,
+        "metrics": [],
+        "summary": {
+            "bundle_count": len(bundles),
+            "record_count": len(records),
+            "coverage_by_status": {},
+            "evidence_by_class": {},
+            "attribution_by_state": {},
+        },
+    }
+    filtered_seed = {
+        **filtered_body,
+        "ledger_digest": digest(filtered_body),
+    }
+    return build_ledger(
+        [],
+        project_registry=project_registry,
+        existing_ledger=filtered_seed,
+    )
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence-dir", type=Path, required=True)
