@@ -1535,16 +1535,22 @@
           "pattern": "^mojtaba-arvin/[a-z0-9._-]+$"
         },
         "allowed_action_class": {
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
             "prioritize",
             "scope",
             "maintenance",
             "release",
-            "stop_continue"
+            "stop_continue",
+            null
           ]
         },
         "action": {
           "enum": [
+            "none",
             "branch.create",
             "branch.update",
             "pull_request.create",
