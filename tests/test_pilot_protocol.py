@@ -427,7 +427,7 @@ class StrategicPilotProtocolTests(unittest.TestCase):
             measurement_contracts=[contract],
             pull_request_number=101,
             pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
-            result={"review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
+            result={"status":"success","review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
         )
         self.assertEqual(record["schema_version"],"1.2")
         self.assertTrue(record["target_repo_write_performed"])
