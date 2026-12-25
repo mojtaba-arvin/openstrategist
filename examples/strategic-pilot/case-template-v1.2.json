@@ -2,7 +2,7 @@
   "schema_version": "1.2",
   "record_type": "illustrative_fixture",
   "protocol_id": "openstrategist-gate1-pilot-v1",
-  "case_id": "pilot-case:sample-project-001-v1.2",
+  "case_id": "pilot-case:sample-project-001-v1-2",
   "project": {
     "project_id": "strategic-project:sample-001",
     "name": "Synthetic Strategic Project",
