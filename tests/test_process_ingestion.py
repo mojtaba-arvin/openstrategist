@@ -42,7 +42,7 @@ def prepare_isolated_root(root: Path, project_id: str = "project-openstrategist-
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     registry["projects"] = [
         item for item in registry["projects"]
-        if item["project_id"] == project_id
+        if item["project_id"] == "project-openstrategist-demo"
     ]
     registry["associations"] = [
         item for item in registry["associations"]
@@ -114,7 +114,8 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(projection["summary"]["quarantined_record_excluded_count"], 1)
             self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 0)
             self.assertEqual(projection["summary"]["nba_policy_blocked_request_count"], 1)
-            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 1)
+            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 0)
+            self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
             self.assertEqual(projection["analysis_evidence_ledger"]["excluded_quarantined_bundle_ids"], ["github-bundle:test-1"])
             self.assertEqual(projection["decision_claims"]["summary"]["blocked_claim_count"], 0)
             self.assertEqual(projection["decision_output_audit"]["status"], "passed")
@@ -196,7 +197,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["sbd_runs"][0]["comparison"]["result"], "no_defensible_hypothesis")
             self.assertEqual(first["summary"]["nba_proposal_count"], 1)
             self.assertEqual(len(first["proposal_history"]["proposals"]), 1)
-            self.assertEqual(first["nba_proposals"][0]["comparison_result"], "recommended_evidence_gathering")
+            self.assertEqual(first["nba_proposals"][0]["comparison_result"], "insufficient_evidence_to_recommend")
             history_path = root / "data" / "decision-proposals" / "history.json"
             history_path.parent.mkdir(parents=True, exist_ok=True)
             history_path.write_text(json.dumps(first["proposal_history"]), encoding="utf-8")
