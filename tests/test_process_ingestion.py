@@ -48,7 +48,7 @@ def prepare_isolated_root(root: Path) -> Path:
         if item["project_id"] == "project-openstrategist-demo"
     ]
     registry_path.write_text(
-        json.dumps(registry, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(registry, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
