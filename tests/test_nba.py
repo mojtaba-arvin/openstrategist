@@ -150,6 +150,28 @@ class NBATests(unittest.TestCase):
         self.assertEqual(proposal["evidence_requests"][0]["source_requirements"][0]["actor"], "Accountable project maintainer must be declared before collection.")
         self.assertIn("Accountable project owner must be identified.", proposal["dependencies"])
 
+    def test_no_manual_owner_input_policy_blocks_evidence_gathering_recommendation(self):
+        registry = registry_with_objective()
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, LEDGER, pra, PROJECT_ID, manual_owner_input_allowed=False)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        Draft202012Validator(
+            json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(proposal)
+        self.assertEqual(proposal["comparison_result"], "insufficient_evidence_to_recommend")
+        self.assertIsNone(proposal["recommended_option_id"])
+        self.assertEqual(proposal["evidence_requests"][0]["disposition"], "blocked_by_policy")
+        self.assertEqual(
+            proposal["evidence_requests"][0]["source_requirements"][0]["access_mode"],
+            "not_available_under_current_policy",
+        )
+        self.assertNotIn(
+            "gather-objective-linked-evidence",
+            [item["option_id"] for item in proposal["options"]],
+        )
+        self.assertIn("no manual owner request", proposal["problem_statement"].lower())
+
     def test_registered_measurement_contract_owners_are_propagated(self):
         registry = copy.deepcopy(REGISTRY)
         pra, sbd = proposal_inputs(registry, LEDGER)
