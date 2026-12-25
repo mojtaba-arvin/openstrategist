@@ -78,7 +78,7 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertIn("workflow.dispatch", status)
         self.assertIn("`actions:write`", status)
         self.assertIn("`workflow.dispatch` is permission-qualified", status)
-        self.assertIn("Do not rely on the stale reserved-input supplement", status)
+        self.assertIn("This consumer pin is not silently advanced by a newer live runtime.", status)
         self.assertNotIn("gateway_source_issue_number", status)
         self.assertNotIn("gateway_requester_id", status)
         self.assertNotIn("gateway_requester_login", status)
