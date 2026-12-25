@@ -217,7 +217,9 @@
     "repository_id": 12345,
     "repository_full_name": "mojtaba-arvin/sample-project",
     "measurement_contract_ref": null,
-    "measurement_contract_sha256": null
+    "measurement_contract_sha256": null,
+    "proposal_id": null,
+    "selected_option_id": null
   },
   "counterfactual": {
     "status": "recorded",
