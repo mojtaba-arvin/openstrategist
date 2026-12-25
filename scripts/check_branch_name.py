@@ -8,6 +8,15 @@ import os
 import re
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+try:
+    from scripts.policy import validate_branch as repository_validate_branch
+except ImportError:
+    repository_validate_branch = None
+
 import urllib.error
 import urllib.request
 
@@ -18,7 +27,7 @@ from pending_actions import (
     canonical_issue_branch, canonical_recovery_branch,
 )
 
-TYPE_PATTERN = "|".join(BRANCH_TYPES)
+TYPE_PATTERN = "|".join((*BRANCH_TYPES, "work"))
 PATTERN = re.compile(
     rf"^(main|(?:{TYPE_PATTERN})/issue-[1-9][0-9]*"
     rf"(?:-recovery-[1-9][0-9]*)?)$"
@@ -31,6 +40,11 @@ LEGACY_CUTOFF = "2026-12-24T05:00:00Z"
 
 
 def valid_name(name: str) -> bool:
+    # Honor an adopting repository's existing, tested branch contract.
+    if name.startswith("work/") and not re.fullmatch(r"work/issue-[0-9]+-execution", name):
+        return False
+    if repository_validate_branch is not None:
+        return not repository_validate_branch(name)
     return bool(PATTERN.fullmatch(name))
 
 
@@ -106,8 +120,8 @@ def main() -> int:
         except (OSError, json.JSONDecodeError):
             legacy = False
     match = re.fullmatch(
-        rf"(?P<type>{TYPE_PATTERN})/issue-(?P<number>[1-9][0-9]*)"
-        rf"(?:-recovery-(?P<recovery>[1-9][0-9]*))?",
+        rf"(?P<type>{TYPE_PATTERN})/issue-(?P<number>[0-9]+)-"
+        rf"(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)",
         args.branch,
     )
     if match is None and not legacy:
@@ -126,16 +140,16 @@ def main() -> int:
     try:
         issue = fetch_issue(repository, number, token)
         expected_type = branch_type_for_issue_title(issue["title"])
+        if match.group("type") == "work" and match.group("slug") != "execution":
+            raise ValueError("work claim branches must use the exact -execution suffix")
+        if match.group("type") != "work" and match.group("type") != expected_type:
+            raise ValueError(
+                f"Branch type {match.group('type')} does not match Issue #{number} "
+                f"type {expected_type}. Do not change Issue type after claiming a ref."
+            )
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         print(f"Could not verify Issue #{number}; failing closed: {exc}", file=sys.stderr)
         return 2
-    if match.group("type") != expected_type:
-        print(
-            f"Branch type {match.group('type')} does not match Issue #{number} "
-            f"type {expected_type}. Do not change Issue type after claiming a ref.",
-            file=sys.stderr,
-        )
-        return 1
     if not re.search(rf"(?<![0-9])#{re.escape(number)}(?![0-9])", args.pr_body):
         print(f"PR body must reference the linked Issue #{number} (for example: Closes #{number}).", file=sys.stderr)
         return 1
