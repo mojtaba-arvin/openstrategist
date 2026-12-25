@@ -120,6 +120,24 @@
         "approved_by": 6056661,
         "approved_at": "2026-12-25T09:34:00Z",
         "rationale": "One-time owner-authorized PR to record the exact path exceptions for this issue; no merge bypass or other policy-path writes are granted."
+      },
+      {
+        "path": ".github/workflows/openstrategist-evidence-processing.yml",
+        "action": "branch.update",
+        "exception_id": "owner-approved-issue-354-read-only-processing-workflow-update",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-25T09:34:00Z",
+        "rationale": "One-time owner-authorized branch update for the narrow read-only processing trigger on registry/cohort/ledger and processing inputs. Push runs only the projection and uploads an artifact; it does not persist the ledger or proposal history or write to target project repositories."
+      },
+      {
+        "path": ".github/agent-capability-status.md",
+        "action": "branch.update",
+        "exception_id": "owner-approved-issue-354-gateway-capability-status-update",
+        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/354",
+        "approved_by": 6056661,
+        "approved_at": "2026-12-25T09:34:00Z",
+        "rationale": "One-time owner-authorized branch update to correct the target-specific Gateway capability record using live GH-022 qualification evidence; no credentials or private operational values are included."
       }
     ]
   },
