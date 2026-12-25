@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
 try:
-    from scripts.evidence_ledger import build_ledger
+    from scripts.evidence_ledger import build_analysis_ledger, build_ledger
 except ModuleNotFoundError:
-    from evidence_ledger import build_ledger
+    from evidence_ledger import build_analysis_ledger, build_ledger
 try:
     from scripts.evidence_ledger_storage import load_evidence_ledger
 except ModuleNotFoundError:
@@ -55,7 +55,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_SCHEMA = ROOT / "schemas" / "evidence-bundle.schema.json"
 CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
-PROJECTION_VERSION = "2"
+PROJECTION_VERSION = "3"
 PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 
@@ -116,8 +116,13 @@ def collect_json(directory: Path, *, exclude_checkpoints: bool = False) -> list[
     return paths
 
 
-def collect_decision_claim_bundle_paths(root: Path, imported_bundle_paths: list[Path]) -> list[Path]:
-    """Resolve all ledger-referenced bundles, preferring exact imported recaptures."""
+def collect_decision_claim_bundle_paths(
+    root: Path,
+    imported_bundle_paths: list[Path],
+    excluded_bundle_ids: set[str] | list[str] | None = None,
+) -> list[Path]:
+    """Resolve trusted ledger-referenced bundles, preferring exact imported recaptures."""
+    excluded = set(excluded_bundle_ids or [])
     bundles_by_id: dict[str, Path] = {}
     canonical_dir = root / "data" / "ingestion" / "github"
     for path in collect_json(canonical_dir, exclude_checkpoints=True):
@@ -125,6 +130,8 @@ def collect_decision_claim_bundle_paths(root: Path, imported_bundle_paths: list[
         bundle_id = bundle.get("bundle_id")
         if not isinstance(bundle_id, str) or not bundle_id:
             raise ValueError(f"{path}: missing bundle_id in canonical ingestion corpus")
+        if bundle_id in excluded:
+            continue
         if bundle_id in bundles_by_id:
             raise ValueError(f"{path}: duplicate bundle_id in canonical ingestion corpus")
         bundles_by_id[bundle_id] = path
@@ -133,6 +140,8 @@ def collect_decision_claim_bundle_paths(root: Path, imported_bundle_paths: list[
         bundle_id = bundle.get("bundle_id")
         if not isinstance(bundle_id, str) or not bundle_id:
             raise ValueError(f"{path}: missing bundle_id in imported evidence")
+        if bundle_id in excluded:
+            continue
         bundles_by_id[bundle_id] = path
     return sorted(bundles_by_id.values(), key=lambda item: item.as_posix())
 
@@ -209,7 +218,19 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     )
     evidence_ledger = build_ledger(bundle_paths, project_registry=project_registry, existing_ledger=existing_ledger)
     provenance_resolution = load_provenance_resolutions(root, evidence_ledger)
-    semantic_context = extract_semantic_context(root, project_registry, evidence_ledger, assessment_at)
+    analysis_evidence_ledger = build_analysis_ledger(
+        evidence_ledger,
+        provenance_resolution["quarantined_bundle_ids"],
+        project_registry=project_registry,
+    )
+    full_bundle_ids = {item["bundle_id"] for item in evidence_ledger["bundles"]}
+    analysis_bundle_ids = {item["bundle_id"] for item in analysis_evidence_ledger["bundles"]}
+    excluded_bundle_ids = sorted(full_bundle_ids - analysis_bundle_ids)
+    excluded_record_count = (
+        evidence_ledger["summary"]["record_count"]
+        - analysis_evidence_ledger["summary"]["record_count"]
+    )
+    semantic_context = extract_semantic_context(root, project_registry, analysis_evidence_ledger, assessment_at)
     for addition in semantic_context["registry_additions"]:
         project = next(item for item in project_registry["projects"] if item["project_id"] == addition["project_id"])
         existing_ids = {item["snapshot_id"] for item in project.get("context_snapshots", [])}
@@ -220,19 +241,21 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     inputs["semantic_context_snapshot_ids"] = sorted(item["snapshot_id"] for item in semantic_context["snapshots"])
     inputs["semantic_context_evidence_request_ids"] = sorted(item["request_id"] for item in semantic_context["evidence_requests"])
     inputs["provenance_resolution_digest"] = provenance_resolution["resolution_digest"]
+    inputs["analysis_evidence_ledger_digest"] = analysis_evidence_ledger["ledger_digest"]
+    inputs["excluded_quarantined_bundle_ids"] = excluded_bundle_ids
     input_digest = hashlib.sha256(canonical_json(inputs).encode("utf-8")).hexdigest()
     portfolio_manifest = load_json(root / "data" / "portfolio" / "manifest.json")
     generated_at = assessment_at
-    pra_run = run_pra(project_registry, evidence_ledger, portfolio_manifest, generated_at=generated_at)
+    pra_run = run_pra(project_registry, analysis_evidence_ledger, portfolio_manifest, generated_at=generated_at)
     sbd_runs = [
-        run_sbd(project_registry, evidence_ledger, pra_run, project["project_id"])
+        run_sbd(project_registry, analysis_evidence_ledger, pra_run, project["project_id"])
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
     ]
     prior_proposal_history = load_proposal_history(root)
     nba_proposals = [
         run_nba(
-            project_registry, evidence_ledger, pra_run, sbd_run,
+            project_registry, analysis_evidence_ledger, pra_run, sbd_run,
             sbd_run["inputs"]["project_id"],
             prior_proposals=prior_proposal_history["proposals"],
             provenance_resolution=provenance_resolution,
@@ -240,9 +263,9 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         for sbd_run in sbd_runs
     ]
     proposal_history = build_proposal_history(prior_proposal_history, nba_proposals)
-    decision_claim_bundle_paths = collect_decision_claim_bundle_paths(root, bundle_paths)
+    decision_claim_bundle_paths = collect_decision_claim_bundle_paths(root, bundle_paths, excluded_bundle_ids=excluded_bundle_ids)
     decision_claims = build_decision_claim_manifest(
-        pra_run, evidence_ledger, decision_claim_bundle_paths,
+        pra_run, analysis_evidence_ledger, decision_claim_bundle_paths,
         project_registry=project_registry,
         policy=load_json(root / "policies" / "autonomy" / "v1" / "self-owned-pilot.json"),
         build_sha=os.environ.get("GITHUB_SHA"),
@@ -250,7 +273,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         provenance_resolution=provenance_resolution,
     )
     decision_output_audit = audit_decision_outputs(
-        pra_run, sbd_runs, nba_proposals, evidence_ledger, decision_claims
+        pra_run, sbd_runs, nba_proposals, analysis_evidence_ledger, decision_claims
     )
     audit_schema = load_json(ROOT / "schemas" / "decision-output-audit-v1.schema.json")
     Draft202012Validator(audit_schema, format_checker=FormatChecker()).validate(decision_output_audit)
@@ -271,6 +294,10 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "candidate_by_lifecycle_state": dict(sorted(lifecycle_counts.items())),
             "ledger_bundle_count": evidence_ledger["summary"]["bundle_count"],
             "ledger_record_count": evidence_ledger["summary"]["record_count"],
+            "analysis_ledger_bundle_count": analysis_evidence_ledger["summary"]["bundle_count"],
+            "analysis_ledger_record_count": analysis_evidence_ledger["summary"]["record_count"],
+            "quarantined_bundle_excluded_count": len(excluded_bundle_ids),
+            "quarantined_record_excluded_count": excluded_record_count,
             "pra_assessment_count": len(pra_run["assessments"]),
             "pra_run_id": pra_run["run_id"],
             "sbd_run_count": len(sbd_runs),
@@ -293,6 +320,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             "semantic_context_evidence_request_count": semantic_context["summary"]["evidence_request_count"],
         },
         "evidence_ledger": evidence_ledger,
+        "analysis_evidence_ledger": {
+            "ledger_digest": analysis_evidence_ledger["ledger_digest"],
+            "summary": analysis_evidence_ledger["summary"],
+            "excluded_quarantined_bundle_ids": excluded_bundle_ids,
+            "excluded_quarantined_record_count": excluded_record_count,
+        },
         "pra_run": pra_run,
         "sbd_runs": sbd_runs,
         "nba_proposals": nba_proposals,
