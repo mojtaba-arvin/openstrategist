@@ -33,6 +33,24 @@ def prepare_isolated_root(root: Path) -> Path:
         source = repository_root / relative
         target = root / relative
         shutil.copytree(source, target)
+    # Keep this deterministic processing test focused on the self-pilot. The
+    # production registry contains the 12 Gate 1 projects as well; those are
+    # covered by the cohort and registry tests rather than multiplying this
+    # end-to-end fixture's runtime by the portfolio size.
+    registry_path = root / "data" / "projects" / "registry.json"
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    registry["projects"] = [
+        item for item in registry["projects"]
+        if item["project_id"] == "project-openstrategist-demo"
+    ]
+    registry["associations"] = [
+        item for item in registry["associations"]
+        if item["project_id"] == "project-openstrategist-demo"
+    ]
+    registry_path.write_text(
+        json.dumps(registry, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     ledger_path = root / "data" / "evidence-ledger" / "ledger.json"
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text(json.dumps(build_ledger([]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -60,7 +78,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["pra_assessment_count"], len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertEqual(len(first["pra_run"]["assessments"]), len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertTrue(first["summary"]["pra_run_id"].startswith("pra:sha256:"))
-            self.assertEqual(first["summary"]["sbd_run_count"], 13)
+            self.assertEqual(first["summary"]["sbd_run_count"], 1)
             self.assertEqual(first["summary"]["sbd_candidate_count"], 0)
             self.assertEqual(first["sbd_runs"][0]["comparison"]["result"], "no_defensible_hypothesis")
             self.assertEqual(first["summary"]["nba_proposal_count"], 1)
@@ -141,7 +159,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["ledger_record_count"], 0)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["pra_assessment_count"], len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["sbd_candidate_count"], 0)
-            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 13)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 1)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_count"], 0)
             self.assertIsNone(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_traceability_ratio"])
 
