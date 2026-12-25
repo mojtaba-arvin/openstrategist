@@ -135,13 +135,14 @@ class IngestionProcessingTests(unittest.TestCase):
             project_id = "project-ai-service-marketplace"
             root = prepare_isolated_root(Path(temporary) / "repository", project_id=project_id)
             cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
-            cohort_path.write_text(
-                json.dumps({
-                    "projects": [{"project_id": project_id}],
-                    "excluded_project_ids": ["project-openstrategist-demo"],
-                }),
-                encoding="utf-8",
+            cohort_manifest = json.loads(
+                (ROOT / "data" / "projects" / "gate1-cohort-v1.json").read_text(encoding="utf-8")
             )
+            cohort_manifest["projects"] = [
+                item for item in cohort_manifest["projects"] if item["project_id"] == project_id
+            ]
+            cohort_manifest["excluded_project_ids"] = ["project-openstrategist-demo"]
+            cohort_path.write_text(json.dumps(cohort_manifest), encoding="utf-8")
             evidence_dir = Path(temporary) / "evidence"
             candidate_dir = Path(temporary) / "candidates"
             evidence_dir.mkdir()
@@ -170,6 +171,11 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(source["resource_type"], "repository_metadata_snapshot")
             self.assertEqual(source["access_mode"], "gateway_app_read_only")
             self.assertIn("github:repository:1463819374", request["project_scope"]["source_resource_ids"])
+            self.assertEqual(proposal["decision_owner"], "mojtaba-arvin")
+            self.assertEqual(proposal["evaluation_plan"]["evidence_owner"], "mojtaba-arvin")
+            self.assertNotIn("Accountable project owner must be identified.", proposal["dependencies"])
+            self.assertTrue(any("Measurement Contract" in item for item in proposal["dependencies"]))
+            self.assertTrue(any("Decision Record" in item and "Execution Record" in item for item in proposal["dependencies"]))
 
     def test_projection_is_deterministic_for_same_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
