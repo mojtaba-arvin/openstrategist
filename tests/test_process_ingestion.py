@@ -86,6 +86,11 @@ class IngestionProcessingTests(unittest.TestCase):
     def test_projection_excludes_quarantined_bundle_from_decision_analysis(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = prepare_isolated_root(Path(temporary) / "repository")
+            cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
+            cohort_path.write_text(
+                json.dumps({"projects": [{"project_id": "project-openstrategist-demo"}]}),
+                encoding="utf-8",
+            )
             evidence_dir = Path(temporary) / "evidence"
             candidate_dir = Path(temporary) / "candidates"
             evidence_dir.mkdir()
@@ -110,6 +115,16 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(projection["analysis_evidence_ledger"]["excluded_quarantined_bundle_ids"], ["github-bundle:test-1"])
             self.assertEqual(projection["decision_claims"]["summary"]["blocked_claim_count"], 0)
             self.assertEqual(projection["decision_output_audit"]["status"], "passed")
+            cohort_proposal = next(
+                item for item in projection["nba_proposals"]
+                if item["project_id"] == "project-openstrategist-demo"
+            )
+            self.assertEqual(cohort_proposal["comparison_result"], "insufficient_evidence_to_recommend")
+            self.assertEqual(cohort_proposal["evidence_requests"][0]["disposition"], "blocked_by_policy")
+            self.assertEqual(
+                cohort_proposal["evidence_requests"][0]["source_requirements"][0]["access_mode"],
+                "not_available_under_current_policy",
+            )
 
     def test_projection_is_deterministic_for_same_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
