@@ -1,36 +1,41 @@
 # Branch naming policy
 
+OpenStrategist uses the repository-specific branch contract in
+[branch-and-commit-policy.md](governance/branch-and-commit-policy.md). Its executable
+source of truth is `scripts/policy.py`, covered by `tests/test_policy.py`.
+
 ## Canonical pattern
 
-Every human-authored Issue branch must use exactly one of these forms:
-
 ```regex
-^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[1-9][0-9]*(?:-recovery-[1-9][0-9]*)?)\n?$
+^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality|work)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$
 ```
 
-The only non-task exception is exactly `main`. Slugs are deliberately prohibited so one Issue cannot create multiple competing branch names. A recovery branch may use only the explicit `-recovery-N` suffix.
-
-Allowed branch types: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`, `build`, `chore`, `audit`, and `quality`.
+Task branches use `<type>/issue-<number>-<lowercase-kebab-slug>`. The special
+execution claim branch is `work/issue-<number>-execution`. Allowed task types are
+`feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `ci`, `build`, `chore`, `audit`,
+and `quality`.
 
 Examples:
-- `feat/issue-123`
-- `fix/issue-124-recovery-1`
-- `docs/issue-125`
+- `feat/issue-123-add-portfolio-scoring`
+- `fix/issue-124-handle-empty-input`
+- `docs/issue-125-explain-local-setup`
+- `work/issue-171-execution`
 
-Rejected examples:
-- `docs/issue-1005-automatic-rollout` (slug is prohibited)
-- `feat/issue-0` and `feat/issue-01` (invalid Issue numbers)
-- `feature/issue-123` (unsupported type)
-- `fix/issue-123-recovery-0` (invalid recovery number)
+Do not use a slugless `<type>/issue-N` branch in this repository. The generic
+Bootstrap branch-naming Skill's no-slug default is overridden by this repository's
+`AGENTS.md`, this policy, and `scripts/policy.py`. The branch-name hook delegates
+to the local validator when it is present.
 
-## Enforcement by GitHub account capability
+## Enforcement
 
-- On GitHub Enterprise Cloud accounts where GitHub accepts metadata restrictions, Bootstrap may install an active `branch_name_pattern` Ruleset. GitHub's documented metadata-rule end anchor is `\n?$` for push/CLI flows.
-- On personal or non-Enterprise accounts, GitHub rejects this metadata rule. Bootstrap therefore installs agent-host pre-tool hooks for supported Codex and GitHub Copilot environments. These hooks reject invalid create-branch tool arguments before the host calls GitHub.
-- Host hooks are not GitHub-side rules and cannot protect unsupported hosts, disabled/untrusted hooks, or direct requests made outside the hooked agent runtime. On such paths the agent must follow the Branch Naming Skill; the GitHub `create`-event workflow remains a last-resort post-create detector/cleanup mechanism, not pre-create enforcement.
-- Gateway may independently reject invalid names on its own ref-creation path, but ordinary valid branch creation does not require Gateway mediation.
-- The workflow ignores tags, never deletes the repository default branch, and fails visibly if it cannot verify deletion.
+Run:
 
-## Legacy transition
+```sh
+python3 scripts/policy.py branch "$(git branch --show-current)"
+python3 scripts/policy.py commit "$(git log -1 --pretty=%B)"
+python3 -m unittest discover -s tests -v
+```
 
-Existing branches are not automatically renamed or deleted by the policy installer. They must be reconciled through the repository's branch lifecycle process.
+The PR workflow validates the exact head branch and every commit message. New
+branches must reference a real open Issue and satisfy the Issue-type mapping in
+the repository's branch validator.
