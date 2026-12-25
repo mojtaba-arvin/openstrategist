@@ -218,6 +218,12 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
         for item in cohort_manifest.get("projects", [])
         if isinstance(item, dict) and isinstance(item.get("project_id"), str)
     }
+    excluded_project_ids = {
+        project_id
+        for project_id in cohort_manifest.get("excluded_project_ids", [])
+        if isinstance(project_id, str)
+    }
+    cohort_project_ids.difference_update(excluded_project_ids)
     inputs["gate1_cohort_digest"] = hashlib.sha256(
         canonical_json(cohort_manifest).encode("utf-8")
     ).hexdigest()
@@ -263,7 +269,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             analysis_evidence_ledger,
             pra_run,
             project["project_id"],
-            manual_owner_input_allowed=project["project_id"] not in cohort_project_ids,
+            manual_owner_input_allowed=(
+                project["project_id"] not in cohort_project_ids
+                and project["project_id"] not in excluded_project_ids
+            ),
+            gateway_app_read_only_allowed=project["project_id"] in cohort_project_ids,
         )
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
