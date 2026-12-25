@@ -257,7 +257,7 @@ class DecisionClaimTests(unittest.TestCase):
 
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
-        registry["associations"][0]["attribution_scope"] = "disputed"
+        next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = "disputed"
         bundle = make_project_bundle()
         path = write_json(self.root / "disputed-project-id.json", bundle)
         ledger = build_ledger([path], project_registry=registry)
