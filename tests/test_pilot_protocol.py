@@ -88,7 +88,8 @@ def complete_cohort_v12():
         proposal_id = f"decision-proposal:sha256:{'b' * 64}"
         selected_option_id = f"maintenance-option-{i+1:03d}"
         contract_ref = f"contract:{project_id}:delivery-throughput"
-        contract_sha = "a" * 64
+        contract = {"indicator_id":"delivery-throughput","metric":"Merged pull requests in the registered measurement window","unit":"count","source_resource_id":f"github:repository:{repository_id}"}
+        contract_sha = hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest()
         case["case_id"] = f"pilot-case:gate1-{i+1:03d}"
         case["project"]["project_id"] = project_id
         case["project"]["name"] = f"Synthetic Gate 1 Project {i+1}"
@@ -198,7 +199,6 @@ def complete_cohort_v12():
                     "stop_conditions":["required_check_failed","review_thread_unresolved","scope_exceeded"],
                 },
             }
-            contract = {"indicator_id":f"delivery-throughput-{i+1}","metric":"Merged pull requests in registered window","unit":"count","source_resource_id":f"github:repository:{repository_id}"}
             execution = {
                 "schema_version":"1.2",
                 "execution_id":execution_id,
