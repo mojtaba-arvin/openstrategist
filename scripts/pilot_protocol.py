@@ -179,9 +179,11 @@ def validate_pilot_case(record: dict) -> list[str]:
         mapped = {str(item["repository_id"]): item["full_name"] for item in project["repository_refs"]}
         if str(delegated["repository_id"]) not in mapped or mapped[str(delegated["repository_id"])] != delegated["repository_full_name"]:
             errors.append("owner-delegated execution repository must be explicitly mapped to this project")
-        if delegated["allowed_action_class"] not in ACTION_CLASSES:
-            errors.append("owner-delegated execution must use an allowed P3 action class")
         if delegated["status"] == "executed":
+            if delegated["allowed_action_class"] not in ACTION_CLASSES:
+                errors.append("executed owner-delegated execution must use an allowed P3 action class")
+            if delegated["action"] == "none":
+                errors.append("executed owner-delegated execution must identify the performed action")
             if p3["action_category"] != delegated["allowed_action_class"]:
                 errors.append("executed owner-delegated action class must match the P3 recommendation")
             if not delegated["decision_record_ref"] or not delegated["execution_record_ref"]:
