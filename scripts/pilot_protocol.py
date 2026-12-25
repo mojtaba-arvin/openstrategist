@@ -344,6 +344,8 @@ def _validate_owner_delegated_links(
             errors.append("Decision Record repository scope does not match the executed target repository")
         if decision.get("allowed_action_class") != delegated.get("allowed_action_class"):
             errors.append("Decision Record action class does not match the executed P3 action")
+        if decision.get("measurement_contract_ref") != case.get("p3", {}).get("measurement_contract_ref") or decision.get("measurement_contract_sha256") != case.get("p3", {}).get("measurement_contract_sha256"):
+            errors.append("Decision Record measurement contract does not match the P3 registration")
         if decision.get("delegation_ref") != DELEGATION_REF:
             errors.append("Decision Record does not reference the frozen owner delegation")
         if decision.get("policy_id") != "openstrategist-owner-portfolio-gate1" or decision.get("policy_version") != "1.2":
