@@ -291,6 +291,7 @@ class DecisionClaimTests(unittest.TestCase):
     def test_exact_pull_request_scope_does_not_match_a_different_resource_number(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
         bundle = make_exact_project_bundle()
+        bundle["coverage"][0]["scope"] = "exact:pull_request:679"
         bundle["coverage"][0].update(query_provenance(
             "1484734686", "exact:pull_request:679",
             "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls/679",
