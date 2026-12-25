@@ -886,7 +886,8 @@
             "enum": [
               "new",
               "new_qualifying_evidence",
-              "terminal_no_new_qualifying_evidence"
+              "terminal_no_new_qualifying_evidence",
+              "blocked_by_policy"
             ]
           },
           "new_qualifying_evidence_ids": {
