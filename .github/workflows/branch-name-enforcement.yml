@@ -11,15 +11,15 @@ jobs:
     if: github.event.ref_type == 'branch'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - name: Checkout the default branch policy
+      - name: Checkout the default branch validator
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      - name: Remove non-canonical branch refs
+      - name: Validate the new branch without mutating refs
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/enforce_branch_name.py
+          BRANCH_NAME: ${{ github.event.ref }}
+        run: python3 scripts/policy.py branch "$BRANCH_NAME"
