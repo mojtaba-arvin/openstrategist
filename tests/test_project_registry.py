@@ -66,17 +66,19 @@ class ProjectRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ProjectRegistryError, "not explicitly project-specific"):
             validate_registry(registry)
 
-    def test_current_registry_uses_recorded_pilot_mapping_and_preserves_missing_objectives(self):
+    def test_current_registry_registers_gate1_projects_and_preserves_self_pilot_mapping(self):
         Draft202012Validator.check_schema(SCHEMA)
         validate_registry(REGISTRY)
-        self.assertEqual([item["project_id"] for item in REGISTRY["projects"]], ["project-openstrategist-demo"])
-        self.assertEqual([item["objective_id"] for item in REGISTRY["projects"][0]["objectives"]], ["objective-evidence-grounded-decision-support-pilot"])
-        self.assertEqual(len(REGISTRY["associations"]), 1)
-        self.assertEqual(REGISTRY["associations"][0]["source_resource_id"], "github:repository:1484734686")
+        project_ids = {item["project_id"] for item in REGISTRY["projects"]}
+        self.assertEqual(len(project_ids), 13)
+        self.assertIn("project-openstrategist-demo", project_ids)
+        self.assertEqual(len(REGISTRY["associations"]), 13)
+        pilot_association = next(item for item in REGISTRY["associations"] if item["project_id"] == "project-openstrategist-demo")
+        self.assertEqual(pilot_association["source_resource_id"], "github:repository:1484734686")
         projection = build_projection(REGISTRY)
-        self.assertEqual(projection["summary"]["project_count"], 1)
-        self.assertEqual(projection["summary"]["source_resource_count"], len(REGISTRY["source_resources"]))
-        self.assertEqual(projection["summary"]["unattributed_source_count"], sum(1 for item in REGISTRY["source_resources"] if not any(link["source_resource_id"] == item["source_resource_id"] for link in REGISTRY["associations"])))
+        self.assertEqual(projection["summary"]["project_count"], 13)
+        self.assertEqual(projection["summary"]["source_resource_count"], 29)
+        self.assertEqual(projection["summary"]["unattributed_source_count"], 16)
 
     def test_one_project_can_have_multiple_repositories(self):
         value = fixture_registry()
