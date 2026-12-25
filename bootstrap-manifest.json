@@ -760,9 +760,7 @@
         "source_path": "docs/architecture/branch-naming-agent-enforcement.md"
       },
       "docs/branch-naming-policy.md": {
-        "owner": "bootstrap-managed",
-        "sha256": "99a9feb973421328c3ed1b3d41cc7529ef0a68405f9c9e7a5d9f1833ff8d60fb",
-        "source_path": "docs/branch-naming-policy.md"
+        "owner": "repository-owned"
       },
       "scripts/agent_branch_name_hook.py": {
         "owner": "bootstrap-managed",
@@ -770,14 +768,18 @@
         "source_path": "scripts/agent_branch_name_hook.py"
       },
       "scripts/check_branch_name.py": {
-        "owner": "bootstrap-managed",
-        "sha256": "4ab807c1d15007972ec8e9d8c65673a7f815051469fa05154053490c456a62ca",
-        "source_path": "scripts/check_branch_name.py"
+        "owner": "repository-owned"
       },
       "scripts/enforce_branch_name.py": {
         "owner": "bootstrap-managed",
         "sha256": "8defe075c28a8496e83e3b6db64ccf42c0046bfd3e5473203a4fdeb552dca1f2",
         "source_path": "scripts/enforce_branch_name.py"
+      },
+      "agent-customizations/skills/branch-naming.md": {
+        "owner": "repository-owned"
+      },
+      "tests/test_branch_name_override.py": {
+        "owner": "repository-owned"
       }
     }
   },
