@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_REPOSITORY = "mojtaba-arvin/github-agent-gateway"
-GATEWAY_REF = "3a4c433942f0f35d253efb3114a7ec351d3f075b"
-GATEWAY_VERSION = "0.2.0"
+GATEWAY_REF = "1adf15e1a814099b07c9430b4a83ce0162de8e26"
+GATEWAY_VERSION = "0.4.0"
 CATALOG_BLOB_SHA = "66a3344912f9dcff353b2ae66fd0e1fbb0c5c8ec"
 
 

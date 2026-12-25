@@ -1,0 +1,25 @@
+name: Branch name enforcement
+
+on:
+  create:
+
+permissions:
+  contents: read
+
+jobs:
+  enforce:
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the default branch validator
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Validate the new branch without mutating refs
+        env:
+          BRANCH_NAME: ${{ github.event.ref }}
+        run: python3 scripts/policy.py branch "$BRANCH_NAME"
