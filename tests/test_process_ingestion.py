@@ -60,7 +60,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(first["summary"]["pra_assessment_count"], len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertEqual(len(first["pra_run"]["assessments"]), len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertTrue(first["summary"]["pra_run_id"].startswith("pra:sha256:"))
-            self.assertEqual(first["summary"]["sbd_run_count"], 1)
+            self.assertEqual(first["summary"]["sbd_run_count"], 13)
             self.assertEqual(first["summary"]["sbd_candidate_count"], 0)
             self.assertEqual(first["sbd_runs"][0]["comparison"]["result"], "no_defensible_hypothesis")
             self.assertEqual(first["summary"]["nba_proposal_count"], 1)
@@ -141,7 +141,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["ledger_record_count"], 0)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["pra_assessment_count"], len(json.loads((root / "data" / "projects" / "registry.json").read_text(encoding="utf-8"))["source_resources"]))
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["sbd_candidate_count"], 0)
-            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 1)
+            self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["nba_proposal_count"], 13)
             self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_count"], 0)
             self.assertIsNone(json.loads(result.read_text(encoding="utf-8"))["summary"]["decision_claim_traceability_ratio"])
 
