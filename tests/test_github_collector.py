@@ -51,8 +51,52 @@ class MappingTests(unittest.TestCase):
     def test_production_map_uses_verified_immutable_repository_id(self):
         mapping = json.loads((Path(__file__).resolve().parents[1] / "data/projects/collector-map.json").read_text(encoding="utf-8"))
         projects = validate_mapping(mapping)
-        self.assertEqual(projects[0]["project_id"], "project-openstrategist-demo")
-        self.assertEqual(projects[0]["repository_ids"], ["1484734686"])
+        expected = {
+                "project-agent-native": [
+                        "1459775151"
+                ],
+                "project-ai-service-marketplace": [
+                        "1463819374"
+                ],
+                "project-android-sim-call-recorder": [
+                        "1461659929"
+                ],
+                "project-data-to-decision-copilot": [
+                        "1467436189"
+                ],
+                "project-demand-forecast-kit": [
+                        "1467434739"
+                ],
+                "project-fastfeed": [
+                        "1482064690"
+                ],
+                "project-github-repository-bootstrap": [
+                        "1486049318"
+                ],
+                "project-health-monitoring-helmet": [
+                        "1468247139"
+                ],
+                "project-ios-sim-call-recorder": [
+                        "1462722944"
+                ],
+                "project-open-ielts-strategy": [
+                        "1466261132"
+                ],
+                "project-openstrategist-demo": [
+                        "1484734686"
+                ],
+                "project-phdnews-md": [
+                        "1493661212"
+                ],
+                "project-video-service": [
+                        "340950715"
+                ]
+        }
+        self.assertEqual(
+            {project["project_id"]: project["repository_ids"] for project in projects},
+            expected,
+        )
+        self.assertEqual(len(projects), 13)
         self.assertEqual(projects[0]["owner"]["github_user_id"], 6056661)
 
     def test_rejects_implicit_or_ambiguous_mapping(self):

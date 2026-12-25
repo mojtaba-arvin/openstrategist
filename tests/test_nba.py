@@ -19,18 +19,28 @@ REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding=
 LEDGER = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
 PORTFOLIO = json.loads((ROOT / "data/portfolio/manifest.json").read_text(encoding="utf-8"))
 EXAMPLE = json.loads((ROOT / "examples/evidence-bundles/github-pull-request.json").read_text(encoding="utf-8"))
+COHORT = json.loads((ROOT / "data/projects/gate1-cohort-v1.json").read_text(encoding="utf-8"))
 PROJECT_ID = "project-openstrategist-demo"
 AS_OF = "2026-12-11T15:00:00Z"
 
 
-def registry_with_objective():
+def registry_with_objective(project_id: str = PROJECT_ID):
     value = copy.deepcopy(REGISTRY)
-    next(item for item in value["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
+    next(item for item in value["projects"] if item["project_id"] == project_id)["objectives"] = [{
         "objective_id": "objective-adoption", "statement": "Improve successful completion of the pilot workflow.",
         "target": "Target to be declared by the owner.", "measurement_method": "Cohort-based task completion.",
         "status": "active",
     }]
     return value
+
+
+def cohort_context_for(project_id: str):
+    project = next(item for item in COHORT["projects"] if item["project_id"] == project_id)
+    return {
+        "owner": COHORT["owner"],
+        "delegation": COHORT["delegation"],
+        "project": project,
+    }
 
 
 def proposal_inputs(registry, ledger):
@@ -171,6 +181,73 @@ class NBATests(unittest.TestCase):
             [item["option_id"] for item in proposal["options"]],
         )
         self.assertIn("no manual owner request", proposal["problem_statement"].lower())
+
+    def test_gateway_read_only_collection_allows_evidence_gathering_without_manual_input(self):
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id)
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(
+            registry,
+            LEDGER,
+            pra,
+            project_id,
+            manual_owner_input_allowed=False,
+            gateway_app_read_only_allowed=True,
+        )
+        proposal = run_nba(registry, LEDGER, pra, sbd, project_id)
+        Draft202012Validator(
+            json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(proposal)
+        self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+        self.assertEqual(proposal["recommended_option_id"], "gather-objective-linked-evidence")
+        request = proposal["evidence_requests"][0]
+        self.assertEqual(request["disposition"], "new")
+        self.assertEqual(request["source_requirements"][0]["provider"], "github")
+        self.assertEqual(request["source_requirements"][0]["access_mode"], "gateway_app_read_only")
+        self.assertIn("github:repository:1463819374", request["project_scope"]["source_resource_ids"])
+
+    def test_frozen_cohort_delegation_resolves_owner_without_manual_approval(self):
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id)
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(
+            registry, LEDGER, pra, project_id,
+            manual_owner_input_allowed=False,
+            gateway_app_read_only_allowed=True,
+        )
+        proposal = run_nba(
+            registry, LEDGER, pra, sbd, project_id,
+            cohort_context=cohort_context_for(project_id),
+        )
+        self.assertEqual(proposal["decision_owner"], "mojtaba-arvin")
+        self.assertEqual(proposal["evaluation_plan"]["evidence_owner"], "mojtaba-arvin")
+        self.assertNotIn("Accountable project owner must be identified.", proposal["dependencies"])
+        self.assertTrue(any("Measurement Contract" in item for item in proposal["dependencies"]))
+        self.assertTrue(any("Decision Record" in item and "Execution Record" in item for item in proposal["dependencies"]))
+        self.assertIsNone(proposal["decision_record"])
+        self.assertIsNone(proposal["execution_authorization"])
+        self.assertIn("frozen Gate 1 cohort", proposal["human_boundary"])
+        option_dependencies = [item for option in proposal["options"] for item in option["dependencies"]]
+        self.assertNotIn("An accountable human must own the decision.", option_dependencies)
+        self.assertNotIn("Any consequential test requires separate explicit authorization.", option_dependencies)
+
+    def test_cohort_owner_resolution_fails_closed_on_repository_mapping_mismatch(self):
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id)
+        pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(
+            registry, LEDGER, pra, project_id,
+            manual_owner_input_allowed=False,
+            gateway_app_read_only_allowed=True,
+        )
+        context = cohort_context_for(project_id)
+        context["project"] = copy.deepcopy(context["project"])
+        context["project"]["source_resource_id"] = "github:repository:1459775151"
+        proposal = run_nba(registry, LEDGER, pra, sbd, project_id, cohort_context=context)
+        self.assertIsNone(proposal["decision_owner"])
+        self.assertIsNone(proposal["evaluation_plan"]["evidence_owner"])
+        self.assertIn("Accountable project owner must be identified.", proposal["dependencies"])
 
     def test_registered_measurement_contract_owners_are_propagated(self):
         registry = copy.deepcopy(REGISTRY)

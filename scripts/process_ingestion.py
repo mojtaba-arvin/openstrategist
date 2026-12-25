@@ -213,11 +213,18 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
     project_registry = load_json(project_registry_path) if project_registry_path.exists() else None
     cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
     cohort_manifest = load_json(cohort_path) if cohort_path.exists() else {}
-    cohort_project_ids = {
-        item["project_id"]
+    cohort_projects_by_id = {
+        item["project_id"]: item
         for item in cohort_manifest.get("projects", [])
         if isinstance(item, dict) and isinstance(item.get("project_id"), str)
     }
+    cohort_project_ids = set(cohort_projects_by_id)
+    excluded_project_ids = {
+        project_id
+        for project_id in cohort_manifest.get("excluded_project_ids", [])
+        if isinstance(project_id, str)
+    }
+    cohort_project_ids.difference_update(excluded_project_ids)
     inputs["gate1_cohort_digest"] = hashlib.sha256(
         canonical_json(cohort_manifest).encode("utf-8")
     ).hexdigest()
@@ -263,7 +270,11 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             analysis_evidence_ledger,
             pra_run,
             project["project_id"],
-            manual_owner_input_allowed=project["project_id"] not in cohort_project_ids,
+            manual_owner_input_allowed=(
+                project["project_id"] not in cohort_project_ids
+                and project["project_id"] not in excluded_project_ids
+            ),
+            gateway_app_read_only_allowed=project["project_id"] in cohort_project_ids,
         )
         for project in project_registry["projects"]
         if project["status"] in {"active", "provisional", "paused"}
@@ -275,6 +286,15 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             sbd_run["inputs"]["project_id"],
             prior_proposals=prior_proposal_history["proposals"],
             provenance_resolution=provenance_resolution,
+            cohort_context=(
+                {
+                    "owner": cohort_manifest.get("owner"),
+                    "delegation": cohort_manifest.get("delegation"),
+                    "project": cohort_projects_by_id[sbd_run["inputs"]["project_id"]],
+                }
+                if sbd_run["inputs"]["project_id"] in cohort_project_ids
+                else None
+            ),
         )
         for sbd_run in sbd_runs
     ]

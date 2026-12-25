@@ -260,18 +260,63 @@ def _evidence_request(
     reassessment_trigger: str,
     terminal_rule: str,
     manual_owner_input_allowed: bool = True,
+    gateway_app_read_only_allowed: bool = False,
 ) -> dict[str, Any]:
+    source_ids = sorted(set(source_resource_ids))
+    gateway_collection_allowed = (
+        gateway_app_read_only_allowed
+        and not manual_owner_input_allowed
+        and request_type == "capture-objective-linked-bottleneck-signal"
+    )
     identity = {
         "request_type": request_type,
         "project_id": project_id,
         "objective_id": objective_id,
-        "source_resource_ids": sorted(set(source_resource_ids)),
+        "source_resource_ids": source_ids,
         "required_fields": sorted(set(required_fields)),
     }
-    access_mode = "explicit_human_report" if manual_owner_input_allowed else "not_available_under_current_policy"
     if not manual_owner_input_allowed:
-        identity["collection_policy"] = "no_manual_owner_input"
+        identity["collection_policy"] = (
+            "gateway_app_read_only" if gateway_collection_allowed else "no_manual_owner_input"
+        )
     request_id = "evidence-request:sha256:" + digest(identity)
+
+    if manual_owner_input_allowed:
+        provider = "human"
+        resource_type = "structured_project_observation"
+        actor = "Declared decision/evidence owner; otherwise the accountable project maintainer."
+        access_mode = "explicit_human_report"
+        privacy_boundary = (
+            "Submit only the structured observation and its source references. "
+            "Do not ingest raw GitHub Issue/PR bodies or comments; any provider-side semantic capture "
+            "requires a separately reviewed privacy and retention contract."
+        )
+    elif gateway_collection_allowed:
+        provider = "github"
+        resource_type = "repository_metadata_snapshot"
+        actor = (
+            "Existing owner-installed Gateway App using a per-repository read-only token; "
+            "no manual owner input is requested."
+        )
+        access_mode = "gateway_app_read_only"
+        privacy_boundary = (
+            "Collect only bounded, allowlisted repository metadata and source references from the exact "
+            "pre-registered repository IDs in project_scope. Do not capture raw Issue/PR bodies or comments, "
+            "source-file contents, workflow logs, secrets, or personal data; do not write to source repositories "
+            "or persist raw source content. Repository activity counts alone are not causal evidence."
+        )
+    else:
+        provider = "none"
+        resource_type = "no_permitted_source"
+        actor = (
+            "No manual owner input or Gateway App collection is permitted for this request; no request will be sent."
+        )
+        access_mode = "not_available_under_current_policy"
+        privacy_boundary = (
+            "Do not collect manual owner data or perform external evidence collection. Use only already-persisted "
+            "permitted evidence; if none exists, preserve missingness and report inconclusive."
+        )
+
     return {
         "request_id": request_id,
         "reason": reason,
@@ -281,26 +326,15 @@ def _evidence_request(
         "project_scope": {
             "project_id": project_id,
             "objective_id": objective_id,
-            "source_resource_ids": sorted(set(source_resource_ids)),
+            "source_resource_ids": source_ids,
         },
         "source_requirements": [{
-            "provider": "human" if manual_owner_input_allowed else "none",
-            "resource_type": "structured_project_observation" if manual_owner_input_allowed else "no_permitted_source",
-            "actor": (
-                "Declared decision/evidence owner; otherwise the accountable project maintainer."
-                if manual_owner_input_allowed
-                else "No manual owner input is permitted by the Gate 1 cohort policy; no request will be sent."
-            ),
+            "provider": provider,
+            "resource_type": resource_type,
+            "actor": actor,
             "required_fields": sorted(set(required_fields)),
             "access_mode": access_mode,
-            "privacy_boundary": (
-                "Submit only the structured observation and its source references. "
-                "Do not ingest raw GitHub Issue/PR bodies or comments; any provider-side semantic capture "
-                "requires a separately reviewed privacy and retention contract."
-                if manual_owner_input_allowed
-                else "Do not collect manual owner data or perform new external evidence collection. "
-                "Use only already-persisted permitted evidence; if none exists, preserve missingness and report inconclusive."
-            ),
+            "privacy_boundary": privacy_boundary,
         }],
         "time_window": {
             "start": assessment_window.get("start"),
@@ -312,8 +346,7 @@ def _evidence_request(
         "terminal_rule": terminal_rule,
     }
 
-
-def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], project_id: str, *, manual_owner_input_allowed: bool = True) -> dict[str, Any]:
+def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], project_id: str, *, manual_owner_input_allowed: bool = True, gateway_app_read_only_allowed: bool = False) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     validated_ledger = build_ledger([], project_registry=registry, existing_ledger=ledger)
@@ -368,12 +401,22 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         for record in validated_ledger["records"]
         if record["attribution"]["state"] == "project_specific"
         and record["attribution"]["project_ids"] == [project_id]
+    } | {
+        association["source_resource_id"]
+        for association in registry.get("associations", [])
+        if association.get("project_id") == project_id
+        and isinstance(association.get("source_resource_id"), str)
     })
     request_window = pra_run["inputs"]["assessment_window"]
     signal_fields = [
         "objective_id", "dimension", "symptom", "proposed_constraint", "causal_mechanism",
         "alternative_explanations", "falsification_test", "supporting_evidence_ids",
         "contradicting_evidence_ids",
+    ]
+    gateway_snapshot_fields = [
+        "repository_identity", "declared_objective_reference", "active_work_item_metadata",
+        "recent_release_metadata", "workflow_run_conclusions", "branch_and_pr_metadata",
+        "source_reference_ids", "observed_at",
     ]
     if not objective_ids:
         next_requests.append(_evidence_request(
@@ -392,6 +435,7 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             reassessment_trigger="Re-run PRA, SBD, and NBA after the approved objective record is added to the registry.",
             terminal_rule="Do not repeat this request unchanged. If no authorized owner declaration is available, retain objective_clarification_required and stop intervention selection.",
             manual_owner_input_allowed=manual_owner_input_allowed,
+            gateway_app_read_only_allowed=gateway_app_read_only_allowed,
         ))
     if not candidates and len(objective_ids) > 1:
         next_requests.append(_evidence_request(
@@ -410,25 +454,40 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             reassessment_trigger="Re-run PRA, SBD, and NBA with the selected objective after the owner decision is recorded.",
             terminal_rule="Do not collect a new symptom or select an intervention while multiple objectives remain unselected; retain objective_clarification_required.",
             manual_owner_input_allowed=manual_owner_input_allowed,
+            gateway_app_read_only_allowed=gateway_app_read_only_allowed,
         ))
     if not candidates and len(objective_ids) == 1:
         selected_objective_id = next(iter(objective_ids))
+        use_gateway_collection = gateway_app_read_only_allowed and not manual_owner_input_allowed
         next_requests.append(_evidence_request(
             request_type="capture-objective-linked-bottleneck-signal",
             project_id=project_id,
             objective_id=selected_objective_id,
             reason="No eligible objective-linked signal passed attribution and falsifiability checks. Existing GitHub snapshots are metadata and cannot be promoted into a causal bottleneck signal.",
-            minimal_observation="A current project-specific symptom, its link to the declared objective, at least one competing explanation, source references, and a falsification test.",
+            minimal_observation=(
+                "A bounded, sanitized metadata snapshot from the exact registered repository, including the declared objective reference, active work-item metadata, recent release and workflow outcomes, source references, and observation time. Do not infer causality from activity counts."
+                if use_gateway_collection
+                else "A current project-specific symptom, its link to the declared objective, at least one competing explanation, source references, and a falsification test."
+            ),
             priority="medium",
-            decision_question="What directly observed, current symptom is preventing progress toward the selected objective, and what alternative explanation would distinguish its cause?",
-            required_fields=signal_fields,
+            decision_question=(
+                "Does the permitted repository metadata provide objective-linked, falsifiable evidence of a current bottleneck, or must the project remain inconclusive?"
+                if use_gateway_collection
+                else "What directly observed, current symptom is preventing progress toward the selected objective, and what alternative explanation would distinguish its cause?"
+            ),
+            required_fields=gateway_snapshot_fields if use_gateway_collection else signal_fields,
             source_resource_ids=project_source_ids,
             assessment_window=request_window,
-            expected_discriminating_result="The observation identifies a measurable symptom and at least one alternative with a source-backed result that would strengthen or weaken each explanation.",
-            decision_impact="A qualifying observation may permit SBD to evaluate a falsifiable hypothesis; without it, NBA must retain evidence gathering/defer/no-action and must not propose an intervention.",
+            expected_discriminating_result=(
+                "The snapshot either supplies source-backed objective-linked signals for later falsification review or confirms that the available metadata is insufficient; repository activity alone is not causal evidence."
+                if use_gateway_collection
+                else "The observation identifies a measurable symptom and at least one alternative with a source-backed result that would strengthen or weaken each explanation."
+            ),
+            decision_impact="Only a current, project-specific, falsifiable signal may support SBD; otherwise NBA must retain evidence gathering/defer/no-action and must not propose an intervention.",
             reassessment_trigger="Re-run PRA, SBD, and NBA only after the structured observation and referenced source evidence are appended to the canonical Evidence Ledger.",
             terminal_rule="The request identity is stable for the same project/objective/source/field set. If an identical attempt yields no new qualifying evidence, terminate as insufficient evidence rather than issuing another equivalent collection request.",
             manual_owner_input_allowed=manual_owner_input_allowed,
+            gateway_app_read_only_allowed=gateway_app_read_only_allowed,
         ))
     if rejected:
         next_requests.append(_evidence_request(
@@ -447,6 +506,7 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             reassessment_trigger="Re-run SBD after corrected immutable evidence records are appended; do not mutate prior evidence identities.",
             terminal_rule="Do not retry a rejected record without new source evidence or a corrected immutable record. Preserve the rejection reason and stop unchanged retries.",
             manual_owner_input_allowed=manual_owner_input_allowed,
+            gateway_app_read_only_allowed=gateway_app_read_only_allowed,
         ))
 
     inputs = {
@@ -454,7 +514,13 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "registry_digest": digest(registry), "ledger_digest": validated_ledger["ledger_digest"],
         "assessment_window": pra_run["inputs"]["assessment_window"],
     }
-    run_id = "sbd:sha256:" + digest({"protocol": "strategic-bottleneck-detection", "protocol_version": "1.0", **inputs})
+    run_id = "sbd:sha256:" + digest({
+        "protocol": "strategic-bottleneck-detection",
+        "protocol_version": "1.0",
+        **inputs,
+        "manual_owner_input_allowed": manual_owner_input_allowed,
+        "gateway_app_read_only_allowed": gateway_app_read_only_allowed,
+    })
     limitations = []
     if not objective_ids:
         limitations.append("No declared project objective; no bottleneck ranking or intervention hypothesis is defensible.")
@@ -462,8 +528,10 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         limitations.append("The evidence ledger is empty; absence of evidence is not evidence of a bottleneck.")
     if not candidates:
         limitations.append("No bottleneck hypothesis was generated; repository activity and missing data are not treated as causes.")
-    if not manual_owner_input_allowed and not candidates:
-        limitations.append("The Gate 1 no-manual-owner-input policy leaves no permitted new collection path; preserve missingness and report inconclusive.")
+    if not manual_owner_input_allowed and not gateway_app_read_only_allowed and not candidates:
+        limitations.append("No manual owner input or Gateway App collection path is permitted for this project; preserve missingness and report inconclusive.")
+    elif gateway_app_read_only_allowed and not candidates:
+        limitations.append("The pre-registered Gate 1 cohort permits bounded sanitized Gateway App read-only metadata collection; metadata alone is not causal evidence, so preserve missingness if no falsifiable objective-linked signal emerges.")
     report = {
         "schema_version": "1.0", "run_id": run_id, "protocol": "strategic-bottleneck-detection",
         "protocol_version": "1.0", "generated_at": pra_run["generated_at"], "inputs": inputs,
@@ -472,7 +540,11 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "human_boundary": (
             "Hypotheses are not decisions or execution permission. Falsification tests and any intervention require a separate accountable human decision and authorization."
             if manual_owner_input_allowed
-            else "No manual owner input or new external evidence collection is requested for this Gate 1 cohort. If existing permitted evidence is insufficient, preserve missingness and report inconclusive; do not infer a bottleneck or intervene."
+            else (
+                "No manual owner input is requested. For this pre-registered Gate 1 cohort project, the existing Gateway App may collect only bounded, sanitized, read-only repository metadata from the exact registered source IDs. This does not authorize source writes, raw content capture, persistent source content, or P3 intervention by itself. A bounded P3 intervention may proceed only under the frozen v1.2 owner delegation after its exact Measurement Contract, Decision Record, Execution Record, and Gateway preflight are validated; no per-action owner approval is required within that scope."
+                if gateway_app_read_only_allowed
+                else "No manual owner input or Gateway App collection is requested for this project. If existing permitted evidence is insufficient, preserve missingness and report inconclusive; do not infer a bottleneck or intervene."
+            )
         ),
         "limitations": limitations,
     }
@@ -486,10 +558,17 @@ def main() -> int:
     parser.add_argument("--ledger", type=Path, default=ROOT / "data" / "evidence-ledger" / "ledger.json")
     parser.add_argument("--pra-run", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
+    parser.add_argument("--no-manual-owner-input", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = run_sbd(_load(args.registry), load_evidence_ledger(args.ledger), _load(args.pra_run), args.project_id)
+        report = run_sbd(
+            _load(args.registry),
+            load_evidence_ledger(args.ledger),
+            _load(args.pra_run),
+            args.project_id,
+            manual_owner_input_allowed=not args.no_manual_owner_input,
+        )
         _validate(report, SBD_SCHEMA, "SBD run")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")

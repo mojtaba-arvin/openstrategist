@@ -75,3 +75,10 @@ Every v1.2 case records the Gateway collection method and the exact primary repo
 The standing execution bounds are: at most 20 changed files and 500 changed lines per PR; at most three changes and two PRs per cycle; at most one PR per project and two concurrent projects. Changes must stay within the exact paths recorded in each Decision Record. Required checks and review-thread resolution must succeed before auto-merge. Direct writes to protected branches, admin bypass, force-push, fabricated reviews, and actions outside the declared project objective remain prohibited.
 
 A v1.2 case may report `maintainer_approved_change.status = not_observed` while separately recording an executed owner-delegated action. These are different evidence classes. Do not relabel owner delegation as individual human review or independent maintainer approval.
+
+
+## 6. Implementation boundary for the existing Gateway collector
+
+The SBD implementation keeps two permissions separate: **manual owner input** and **existing Gateway App read-only collection**. For the 12 included projects in `gate1-cohort-v1.json`, manual owner input remains disabled while bounded Gateway collection is enabled. Projects in `excluded_project_ids`, including the OpenStrategist self-pilot, receive neither permission. Other projects retain their separately declared input policy.
+
+A permitted cohort request uses the exact `source_resource_ids` from the project registry associations, `provider: github`, `resource_type: repository_metadata_snapshot`, and `access_mode: gateway_app_read_only`. It may collect only bounded, allowlisted repository metadata and source references. It must not capture raw Issue/PR bodies or comments, source-file contents, workflow logs, secrets, or personal data; write to source repositories; or persist raw source content. Repository activity counts alone are not causal evidence. This collection permission does not authorize P3 actions; those still require the exact owner-delegated Decision Record and Execution Record defined above.
