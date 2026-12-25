@@ -4,7 +4,7 @@ Gates are evidence requirements, not calendar deadlines. A gate passes only when
 
 ## Gate 0 — Protocol and evidence readiness
 
-The frozen Gate 1 sampling and evaluation contract is [Pilot Evaluation Contract v1.1](pilot-evaluation-contract-v1.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
+The frozen Gate 1 sampling and evaluation contract is [Pilot Evaluation Contract v1.1](pilot-evaluation-contract-v1.md), prospectively amended for the owner portfolio by [v1.2](pilot-evaluation-contract-v1.2-amendment.md), with one schema-validated case record per screened project. The schema and temporal/integrity validator are covered by `tests/test_pilot_protocol.py`.
 
 Required:
 - Strategic Project domain and the three lifecycle strata (Exploration / Validation; Active Development / Growth; Maintenance / Transition) are defined before pilot selection.
@@ -31,7 +31,7 @@ Before sampling and protocol review, freeze:
 - decision-quality rubric scored at decision time;
 - outcome measures, experiment-specific horizon, and attribution rules.
 
-For every project record evidence permissions, explicit project/repository mapping, window and coverage; baseline; P1/P2/P3 artifacts; counterfactual; internal review and decision-quality scores; normal GitHub maintainer-approved change events linked to P3; separate outcome-quality scores; and attribution limits. The self-owned OpenStrategist engineering pilot (`project-openstrategist-demo`) and unattributed source repositories are not Gate 1 projects. The only required target-owner action is installing the read-only GitHub App. No manual owner data entry, consent form, Issue/URL submission, secret, workflow configuration, or CLI step is required; OpenStrategist performs no target-repository writes.
+For every project record evidence permissions, explicit project/repository mapping, window and coverage; baseline; P1/P2/P3 artifacts; counterfactual; internal review and decision-quality scores; normal GitHub maintainer-approved change events linked to P3; separate outcome-quality scores; and attribution limits. The self-owned OpenStrategist engineering pilot (`project-openstrategist-demo`) and unattributed source repositories are not Gate 1 projects. The existing Gateway App installation with short-lived per-repository `contents:read` tokens satisfies the owner-portfolio collector requirement. No separate public Collector App or independent maintainer is required. No manual owner data entry, consent form, Issue/URL submission, secret, workflow configuration, or CLI step is required; the collector performs no target-repository writes.
 
 **Pass condition:** at least one protocol produces a traceable maintainer-approved judgment correction or material action change linked to P3 in at least **three distinct Strategic Projects**, observed through normal GitHub events without manual confirmation forms, with traceable evidence and explicit limitations.
 
@@ -39,7 +39,7 @@ For every project record evidence permissions, explicit project/repository mappi
 
 ### Cohort readiness
 
-The current Project Registry contains one self-owned OpenStrategist engineering pilot (excluded from Gate 1) and 26 unattributed public repository sources (not projects). No valid 12-project cohort is currently registered. The minimal public Collector App intake (#29) and independent installation acceptance (#36) are prerequisites to onboarding distinct projects without manual owner data entry. Do not begin Gate 1 until 12 evidence-backed Strategic Projects, four per lifecycle stratum, are available. The only target-owner action is read-only App installation and repository selection.
+The latest Gateway observation contains 29 public owner repositories. The Project Registry currently contains 27 source resources; PR #379 reconciles the two missing immutable sources. The registry still has only the OpenStrategist self-pilot mapping (excluded from Gate 1), so repositories are not counted as projects. Six read-only source collections have completed. No valid 12-project cohort is registered yet. The remaining work is evidence-backed mapping and lifecycle classification for 12 distinct Strategic Projects, four per stratum, using existing owner-authored context and repository/Ledger evidence. The owner-installed Gateway App with per-repository `contents:read` tokens is sufficient; #29/#36 are optional third-party onboarding, not prerequisites.
 
 Twelve distinct Strategic Projects and three maintainer-approved changes are feasibility criteria, not statistical proof or causal attribution. A GitHub maintainer role does not prove business ownership. GitHub state does not establish business truth, market acceptance, or value. Report evidence-supported contribution, not causal proof from baseline/counterfactual alone. Preserve negative, null, contradictory, refuted, inconclusive, unchanged, non-attributable, and missing-evidence cases.
 
