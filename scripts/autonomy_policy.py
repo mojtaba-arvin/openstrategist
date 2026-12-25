@@ -142,18 +142,6 @@ def validate_policy(policy: Any) -> None:
             ),
 
             (
-                ".github/workflows/openstrategist-evidence-processing.yml",
-                "pull_request.merge",
-                "owner-approved-issue-354-read-only-processing-workflow-merge",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
-            ),
-            (
-                ".github/agent-capability-status.md",
-                "pull_request.merge",
-                "owner-approved-issue-354-gateway-capability-status-merge",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/354",
-            ),
-            (
                 "policies/autonomy/v1/self-owned-pilot.json",
                 "pull_request.merge",
                 "owner-approved-issue-354-active-policy-merge",

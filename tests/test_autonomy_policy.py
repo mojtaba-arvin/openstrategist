@@ -240,8 +240,6 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             if item["action"] == "pull_request.merge"
         }
         expected = {
-            "owner-approved-issue-354-read-only-processing-workflow-merge",
-            "owner-approved-issue-354-gateway-capability-status-merge",
             "owner-approved-issue-354-active-policy-merge",
         }
         self.assertEqual(set(exceptions), expected)
@@ -270,7 +268,7 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
         self.assertIn("pull_request.merge", PRODUCTION_POLICY["operations"]["allowed"])
         self.assertIn(".github/workflows/collect-github-evidence.yml", PRODUCTION_POLICY["scope"]["allowed_workflows"])
         self.assertFalse(PRODUCTION_POLICY["merge"]["allow_admin_merge"])
-        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 10)
+        self.assertEqual(len(PRODUCTION_POLICY["scope"]["path_exceptions"]), 8)
         self.assertEqual(PRODUCTION_POLICY["scope"]["path_exceptions"][0]["approved_by"], 6056661)
         issue_354 = {
             (item["path"], item["action"], item["exception_id"])
@@ -291,10 +289,6 @@ class AutonomyPolicyEvaluationTests(unittest.TestCase):
             ("policies/autonomy/v1/self-owned-pilot.json", "branch.update",
              "owner-approved-issue-354-active-policy-update"),
 
-            (".github/workflows/openstrategist-evidence-processing.yml", "pull_request.merge",
-             "owner-approved-issue-354-read-only-processing-workflow-merge"),
-            (".github/agent-capability-status.md", "pull_request.merge",
-             "owner-approved-issue-354-gateway-capability-status-merge"),
             ("policies/autonomy/v1/self-owned-pilot.json", "pull_request.merge",
              "owner-approved-issue-354-active-policy-merge"),
         })
