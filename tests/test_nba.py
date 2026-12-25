@@ -350,9 +350,14 @@ class NBATests(unittest.TestCase):
 
     def test_independent_source_support_does_not_promote_a_proposed_hypothesis(self):
         registry = registry_with_objective()
+        associated_source_ids = {
+            association["source_resource_id"]
+            for association in registry["associations"]
+            if association["state"] == "active"
+        }
         independent = next(
             item for item in registry["source_resources"]
-            if item["source_resource_id"] != next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
+            if item["source_resource_id"] not in associated_source_ids
         )
         association = copy.deepcopy(next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686"))
         association["association_id"] = "association-nba-independent-source-fixture"
