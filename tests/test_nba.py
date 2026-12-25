@@ -25,7 +25,7 @@ AS_OF = "2026-12-11T15:00:00Z"
 
 def registry_with_objective():
     value = copy.deepcopy(REGISTRY)
-    value["projects"][0]["objectives"] = [{
+    next(item for item in value["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
         "objective_id": "objective-adoption", "statement": "Improve successful completion of the pilot workflow.",
         "target": "Target to be declared by the owner.", "measurement_method": "Cohort-based task completion.",
         "status": "active",
@@ -43,7 +43,7 @@ def signal_bundle(registry):
     bundle = copy.deepcopy(EXAMPLE)
     bundle["bundle_id"] = "github-bundle:nba-test"
     bundle["project_id"] = PROJECT_ID
-    resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == registry["associations"][0]["source_resource_id"])
+    resource = next(item for item in registry["source_resources"] if item["source_resource_id"] == next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"])
     record = copy.deepcopy(bundle["evidence"][0])
     record["evidence_id"] = "evidence-nba-signal"
     record["source"]["resource_id"] = resource["immutable_id"]
@@ -78,7 +78,7 @@ def signal_bundle(registry):
 class NBATests(unittest.TestCase):
     def test_missing_objective_recommends_clarification_and_keeps_no_action(self):
         registry = copy.deepcopy(REGISTRY)
-        registry["projects"][0]["objectives"] = []
+        next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = []
         pra, sbd = proposal_inputs(registry, LEDGER)
         proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         Draft202012Validator(json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(proposal)
@@ -120,7 +120,7 @@ class NBATests(unittest.TestCase):
 
     def test_multiple_objectives_require_decision_specific_selection(self):
         registry = registry_with_objective()
-        registry["projects"][0]["objectives"].append({
+        next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"].append({
             "objective_id": "objective-security", "statement": "Maintain security posture.",
             "target": None, "measurement_method": None, "status": "active",
         })
@@ -165,7 +165,7 @@ class NBATests(unittest.TestCase):
 
     def test_decision_owner_must_assign_missing_evidence_owner(self):
         registry = copy.deepcopy(REGISTRY)
-        objective = registry["projects"][0]["objectives"][0]
+        objective = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]
         conflicting = copy.deepcopy(objective["measurement_contracts"][0])
         conflicting["indicator_id"] = "policy-gate-success-rate-secondary"
         conflicting["evidence_owner"] = "another-evidence-owner"
@@ -181,7 +181,7 @@ class NBATests(unittest.TestCase):
 
     def test_conflicting_measurement_contract_owners_remain_unassigned(self):
         registry = copy.deepcopy(REGISTRY)
-        objective = registry["projects"][0]["objectives"][0]
+        objective = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]
         conflicting = copy.deepcopy(objective["measurement_contracts"][0])
         conflicting["indicator_id"] = "policy-gate-success-rate-secondary"
         conflicting["decision_owner"] = "another-decision-owner"
@@ -352,9 +352,9 @@ class NBATests(unittest.TestCase):
         registry = registry_with_objective()
         independent = next(
             item for item in registry["source_resources"]
-            if item["source_resource_id"] != registry["associations"][0]["source_resource_id"]
+            if item["source_resource_id"] != next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"]
         )
-        association = copy.deepcopy(registry["associations"][0])
+        association = copy.deepcopy(next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686"))
         association["association_id"] = "association-nba-independent-source-fixture"
         association["source_resource_id"] = independent["source_resource_id"]
         association["effective_from"] = "2026-12-01T00:00:00Z"
@@ -398,7 +398,7 @@ class NBATests(unittest.TestCase):
         )
         self.assertEqual(
             {item["source_resource_id"] for item in candidate["supporting_evidence"]},
-            {registry["associations"][0]["source_resource_id"], independent["source_resource_id"]},
+            {next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["source_resource_id"], independent["source_resource_id"]},
         )
         self.assertEqual(proposal["comparison_result"], "recommended_falsification_test")
         self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
