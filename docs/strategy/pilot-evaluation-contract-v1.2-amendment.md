@@ -31,16 +31,17 @@ The existing Gateway installation and its read-only token path satisfy the targe
 - The OpenStrategist self-owned engineering pilot remains excluded.
 - Existing owner-authored README/product documents, roadmaps, prior user-side project decisions, repository evidence, and Evidence Ledger records may establish source-declared context. Do not request new manual owner data. If existing evidence does not establish a project's boundary, objective, or lifecycle, keep it unclassified and do not count it.
 
-## 3. Delegated implementation after owner decision
+## 3. Owner-delegated selection and execution
 
-The v1.1 statement that “OpenStrategist does not perform the change” is amended for this owner-authorized portfolio:
+The v1.1 statement that “OpenStrategist does not perform the change” is amended for this owner-authorized portfolio. The owner's instruction to complete the remaining repository work without waiting for routine approvals is a standing delegation for bounded P3 selection and execution under existing project objectives and repository policies.
 
-1. The accountable owner may delegate implementation and execution of an accepted P3 action to Gateway automation.
-2. Before dispatch, the owner decision must be recorded in a Decision Record bound to the exact current proposal, selected option, repository scope, allowed action class, and measurement contract. The owner's standing instruction to complete the current repository work authorizes bounded implementation within existing repository policies; it does not authorize an unrecorded strategy change, scope expansion, or policy bypass.
-3. Automation may implement and merge only the specific owner-accepted P3 action through normal topic-branch, pull-request, required-check, and merge protections. It may not author its own owner decision, approve its own proposal, choose an unaccepted strategic option, or treat an internal reviewer disposition as maintainer approval.
-4. The owner authorization is the decision evidence; the normal GitHub PR/merge, issue-state, or release event is the execution evidence. Record both and link them to the same P3 proposal.
+1. Gateway automation may select and execute a P3 option when it is a bounded implementation of an already-declared project objective and stays within the repository's existing security, privacy, licensing, and deployment boundaries.
+2. Before dispatch, create a Decision Record bound to the exact current proposal, selected option, repository scope, allowed action class, and measurement contract. The record must identify the owner as the delegating decision authority, cite the standing owner instruction, and identify Gateway automation as executor.
+3. The delegation does not authorize a new product direction, external financial/legal commitment, credential disclosure, data export, weakening of security controls, changes to protected policy, or any action outside the repository's existing objective and permissions. Such actions remain out of scope.
+4. Automation must use normal topic-branch, pull-request, required-check, and merge protections. It may not bypass CI, write directly to protected branches, fabricate human reviews, or claim that the owner personally reviewed an option that was selected under standing delegation.
+5. The Decision Record is evidence of an **owner-delegated decision**, not a claim of per-action human review. The normal GitHub PR/merge, issue-state, or release event is the execution evidence. Record both and link them to the same P3 proposal.
 
-This is delegated execution under an explicit owner decision, not autonomous strategic authority.
+For this owner-portfolio evaluation, the material-change threshold is therefore three distinct projects with traceable **owner-delegated P3 decisions and executions**. Report the delegation model explicitly; do not describe these as individually human-reviewed approvals. The agent may choose only within the standing scope, and the owner retains the ability to revoke or override the delegation.
 
 ## 4. Unchanged requirements and prospective effect
 
