@@ -50,24 +50,6 @@
         "rationale": "Owner-approved, single-file exception to introduce the Gateway-dispatched exact-SHA execution preflight. It grants no workflow write token, direct dispatch, arbitrary task execution, or ledger write; all downstream actions remain separately policy-gated."
       },
       {
-        "path": "policies/autonomy/v1/self-owned-pilot.json",
-        "action": "branch.update",
-        "exception_id": "owner-approved-issue-344-policy-migration-update",
-        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/344",
-        "approved_by": 6056661,
-        "approved_at": "2026-12-22T20:11:02Z",
-        "rationale": "One-time owner-approved migration exception for Issue #344. It permits only the active policy file to be updated on its issue-linked branch while the Issue remains open; it does not permit direct main writes or general policy-path changes."
-      },
-      {
-        "path": "policies/autonomy/v1/self-owned-pilot.json",
-        "action": "pull_request.create",
-        "exception_id": "owner-approved-issue-344-policy-migration-pr",
-        "issue": "https://github.com/mojtaba-arvin/openstrategist/issues/344",
-        "approved_by": 6056661,
-        "approved_at": "2026-12-22T20:11:02Z",
-        "rationale": "One-time owner-approved migration exception for Issue #344. It permits only a normal protected PR containing the active policy file while the Issue remains open; it does not grant merge bypass or other policy-path writes."
-      },
-      {
         "path": ".github/workflows/openstrategist-evidence-processing.yml",
         "action": "pull_request.create",
         "exception_id": "owner-approved-issue-354-read-only-processing-workflow-pr",

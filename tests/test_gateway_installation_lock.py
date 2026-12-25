@@ -77,7 +77,7 @@ class GatewayInstallationLockTests(unittest.TestCase):
         self.assertIn("Pinned Gateway operation contract", status)
         self.assertIn("workflow.dispatch", status)
         self.assertIn("`actions:write`", status)
-        self.assertIn("not qualified by the current permission attestation", status)
+        self.assertIn("`workflow.dispatch` is permission-qualified", status)
         self.assertIn("Do not rely on the stale reserved-input supplement", status)
         self.assertNotIn("gateway_source_issue_number", status)
         self.assertNotIn("gateway_requester_id", status)

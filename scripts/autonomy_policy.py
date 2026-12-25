@@ -117,18 +117,6 @@ def validate_policy(policy: Any) -> None:
                 "https://github.com/mojtaba-arvin/openstrategist/issues/227",
             ),
             (
-                "policies/autonomy/v1/self-owned-pilot.json",
-                "branch.update",
-                "owner-approved-issue-344-policy-migration-update",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
-            ),
-            (
-                "policies/autonomy/v1/self-owned-pilot.json",
-                "pull_request.create",
-                "owner-approved-issue-344-policy-migration-pr",
-                "https://github.com/mojtaba-arvin/openstrategist/issues/344",
-            ),
-            (
                 ".github/workflows/openstrategist-evidence-processing.yml",
                 "pull_request.create",
                 "owner-approved-issue-354-read-only-processing-workflow-pr",
