@@ -110,6 +110,8 @@ def validate_pilot_case(record: dict) -> list[str]:
             errors.append("v1.2 requires read-only evidence collection plus explicitly bounded owner-delegated P3 writes")
         if authorization["delegation_ref"] != DELEGATION_REF or authorization["owner_id"] != OWNER_ID:
             errors.append("v1.2 authorization must bind to the frozen owner delegation and accountable owner ID")
+        if authorization["policy_id"] != "openstrategist-owner-portfolio-gate1" or authorization["policy_version"] != "1.2":
+            errors.append("v1.2 authorization must bind to the frozen Gate 1 owner-portfolio policy")
         if set(authorization["allowed_action_classes"]) != ACTION_CLASSES:
             errors.append("v1.2 authorization must use the exact five bounded P3 action classes")
         primary_repositories = [item for item in project["repository_refs"] if item["relationship"] == "primary"]
