@@ -48,6 +48,17 @@ def make_project_bundle() -> dict:
     return bundle
 
 
+def make_exact_project_bundle() -> dict:
+    bundle = make_project_bundle()
+    bundle["coverage"][0]["scope"] = "exact:pull_request:678"
+    bundle["coverage"][0].update(query_provenance(
+        "1484734686", "exact:pull_request:678",
+        "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls/678",
+        max_pages=1, status="complete_for_declared_scope", reason=None, cursor=None,
+    ))
+    return bundle
+
+
 def make_pra(evidence_id: str, *, subject_type: str = "source_candidate") -> dict:
     source_id = "github:repository:12345"
     subject = {
@@ -109,7 +120,7 @@ class DecisionClaimTests(unittest.TestCase):
         manifest = self.build()
         claim = manifest["claims"][0]
         ref = claim["evidence_refs"][0]
-        self.assertEqual(claim["traceability_status"], "captured")
+        self.assertEqual(claim["traceability_status"], "captured", f"blockers={claim['blockers']!r}; refs={claim['evidence_refs']!r}")
         self.assertEqual(ref["result_hash"], self.bundle["evidence"][0]["provenance"]["payload_digest"])
         self.assertEqual(ref["query_hashes"][0]["query_hash"], self.bundle["coverage"][0]["query_hash"])
         self.assertEqual(ref["query_hashes"][0]["query_descriptor"], self.bundle["coverage"][0]["query_descriptor"])
@@ -254,6 +265,55 @@ class DecisionClaimTests(unittest.TestCase):
         )
         self.assertEqual(ledger["records"][0]["bundle_project_ids"], ["github-repository-1484734686"])
         self.assertEqual(claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"], bundle["bundle_id"])
+
+    def test_exact_pull_request_coverage_scope_resolves_the_matching_project_claim(self):
+        registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+        bundle = make_exact_project_bundle()
+        path = write_json(self.root / "exact-project-bundle.json", bundle)
+        ledger = build_ledger([path], project_registry=registry)
+        pra = make_pra(bundle["evidence"][0]["evidence_id"], subject_type="strategic_project")
+        pra["assessments"][0]["subject"]["subject_id"] = "project-openstrategist-demo"
+        pra["assessments"][0]["subject"]["project_id"] = "project-openstrategist-demo"
+
+        manifest = build_decision_claim_manifest(
+            pra, ledger, [path], project_registry=registry,
+            build_sha="c" * 40, generated_at=GENERATED_AT,
+        )
+        claim = manifest["claims"][0]
+
+        self.assertEqual(claim["traceability_status"], "captured")
+        self.assertEqual(claim["blockers"], [])
+        self.assertEqual(
+            claim["evidence_refs"][0]["bundle_refs"][0]["query_descriptor"]["scope"],
+            "exact:pull_request:678",
+        )
+
+    def test_exact_pull_request_scope_does_not_match_a_different_resource_number(self):
+        registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
+        bundle = make_exact_project_bundle()
+        bundle["coverage"][0]["scope"] = "exact:pull_request:679"
+        bundle["coverage"][0].update(query_provenance(
+            "1484734686", "exact:pull_request:679",
+            "https://api.github.com/repos/mojtaba-arvin/openstrategist/pulls/679",
+            max_pages=1, status="complete_for_declared_scope", reason=None, cursor=None,
+        ))
+        path = write_json(self.root / "wrong-exact-project-bundle.json", bundle)
+        ledger = build_ledger([path], project_registry=registry)
+        pra = make_pra(bundle["evidence"][0]["evidence_id"], subject_type="strategic_project")
+        pra["assessments"][0]["subject"]["subject_id"] = "project-openstrategist-demo"
+        pra["assessments"][0]["subject"]["project_id"] = "project-openstrategist-demo"
+
+        manifest = build_decision_claim_manifest(
+            pra, ledger, [path], project_registry=registry,
+            build_sha="c" * 40, generated_at=GENERATED_AT,
+        )
+        self.assertEqual(manifest["claims"], [])
+        self.assertEqual(manifest["summary"]["claim_count"], 0)
+        self.assertEqual(manifest["summary"]["skipped_unlinked_dimension_count"], 1)
+        self.assertEqual(
+            manifest["skipped_unlinked_dimensions"][0]["reason"],
+            "claim_has_no_resolvable_evidence_refs",
+        )
 
     def test_strategic_project_claim_still_rejects_disputed_registry_attribution(self):
         registry = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
