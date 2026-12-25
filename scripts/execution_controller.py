@@ -538,6 +538,137 @@ def build_execution_record(
     return record
 
 
+OWNER_DELEGATED_ACTIONS_BY_CLASS = {
+    "prioritize": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "scope": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "maintenance": {"branch.create", "branch.update", "pull_request.create", "pull_request.merge"},
+    "release": {"release.publish", "pull_request.create", "pull_request.merge"},
+    "stop_continue": {"issue.update", "pull_request.create", "pull_request.merge"},
+}
+
+
+def build_owner_delegated_execution_record(
+    decision_record: dict[str, Any],
+    *,
+    decision_record_ref: str,
+    repository: dict[str, Any],
+    actor: dict[str, Any],
+    action: str,
+    request_id: str,
+    event_type: str,
+    event_at: str,
+    source_sha: str | None,
+    base_sha: str | None,
+    head_sha: str | None,
+    merge_sha: str | None,
+    changed_paths: list[str],
+    checks: list[dict[str, Any]],
+    input_evidence_ids: list[str],
+    hypothesis_ids: list[str],
+    measurement_contracts: list[dict[str, Any]],
+    pull_request_number: int | None = None,
+    pull_request_url: str | None = None,
+    result: dict[str, Any] | None = None,
+    stop_or_rollback_status: str = "not_required",
+) -> dict[str, Any]:
+    """Build a v1.2 execution record for an owner-delegated GitHub lifecycle event."""
+    if decision_record.get("schema_version") != "1.2":
+        raise ExecutionPlanError("owner_delegated_decision_record_v1_2_required")
+    scope = decision_record.get("repository_scope", {})
+    if (
+        decision_record.get("delegation_ref") != "data/projects/gate1-cohort-v1.json#delegation"
+        or decision_record.get("policy_id") != "openstrategist-owner-portfolio-gate1"
+        or decision_record.get("policy_version") != "1.2"
+        or decision_record.get("owner_status") != "assigned"
+        or decision_record.get("disposition") not in {"accepted", "modified"}
+        or decision_record.get("decision_owner", {}).get("actor_id") != "6056661"
+        or scope.get("repository_id") != repository.get("id")
+        or scope.get("full_name") != repository.get("full_name")
+        or scope.get("project_id") != decision_record.get("project_id")
+    ):
+        raise ExecutionPlanError("owner_delegated_decision_scope_invalid")
+    action_class = decision_record.get("allowed_action_class")
+    if action not in OWNER_DELEGATED_ACTIONS_BY_CLASS.get(action_class, set()):
+        raise ExecutionPlanError("owner_delegated_action_outside_decision_class")
+    event_for_action = {
+        "pull_request.merge": "pull_request_merged",
+        "issue.create": "issue_state_change",
+        "issue.update": "issue_state_change",
+        "release.publish": "release_published",
+    }
+    if event_for_action.get(action) != event_type:
+        raise ExecutionPlanError("owner_delegated_event_type_does_not_match_action")
+    if not request_id or not changed_paths or not input_evidence_ids or not hypothesis_ids or not measurement_contracts:
+        raise ExecutionPlanError("owner_delegated_execution_evidence_incomplete")
+    checks_passed = bool(checks) and all(
+        item.get("status") == "completed" and item.get("conclusion") == "success"
+        for item in checks
+    )
+    if not checks_passed:
+        raise ExecutionPlanError("owner_delegated_execution_checks_not_successful")
+    if event_type == "pull_request_merged" and (
+        not pull_request_number or not pull_request_url or not _sha(head_sha) or not _sha(merge_sha)
+    ):
+        raise ExecutionPlanError("owner_delegated_merged_pr_evidence_incomplete")
+    if not _sha(source_sha) or not _sha(base_sha):
+        raise ExecutionPlanError("owner_delegated_source_or_base_sha_invalid")
+    contract_ref = decision_record.get("measurement_contract_ref")
+    contract_sha = decision_record.get("measurement_contract_sha256")
+    execution_identity = {
+        "decision_id": decision_record["decision_id"],
+        "repository_id": scope["repository_id"],
+        "action": action,
+        "event_at": event_at,
+        "merge_sha": merge_sha,
+        "request_id": request_id,
+    }
+    execution_id = "execution:sha256:" + hashlib.sha256(
+        json.dumps(execution_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    record = {
+        "schema_version": "1.2",
+        "execution_id": execution_id,
+        "decision_id": decision_record["decision_id"],
+        "proposal_id": decision_record["proposal_id"],
+        "project_id": decision_record["project_id"],
+        "repository_id": scope["repository_id"],
+        "repository_full_name": scope["full_name"],
+        "policy_id": decision_record["policy_id"],
+        "policy_version": decision_record["policy_version"],
+        "actor": actor,
+        "action": action,
+        "action_class": action_class,
+        "request_id": request_id,
+        "gateway_request_id": request_id,
+        "idempotency_key": request_id,
+        "input_evidence_ids": input_evidence_ids,
+        "hypothesis_ids": hypothesis_ids,
+        "measurement_contracts": measurement_contracts,
+        "measurement_contract_ref": contract_ref,
+        "measurement_contract_sha256": contract_sha,
+        "delegation_ref": decision_record["delegation_ref"],
+        "decision_record_ref": decision_record_ref,
+        "source_sha": source_sha,
+        "base_sha": base_sha,
+        "head_sha": head_sha,
+        "merge_sha": merge_sha if event_type == "pull_request_merged" else None,
+        "changed_paths": changed_paths,
+        "checks": checks,
+        "timestamp": event_at,
+        "result": result or {},
+        "disposition": "executed",
+        "stop_or_rollback_status": stop_or_rollback_status,
+        "target_repo_write_performed": True,
+        "event_type": event_type,
+        "event_at": event_at,
+        "pull_request_number": pull_request_number,
+        "pull_request_url": pull_request_url,
+        "checks_passed": checks_passed,
+    }
+    validate_execution_record(record)
+    return record
+
+
 def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
     """Append an immutable execution result; identical retries are idempotent."""
     schema = _load(EXECUTION_LEDGER_SCHEMA)
