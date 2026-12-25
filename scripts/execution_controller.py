@@ -220,6 +220,7 @@ def _validate_human_decision(
     allowed_option_types = {
         ".github/workflows/collect-github-evidence.yml": {"gather_evidence"},
         ".github/workflows/openstrategist-evidence-processing.yml": {"falsification_test"},
+        ".github/workflows/execution-controller.yml": {"intervention"},
     }
     if workflow == ".github/workflows/openstrategist-evidence-processing.yml":
         nonce = workflow_inputs.get("verification_nonce", "")
@@ -286,6 +287,264 @@ def _validate_human_decision(
     ):
         raise ExecutionPlanError("human_decision_record_does_not_match_current_proposal")
     return record["decision_id"]
+
+
+
+def _validate_owner_delegated_action(
+    owner_action: dict[str, Any],
+    decision_id: str,
+    decision_records: list[dict[str, Any]],
+    project_registry: dict[str, Any],
+    existing_execution_records: list[dict[str, Any]],
+    context: dict[str, Any],
+    measurement_contracts: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Validate a bounded Gate 1 target-repository action against the frozen owner delegation."""
+    if not isinstance(owner_action, dict):
+        raise ExecutionPlanError("owner_delegated_action_invalid")
+    root = Path(__file__).resolve().parents[1]
+    cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
+    try:
+        cohort = json.loads(cohort_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        raise ExecutionPlanError("gate1_cohort_unavailable") from None
+    delegation = cohort.get("delegation") or {}
+    if (
+        cohort.get("contract_version") != "1.2"
+        or cohort.get("status") not in {"pre_registered", "frozen"}
+        or delegation.get("contract_version") != "1.2"
+        or delegation.get("owner_id") != 6056661
+        or delegation.get("direct_main_write_allowed") is not False
+    ):
+        raise ExecutionPlanError("gate1_delegation_invalid")
+
+    project_id = context.get("project_id")
+    project = next(
+        (item for item in (project_registry.get("projects") or []) if item.get("project_id") == project_id),
+        None,
+    )
+    cohort_project = next(
+        (item for item in (cohort.get("projects") or []) if item.get("project_id") == project_id),
+        None,
+    )
+    if not project or not cohort_project or project.get("status") != "active":
+        raise ExecutionPlanError("gate1_project_not_registered")
+    source_resource_id = cohort_project.get("source_resource_id")
+    source_repository = cohort_project.get("source_repository")
+    if not isinstance(source_resource_id, str) or not source_resource_id.startswith("github:repository:"):
+        raise ExecutionPlanError("gate1_project_repository_mapping_invalid")
+    try:
+        expected_repository_id = int(source_resource_id.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        raise ExecutionPlanError("gate1_project_repository_id_invalid") from None
+
+    action = owner_action.get("action")
+    action_class = owner_action.get("action_class")
+    if action_class not in set(delegation.get("allowed_action_classes") or []):
+        raise ExecutionPlanError("gate1_action_class_not_delegated")
+    if action not in OWNER_DELEGATED_ACTIONS_BY_CLASS.get(action_class, set()):
+        raise ExecutionPlanError("gate1_action_not_allowed_for_class")
+    if action not in {"pull_request.merge", "issue.update"}:
+        raise ExecutionPlanError("gate1_action_not_supported_by_consumer")
+
+    target = owner_action.get("target_repository") or {}
+    if (
+        target.get("repository_id") != expected_repository_id
+        or target.get("full_name") != source_repository
+        or target.get("owner_id") != delegation.get("owner_id")
+        or target.get("default_branch") != "main"
+        or target.get("visibility") != "public"
+        or not re.fullmatch(r"[0-9a-f]{40}", str(target.get("base_sha", "")))
+    ):
+        raise ExecutionPlanError("gate1_target_repository_scope_mismatch")
+
+    record = next(
+        (item for item in decision_records if item.get("decision_id") == decision_id),
+        None,
+    )
+    if not record or record.get("schema_version") != "1.2":
+        raise ExecutionPlanError("gate1_decision_record_v1_2_required")
+    if (
+        record.get("policy_id") != delegation.get("policy_id")
+        or str(record.get("policy_version")) != str(delegation.get("policy_version"))
+        or record.get("delegation_ref") != "data/projects/gate1-cohort-v1.json#delegation"
+        or str(record.get("delegation_version")) != "1.2"
+        or record.get("allowed_action_class") != action_class
+        or record.get("owner_status") != "assigned"
+        or (record.get("decision_owner") or {}).get("actor_id") not in {"6056661", 6056661}
+        or (record.get("decision_owner") or {}).get("login") != "mojtaba-arvin"
+        or record.get("disposition") not in {"accepted", "modified"}
+        or record.get("project_id") != project_id
+    ):
+        raise ExecutionPlanError("gate1_decision_authorization_mismatch")
+
+    expected_scope = {
+        "repository_id": expected_repository_id,
+        "full_name": source_repository,
+        "default_branch": "main",
+        "visibility": "public",
+        "relationship": "primary",
+        "project_id": project_id,
+    }
+    if record.get("repository_scope") != expected_scope:
+        raise ExecutionPlanError("gate1_decision_repository_scope_mismatch")
+    bounds = record.get("execution_bounds") or {}
+    for key in ("max_changes_per_cycle", "max_prs_per_cycle", "max_prs_per_project", "max_concurrent_projects"):
+        if bounds.get(key) != delegation.get(key):
+            raise ExecutionPlanError(f"gate1_execution_bound_mismatch:{key}")
+    if (
+        not isinstance(bounds.get("max_files_per_pr"), int)
+        or bounds["max_files_per_pr"] < 1
+        or bounds["max_files_per_pr"] > delegation.get("max_files_per_pr", 20)
+        or not isinstance(bounds.get("max_lines_per_pr"), int)
+        or bounds["max_lines_per_pr"] < 1
+        or bounds["max_lines_per_pr"] > delegation.get("max_lines_per_pr", 500)
+        or bounds.get("auto_merge_after_checks") is not delegation.get("auto_merge_after_checks")
+        or bounds.get("require_all_checks_success") is not delegation.get("require_all_checks_success")
+        or bounds.get("require_review_threads_resolved") is not delegation.get("require_review_threads_resolved")
+        or not bounds.get("allowed_paths")
+        or not bounds.get("stop_conditions")
+    ):
+        raise ExecutionPlanError("gate1_execution_bounds_invalid")
+    if not set(delegation.get("prohibited") or []).issubset(set(bounds.get("prohibited_operations") or [])):
+        raise ExecutionPlanError("gate1_prohibited_operations_incomplete")
+
+    cycle_id = owner_action.get("cycle_id")
+    if not re.fullmatch(r"gate1-cycle-[0-9]{8}-[0-9]{2}", str(cycle_id or "")):
+        raise ExecutionPlanError("gate1_cycle_id_invalid")
+    expected_workflow_inputs = {
+        "owner_delegated_action_type": action,
+        "target_repository": source_repository,
+        "cycle_id": cycle_id,
+    }
+    if (
+        context.get("workflow") != ".github/workflows/execution-controller.yml"
+        or context.get("workflow_inputs") != expected_workflow_inputs
+    ):
+        raise ExecutionPlanError("gate1_workflow_binding_mismatch")
+    authorization_refs = set(record.get("authorization_refs") or [])
+    if (
+        delegation.get("authorization_ref") not in authorization_refs
+        or f"gate1-cycle:{cycle_id}" not in authorization_refs
+    ):
+        raise ExecutionPlanError("gate1_cycle_or_delegation_not_bound_to_decision")
+    case_ref = owner_action.get("case_ref")
+    if not re.fullmatch(r"data/strategic-pilot/cases/[a-z0-9._-]+\.json", str(case_ref or "")):
+        raise ExecutionPlanError("gate1_case_reference_invalid")
+
+    contract_ref = record.get("measurement_contract_ref")
+    contract_sha = record.get("measurement_contract_sha256")
+    matching_contracts = [
+        contract for contract in measurement_contracts
+        if contract_ref in {contract.get("contract_ref"), contract.get("ref"), contract.get("indicator_id")}
+        or (contract.get("indicator_id") and isinstance(contract_ref, str) and contract_ref.endswith(":" + str(contract["indicator_id"])))
+    ]
+    if len(matching_contracts) != 1:
+        raise ExecutionPlanError("gate1_measurement_contract_missing_or_ambiguous")
+    canonical_contract = json.dumps(matching_contracts[0], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if hashlib.sha256(canonical_contract).hexdigest() != contract_sha:
+        raise ExecutionPlanError("gate1_measurement_contract_digest_mismatch")
+    if record.get("proposal_id") not in set(record.get("evidence_refs") or []) or contract_ref not in set(record.get("evidence_refs") or []):
+        raise ExecutionPlanError("gate1_decision_evidence_refs_incomplete")
+
+    changed_paths = owner_action.get("changed_paths")
+    changed_lines = owner_action.get("changed_lines")
+    if (
+        not isinstance(changed_paths, list)
+        or not changed_paths
+        or changed_paths != sorted(set(changed_paths))
+        or not isinstance(changed_lines, int)
+        or changed_lines < 1
+        or context.get("changed_paths") != changed_paths
+        or context.get("changed_lines") != changed_lines
+    ):
+        raise ExecutionPlanError("gate1_change_manifest_invalid")
+
+    allowed_paths = bounds.get("allowed_paths") or []
+    def path_allowed(path: str) -> bool:
+        normalized = path.replace(chr(92), "/")
+        parts = normalized.split("/")
+        if normalized.startswith("/") or any(part in {"", ".", "..", ".git"} for part in parts):
+            return False
+        lower = normalized.lower()
+        if (
+            lower.startswith((".github/workflows/", "policies/", "secrets/"))
+            or lower in {"codeowners", ".env", ".env.local"}
+            or lower.endswith((".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".token", ".secret"))
+        ):
+            return False
+        return any(fnmatch.fnmatchcase(normalized, pattern) for pattern in allowed_paths)
+
+    if action == "pull_request.merge":
+        pr = owner_action.get("pull_request") or {}
+        issue_number = pr.get("issue_number")
+        changes = pr.get("changes") or []
+        if (
+            not isinstance(issue_number, int)
+            or issue_number < 1
+            or not re.fullmatch(rf"(feat|fix|docs|refactor|test|chore)/issue-{issue_number}-[a-z0-9-]+", str(pr.get("branch_name", "")))
+            or not re.fullmatch(r"(feat|fix|docs|refactor|test|chore)(\([a-z0-9._/-]+\))?: .{1,180}", str(pr.get("commit_message", "")))
+            or not isinstance(pr.get("title"), str)
+            or not pr["title"].strip()
+            or not isinstance(pr.get("body"), str)
+            or not pr["body"].strip()
+            or not re.search(rf"(Closes|Fixes|Refs)\s+#{issue_number}\b", pr["body"], re.IGNORECASE)
+            or f"Decision: {decision_id}" not in pr["body"]
+            or f"Measurement Contract: {contract_ref}" not in pr["body"]
+            or not isinstance(changes, list)
+            or not 1 <= len(changes) <= bounds["max_files_per_pr"]
+            or len(changes) > 20
+        ):
+            raise ExecutionPlanError("gate1_pull_request_payload_invalid")
+        paths = []
+        for change in changes:
+            if (
+                not isinstance(change, dict)
+                or change.get("operation") not in {"create", "update"}
+                or not isinstance(change.get("path"), str)
+                or not isinstance(change.get("content"), str)
+                or not path_allowed(change["path"])
+            ):
+                raise ExecutionPlanError("gate1_pull_request_change_invalid")
+            paths.append(change["path"])
+        if sorted(set(paths)) != changed_paths or len(paths) != len(set(paths)):
+            raise ExecutionPlanError("gate1_pull_request_paths_mismatch")
+        if changed_lines > bounds["max_lines_per_pr"] or changed_lines > 500:
+            raise ExecutionPlanError("gate1_pull_request_line_limit_exceeded")
+    else:
+        issue = owner_action.get("issue") or {}
+        issue_number = issue.get("issue_number")
+        if (
+            not isinstance(issue_number, int)
+            or issue_number < 1
+            or issue.get("state") != "closed"
+            or issue.get("state_reason") not in {"completed", "not_planned"}
+            or not isinstance(issue.get("comment"), str)
+            or not issue["comment"].strip()
+            or len(issue["comment"]) > 4000
+            or f"Decision: {decision_id}" not in issue["comment"]
+            or f"Measurement Contract: {contract_ref}" not in issue["comment"]
+            or changed_paths != [f"issues/{issue_number}"]
+            or changed_lines != 1
+            or not any(fnmatch.fnmatchcase(f"issues/{issue_number}", pattern) for pattern in allowed_paths)
+        ):
+            raise ExecutionPlanError("gate1_issue_update_payload_invalid")
+
+    cycle_records = [
+        item for item in existing_execution_records
+        if (item.get("result") or {}).get("cycle_id") == cycle_id
+        and item.get("disposition") == "executed"
+    ]
+    if len(cycle_records) >= bounds["max_changes_per_cycle"]:
+        raise ExecutionPlanError("gate1_cycle_change_limit_reached")
+    if action == "pull_request.merge":
+        cycle_prs = [item for item in cycle_records if item.get("action") == "pull_request.merge"]
+        project_prs = [item for item in cycle_prs if item.get("project_id") == project_id]
+        if len(cycle_prs) >= bounds["max_prs_per_cycle"]:
+            raise ExecutionPlanError("gate1_cycle_pr_limit_reached")
+        if len(project_prs) >= bounds["max_prs_per_project"]:
+            raise ExecutionPlanError("gate1_project_pr_limit_reached")
+    return json.loads(_canonical_json(owner_action))
 
 
 def build_execution_plan(
@@ -405,6 +664,8 @@ def build_execution_plan(
                             decision = {**decision, "allowed": False, "reason": evidence_error}
 
     decision_id = None
+    owner_delegated_action = None
+    owner_delegated_action_sha256 = None
     if decision["allowed"] and action == "workflow.dispatch":
         try:
             if proposal_history is None:
@@ -417,14 +678,24 @@ def build_execution_plan(
                 measurement_contracts, context.get("workflow_inputs", {}),
                 input_ids, sorted(set(context.get("hypothesis_ids", []))), evidence_ledger_digest,
             )
-        except ExecutionPlanError as exc:
+            if context.get("owner_delegated_action") is not None:
+                if context.get("workflow") != ".github/workflows/execution-controller.yml":
+                    raise ExecutionPlanError("owner_delegated_action_requires_execution_controller")
+                owner_delegated_action = _validate_owner_delegated_action(
+                    context["owner_delegated_action"], decision_id, decision_records,
+                    project_registry, existing_execution_records, context, measurement_contracts,
+                )
+                owner_delegated_action_sha256 = hashlib.sha256(
+                    _canonical_json(owner_delegated_action).encode("utf-8")
+                ).hexdigest()
+        except (ExecutionPlanError, OSError, json.JSONDecodeError) as exc:
             decision = {**decision, "allowed": False, "reason": str(exc)}
 
     allowed = decision["allowed"]
     disposition = "authorized_pending_execution" if allowed else "denied"
     route = "none" if not allowed else ("gateway" if action == "workflow.dispatch" else "github_connector")
     gateway_request = None
-    if allowed and action == "workflow.dispatch":
+    if allowed and action == "workflow.dispatch" and owner_delegated_action is None:
         gateway_request = {
             "schema_version": 1,
             "request_id": context["gateway_request_id"],
@@ -450,6 +721,7 @@ def build_execution_plan(
         "policy_id": policy.get("policy_id"), "repository_id": repository.get("id"),
         "action": action, "proposal_id": context.get("proposal_id"),
         "decision_id": decision_id, "idempotency_key": idempotency_key,
+        "owner_delegated_action_sha256": owner_delegated_action_sha256,
     }
     execution_id = "execution:sha256:" + hashlib.sha256(
         json.dumps(execution_material, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -474,7 +746,8 @@ def build_execution_plan(
         "gateway_request_id": context.get("gateway_request_id"),
     })
     plan = {
-        "schema_version": "1.1", "execution_id": execution_id,
+        "schema_version": "1.2" if owner_delegated_action is not None else "1.1",
+        "execution_id": execution_id,
         "proposal_id": context.get("proposal_id", ""), "decision_id": decision_id,
         "project_id": context.get("project_id", ""),
         "measurement_contracts": measurement_contracts,
@@ -488,7 +761,14 @@ def build_execution_plan(
         "head_sha": _sha(context.get("head_sha")), "merge_sha": _sha(context.get("merge_sha")),
         "changed_paths": changed_paths, "checks": checks, "decision": decision,
         "route": route, "gateway_request": gateway_request, "disposition": disposition,
-        "audit": audit,
+        **({
+            "owner_delegated_action": owner_delegated_action,
+            "owner_delegated_action_sha256": owner_delegated_action_sha256,
+        } if owner_delegated_action is not None else {}),
+        "audit": {
+            **audit,
+            **({"owner_delegated_action_sha256": owner_delegated_action_sha256} if owner_delegated_action is not None else {}),
+        },
     }
     schema = _load(PLAN_SCHEMA)
     errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(plan))
@@ -572,6 +852,8 @@ def build_owner_delegated_execution_record(
     pull_request_url: str | None = None,
     result: dict[str, Any] | None = None,
     stop_or_rollback_status: str = "not_required",
+    execution_id: str | None = None,
+    gateway_request_id: str | None = None,
 ) -> dict[str, Any]:
     """Build a v1.2 execution record for an owner-delegated GitHub lifecycle event."""
     if decision_record.get("schema_version") != "1.2":
@@ -657,9 +939,12 @@ def build_owner_delegated_execution_record(
         "merge_sha": merge_sha,
         "request_id": request_id,
     }
-    execution_id = "execution:sha256:" + hashlib.sha256(
+    computed_execution_id = "execution:sha256:" + hashlib.sha256(
         json.dumps(execution_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
+    execution_id = execution_id or computed_execution_id
+    if not re.fullmatch(r"execution:sha256:[0-9a-f]{64}", execution_id):
+        raise ExecutionPlanError("owner_delegated_execution_id_invalid")
     record = {
         "schema_version": "1.2",
         "execution_id": execution_id,
@@ -674,7 +959,7 @@ def build_owner_delegated_execution_record(
         "action": action,
         "action_class": action_class,
         "request_id": request_id,
-        "gateway_request_id": request_id,
+        "gateway_request_id": gateway_request_id or request_id,
         "idempotency_key": request_id,
         "input_evidence_ids": input_evidence_ids,
         "hypothesis_ids": hypothesis_ids,
