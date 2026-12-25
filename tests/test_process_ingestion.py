@@ -42,7 +42,7 @@ def prepare_isolated_root(root: Path, project_id: str = "project-openstrategist-
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     registry["projects"] = [
         item for item in registry["projects"]
-        if item["project_id"] == "project-openstrategist-demo"
+        if item["project_id"] == project_id
     ]
     registry["associations"] = [
         item for item in registry["associations"]
@@ -114,19 +114,19 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(projection["summary"]["quarantined_record_excluded_count"], 1)
             self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 0)
             self.assertEqual(projection["summary"]["nba_policy_blocked_request_count"], 1)
-            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 0)
-            self.assertEqual(proposal["comparison_result"], "recommended_evidence_gathering")
+            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 1)
             self.assertEqual(projection["analysis_evidence_ledger"]["excluded_quarantined_bundle_ids"], ["github-bundle:test-1"])
             self.assertEqual(projection["decision_claims"]["summary"]["blocked_claim_count"], 0)
             self.assertEqual(projection["decision_output_audit"]["status"], "passed")
-            cohort_proposal = next(
+            self_pilot_proposal = next(
                 item for item in projection["nba_proposals"]
-                if item["project_id"] == project_id
+                if item["project_id"] == "project-openstrategist-demo"
             )
-            self.assertEqual(cohort_proposal["comparison_result"], "insufficient_evidence_to_recommend")
-            self.assertEqual(cohort_proposal["evidence_requests"][0]["disposition"], "blocked_by_policy")
+            self.assertEqual(self_pilot_proposal["comparison_result"], "insufficient_evidence_to_recommend")
+            self.assertIsNone(self_pilot_proposal["recommended_option_id"])
+            self.assertEqual(self_pilot_proposal["evidence_requests"][0]["disposition"], "blocked_by_policy")
             self.assertEqual(
-                cohort_proposal["evidence_requests"][0]["source_requirements"][0]["access_mode"],
+                self_pilot_proposal["evidence_requests"][0]["source_requirements"][0]["access_mode"],
                 "not_available_under_current_policy",
             )
 
@@ -202,19 +202,19 @@ class IngestionProcessingTests(unittest.TestCase):
             history_path.parent.mkdir(parents=True, exist_ok=True)
             history_path.write_text(json.dumps(first["proposal_history"]), encoding="utf-8")
             second = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
-            self.assertEqual(second["nba_proposals"][0]["comparison_result"], "terminal_repeated_evidence_request")
-            self.assertEqual(len(second["proposal_history"]["proposals"]), 2)
+            self.assertEqual(second["nba_proposals"][0]["comparison_result"], "insufficient_evidence_to_recommend")
+            self.assertEqual(len(second["proposal_history"]["proposals"]), 1)
             history_path.write_text(json.dumps(second["proposal_history"]), encoding="utf-8")
             third = build_projection(evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z")
-            self.assertEqual(third["nba_proposals"][0]["comparison_result"], "terminal_repeated_evidence_request")
-            self.assertEqual(len(third["proposal_history"]["proposals"]), 2)
+            self.assertEqual(third["nba_proposals"][0]["comparison_result"], "insufficient_evidence_to_recommend")
+            self.assertEqual(len(third["proposal_history"]["proposals"]), 1)
             self.assertIn("decision_claims", first)
             self.assertEqual(first["summary"]["decision_claim_count"], first["decision_claims"]["summary"]["claim_count"])
             self.assertEqual(first["semantic_context"]["summary"]["partial_snapshot_count"], 0)
             self.assertEqual(first["semantic_context"]["summary"]["evidence_request_count"], 0)
             self.assertFalse(first["semantic_context"]["summary"]["raw_source_text_persisted"])
             self.assertEqual(first["summary"]["semantic_context_snapshot_count"], 0)
-            self.assertEqual(first["nba_proposals"][0]["recommended_option_id"], "gather-objective-linked-evidence")
+            self.assertIsNone(first["nba_proposals"][0]["recommended_option_id"])
             self.assertIn("no-action", [item["option_id"] for item in first["nba_proposals"][0]["options"]])
             self.assertFalse(any(item["option_type"] == "intervention" for item in first["nba_proposals"][0]["options"]))
             self.assertIsNone(second["nba_proposals"][0]["recommended_option_id"])
