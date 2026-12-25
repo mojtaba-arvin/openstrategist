@@ -115,6 +115,26 @@ class SBDTests(unittest.TestCase):
         self.assertIn("terminal_rule", request)
         self.assertIn("start", request["time_window"])
 
+    def test_no_manual_owner_input_policy_does_not_request_a_human_report(self):
+        registry = registry_with_objective()
+        ledger = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        report = run_sbd(
+            registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
+        )
+        Draft202012Validator(
+            json.loads(SBD_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(report)
+        request = report["next_evidence_requests"][0]
+        source = request["source_requirements"][0]
+        self.assertEqual(source["provider"], "none")
+        self.assertEqual(source["resource_type"], "no_permitted_source")
+        self.assertEqual(source["access_mode"], "not_available_under_current_policy")
+        self.assertIn("no manual owner input", source["actor"].lower())
+        self.assertIn("do not collect manual owner data", source["privacy_boundary"].lower())
+        self.assertIn("no manual owner input", report["human_boundary"].lower())
+
     def test_human_reported_project_specific_signal_creates_falsifiable_hypothesis(self):
         registry = registry_with_objective()
         ledger, pra, report = run_with_bundle(registry, make_bundle(registry, [signal_payload()]))
