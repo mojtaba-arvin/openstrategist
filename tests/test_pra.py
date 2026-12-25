@@ -49,7 +49,7 @@ class PRATests(unittest.TestCase):
         empty_ledger = build_ledger([], project_registry=registry_without_objective)
         report = run_pra(registry_without_objective, empty_ledger, PORTFOLIO, generated_at=AS_OF)
         Draft202012Validator(json.loads(PRA_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(report)
-        self.assertEqual(len(report["assessments"]), 27)
+        self.assertEqual(len(report["assessments"]), len(registry_without_objective["source_resources"]))
         project_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "strategic_project"]
         candidate_assessments = [item for item in report["assessments"] if item["subject"]["type"] == "source_candidate"]
         self.assertEqual(len(project_assessments), 1)
