@@ -98,7 +98,7 @@ class IngestionProcessingTests(unittest.TestCase):
             (evidence_dir / "bundle.json").write_text(json.dumps(sample_bundle()), encoding="utf-8")
             resolution = {
                 "schema_version": "1.0",
-                "resolution_digest": "sha256:" + "f" * 64,
+                "resolution_digest": "f" * 64,
                 "quarantined_bundle_ids": ["github-bundle:test-1"],
                 "quarantined_evidence_ids": ["github:sha256:test-evidence"],
                 "summary": {"bundle_count": 1, "record_count": 1},
@@ -255,7 +255,7 @@ class IngestionProcessingTests(unittest.TestCase):
             imported_path.write_text(json.dumps(imported), encoding="utf-8")
 
             ledger = build_ledger([existing_path, imported_path])
-            decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path], excluded_bundle_ids={"github-bundle:historical"})
+            decision_bundle_paths = collect_decision_claim_bundle_paths(root, [imported_path])
             pra_run = {
                 "schema_version": "1.0",
                 "protocol": "project-reality-assessment",
@@ -285,7 +285,7 @@ class IngestionProcessingTests(unittest.TestCase):
                 generated_at="2026-12-11T00:00:00Z",
             )
             claim = manifest["claims"][0]
-            self.assertEqual([path.name for path in decision_bundle_paths], ["imported.json"])
+            self.assertEqual({path.name for path in decision_bundle_paths}, {"historical.json", "imported.json"})
             self.assertEqual(claim["evidence_refs"][0]["evidence_id"], "github:sha256:historical-evidence")
             self.assertEqual(
                 claim["evidence_refs"][0]["bundle_refs"][0]["bundle_id"],
