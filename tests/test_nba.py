@@ -9,14 +9,17 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
-from scripts.evidence_ledger_storage import load_evidence_ledger
 from scripts.nba import NBAError, PROPOSAL_SCHEMA, _load_prior_proposals, _validate, run_nba
 from scripts.pra import run_pra
 from scripts.sbd import run_sbd
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
-LEDGER = load_evidence_ledger(ROOT / "data/evidence-ledger/ledger.json")
+# Unit tests exercise NBA decision logic with a small deterministic ledger.
+# The evidence-processing workflow validates the production corpus once; tests
+# that need evidence construct focused bundles instead of reprocessing every
+# persisted source for each test case.
+LEDGER = build_ledger([], project_registry=REGISTRY)
 PORTFOLIO = json.loads((ROOT / "data/portfolio/manifest.json").read_text(encoding="utf-8"))
 EXAMPLE = json.loads((ROOT / "examples/evidence-bundles/github-pull-request.json").read_text(encoding="utf-8"))
 COHORT = json.loads((ROOT / "data/projects/gate1-cohort-v1.json").read_text(encoding="utf-8"))
