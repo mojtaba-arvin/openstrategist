@@ -23,9 +23,9 @@ PROJECT_ID = "project-openstrategist-demo"
 AS_OF = "2026-12-11T15:00:00Z"
 
 
-def registry_with_objective():
+def registry_with_objective(project_id: str = PROJECT_ID):
     value = copy.deepcopy(REGISTRY)
-    next(item for item in value["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
+    next(item for item in value["projects"] if item["project_id"] == project_id)["objectives"] = [{
         "objective_id": "objective-adoption", "statement": "Improve successful completion of the pilot workflow.",
         "target": "Target to be declared by the owner.", "measurement_method": "Cohort-based task completion.",
         "status": "active",
@@ -80,7 +80,7 @@ class NBATests(unittest.TestCase):
         registry = copy.deepcopy(REGISTRY)
         next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = []
         pra, sbd = proposal_inputs(registry, LEDGER)
-        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        proposal = run_nba(registry, LEDGER, pra, sbd, project_id)
         Draft202012Validator(json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(proposal)
         self.assertEqual(proposal["comparison_result"], "objective_clarification_required")
         self.assertEqual(proposal["recommended_option_id"], "clarify-project-objective")
@@ -173,13 +173,14 @@ class NBATests(unittest.TestCase):
         self.assertIn("no manual owner request", proposal["problem_statement"].lower())
 
     def test_gateway_read_only_collection_allows_evidence_gathering_without_manual_input(self):
-        registry = registry_with_objective()
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id)
         pra = run_pra(registry, LEDGER, PORTFOLIO, generated_at=AS_OF)
         sbd = run_sbd(
             registry,
             LEDGER,
             pra,
-            PROJECT_ID,
+            project_id,
             manual_owner_input_allowed=False,
             gateway_app_read_only_allowed=True,
         )
@@ -194,7 +195,7 @@ class NBATests(unittest.TestCase):
         self.assertEqual(request["disposition"], "new")
         self.assertEqual(request["source_requirements"][0]["provider"], "github")
         self.assertEqual(request["source_requirements"][0]["access_mode"], "gateway_app_read_only")
-        self.assertIn("github:repository:1484734686", request["project_scope"]["source_resource_ids"])
+        self.assertIn("github:repository:1463819374", request["project_scope"]["source_resource_ids"])
 
     def test_registered_measurement_contract_owners_are_propagated(self):
         registry = copy.deepcopy(REGISTRY)
