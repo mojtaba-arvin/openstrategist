@@ -57,3 +57,21 @@ This amendment applies to cohort selection, owner decisions, and actions initiat
 - Owner portfolio inventory observation: `portfolio-51322794473-1`.
 - Read-only collection runs: [#51727681168](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51727681168) and [#51728398697](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51728398697).
 - Collection workflow: `.github/workflows/openstrategist-evidence-ingestion.yml` in `mojtaba-arvin/github-agent-gateway`.
+
+
+## 5. Machine-enforceable v1.2 records
+
+The v1.2 contract is enforced by versioned schemas and the pilot validator:
+
+- Protocol: `schemas/strategic-pilot-protocol-v1.2.schema.json`
+- Case: `schemas/strategic-pilot-case-v1.2.schema.json`
+- Owner decision: `schemas/decision-record-v1.2.schema.json`
+- Execution evidence: `schemas/execution-record-v1.2.schema.json`
+
+Every v1.2 case records the Gateway collection method and the exact primary repository scope. A material P3 execution must link the exact proposal and selected option to an owner Decision Record and an immutable Execution Record. The Decision Record binds the Strategic Project, numeric repository ID and full name, allowed action class, measurement-contract reference and SHA-256 digest, delegation reference, and policy version. The Execution Record binds the same values to the actual GitHub action, Gateway request, source/base/head/merge SHAs, changed paths, required checks, PR or issue/release event, and event timestamp.
+
+`validate_pilot_cohort` verifies the cross-record bindings, the measurement-contract digest, repository identity, action-class compatibility, successful checks, and the exact merge/event evidence. Gate 1 v1.2 cannot pass on a case-level assertion alone: it requires at least three distinct projects with executed owner-delegated P3 actions and the referenced Decision Records and Execution Ledger entries.
+
+The standing execution bounds are: at most 20 changed files and 500 changed lines per PR; at most three changes and two PRs per cycle; at most one PR per project and two concurrent projects. Changes must stay within the exact paths recorded in each Decision Record. Required checks and review-thread resolution must succeed before auto-merge. Direct writes to protected branches, admin bypass, force-push, fabricated reviews, and actions outside the declared project objective remain prohibited.
+
+A v1.2 case may report `maintainer_approved_change.status = not_observed` while separately recording an executed owner-delegated action. These are different evidence classes. Do not relabel owner delegation as individual human review or independent maintainer approval.
