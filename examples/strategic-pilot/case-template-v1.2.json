@@ -1,0 +1,376 @@
+{
+  "schema_version": "1.2",
+  "record_type": "illustrative_fixture",
+  "protocol_id": "openstrategist-gate1-pilot-v1",
+  "case_id": "pilot-case:sample-project-001-v1.2",
+  "project": {
+    "project_id": "strategic-project:sample-001",
+    "name": "Synthetic Strategic Project",
+    "mapping_status": "supported",
+    "repository_refs": [
+      {
+        "repository_id": "12345",
+        "full_name": "mojtaba-arvin/sample-project",
+        "visibility": "public",
+        "relationship": "primary",
+        "evidence_refs": [
+          "ledger:project-map-001",
+          "repo:metadata-12345"
+        ]
+      },
+      {
+        "repository_id": "12346",
+        "full_name": "mojtaba-arvin/sample-docs",
+        "visibility": "public",
+        "relationship": "shared",
+        "evidence_refs": [
+          "ledger:project-map-002",
+          "repo:metadata-12346"
+        ]
+      }
+    ],
+    "mapping_evidence_refs": [
+      "ledger:project-map-001",
+      "user-side:project-boundary-001"
+    ],
+    "existing_user_side_evidence_refs": [
+      "user-side:objective-001"
+    ],
+    "lifecycle_stratum": "active_development_growth",
+    "classification": {
+      "rubric_version": "1.0",
+      "classified_at": "2026-12-24T08:30:00Z",
+      "basis": "repository_ledger_plus_existing_user_side_evidence",
+      "rationale": "Synthetic example: an existing project objective record is corroborated by structured repository and Ledger evidence.",
+      "evidence_refs": [
+        "ledger:project-map-001",
+        "user-side:objective-001"
+      ],
+      "owner_input_used": false
+    }
+  },
+  "sampling": {
+    "frame_id": "gate1-frame-v1",
+    "method": "stratified_purposive_maximum_variation",
+    "decision": "included",
+    "screened_at": "2026-12-24T08:00:00Z",
+    "selected_at": "2026-12-25T09:00:00Z",
+    "selection_locked_at": "2026-12-25T09:00:00Z",
+    "sampling_order": 1,
+    "activity_age_days": 5,
+    "public_repositories_only": true,
+    "outcome_blinded_at_selection": true,
+    "inclusion_criteria": [
+      "Evidence-backed Strategic Project mapping",
+      "Public repositories accessible through read-only App",
+      "Recent activity within 14 days",
+      "Pre-P1 Evidence Bundle and Ledger references available",
+      "Existing user-side objective evidence already available"
+    ],
+    "exclusion_reasons": [],
+    "rationale": "Synthetic fixture only; no target owner data entry or outreach."
+  },
+  "authorization": {
+    "source": "github_app_installation",
+    "permission_mode": "read_only_with_owner_delegated_p3_write",
+    "installed_at": "2026-12-23T12:00:00Z",
+    "installation_ref": "gateway-installation:sample-001",
+    "owner_action": "standing_owner_delegation_for_bounded_p3_actions",
+    "manual_owner_input_required": false,
+    "consent_form_required": false,
+    "target_repo_write_allowed": true,
+    "delegation_ref": "data/projects/gate1-cohort-v1.json#delegation",
+    "owner_id": 6056661,
+    "allowed_action_classes": [
+      "prioritize",
+      "scope",
+      "maintenance",
+      "release",
+      "stop_continue"
+    ],
+    "project_scope": {
+      "project_id": "strategic-project:sample-001",
+      "repository_id": 12345,
+      "full_name": "mojtaba-arvin/sample-project",
+      "visibility": "public",
+      "default_branch": "main"
+    }
+  },
+  "evidence_sources": {
+    "repository_evidence_refs": [
+      "repo:metadata-12345",
+      "repo:metadata-12346"
+    ],
+    "evidence_ledger_refs": [
+      "ledger:bundle-001",
+      "ledger:project-map-001"
+    ],
+    "existing_user_side_evidence_refs": [
+      "user-side:objective-001"
+    ],
+    "new_manual_owner_input_used": false,
+    "new_external_evidence_collection": false,
+    "raw_source_text_persisted": false,
+    "comments_persisted": false,
+    "source_files_persisted": false,
+    "workflow_logs_persisted": false,
+    "secrets_persisted": false,
+    "personal_data_persisted": false,
+    "collection_method": "none"
+  },
+  "pre_registration": {
+    "protocol_version": "1.2",
+    "registered_at": "2026-12-23T13:00:00Z",
+    "before_outcome_observation": true,
+    "outcome_blinded": true,
+    "sampling_frame_ref": "frame:gate1-v1"
+  },
+  "baseline": {
+    "status": "complete",
+    "captured_at": "2026-12-25T10:00:00Z",
+    "captured_before_p1": true,
+    "evidence_bundle_ref": "bundle:baseline-sample-001",
+    "measurement_method_id": "github-structured-metadata-v1",
+    "metrics": [
+      {
+        "metric_id": "pr-merge-rate",
+        "definition": "Merged pull requests divided by closed pull requests in the fixed baseline window.",
+        "unit": "ratio",
+        "value": 0.62,
+        "window_start": "2026-11-25T00:00:00Z",
+        "window_end": "2026-12-25T00:00:00Z",
+        "measurement_method_id": "github-structured-metadata-v1",
+        "source_refs": [
+          "repo:pr-metadata-12345"
+        ],
+        "missingness_reason": null
+      },
+      {
+        "metric_id": "workflow-success-rate",
+        "definition": "Successful workflow runs divided by completed workflow runs in the fixed baseline window.",
+        "unit": "ratio",
+        "value": 0.91,
+        "window_start": "2026-12-11T00:00:00Z",
+        "window_end": "2026-12-25T00:00:00Z",
+        "measurement_method_id": "github-structured-metadata-v1",
+        "source_refs": [
+          "repo:workflow-summary-12345"
+        ],
+        "missingness_reason": null
+      }
+    ],
+    "missingness_reason": null
+  },
+  "p1": {
+    "status": "complete",
+    "started_at": "2026-12-26T09:00:00Z",
+    "completed_at": "2026-12-26T09:30:00Z",
+    "artifact_ref": "p1:sample-001",
+    "method_version": "pra-v1",
+    "model_version": "assessment-model-v1",
+    "assessment_status": "supported",
+    "evidence_refs": [
+      "bundle:baseline-sample-001",
+      "ledger:bundle-001",
+      "user-side:objective-001"
+    ]
+  },
+  "p2": {
+    "status": "complete",
+    "started_at": "2026-12-26T09:30:00Z",
+    "completed_at": "2026-12-26T10:00:00Z",
+    "artifact_ref": "p2:sample-001",
+    "method_version": "sbd-v1",
+    "model_version": "assessment-model-v1",
+    "hypothesis_status": "no_defensible_hypothesis",
+    "problem_signal_refs": [
+      "evidence:delivery-delay-signal"
+    ],
+    "alternative_explanation_refs": [
+      "evidence:workflow-instability-alternative"
+    ],
+    "falsification_test_ref": null,
+    "evidence_refs": [
+      "p1:sample-001",
+      "ledger:bundle-001"
+    ]
+  },
+  "p3": {
+    "status": "complete",
+    "started_at": "2026-12-26T10:00:00Z",
+    "completed_at": "2026-12-26T10:30:00Z",
+    "artifact_ref": "p3:sample-001",
+    "method_version": "nba-v1",
+    "model_version": "assessment-model-v1",
+    "action_category": "gather-objective-linked-evidence",
+    "recommendation_ref": "proposal:sample-001",
+    "expected_change": "Acquire the missing objective-linked evidence before prioritizing a delivery intervention.",
+    "evidence_refs": [
+      "p2:sample-001",
+      "user-side:objective-001"
+    ],
+    "decision_record_ref": null,
+    "execution_record_ref": null,
+    "action_class": null,
+    "repository_id": 12345,
+    "repository_full_name": "mojtaba-arvin/sample-project",
+    "measurement_contract_ref": null,
+    "measurement_contract_sha256": null
+  },
+  "counterfactual": {
+    "status": "recorded",
+    "recorded_at": "2026-12-26T10:45:00Z",
+    "method": "pre_registered_internal_scenario_using_existing_evidence",
+    "scenario": "Without OpenStrategist, the current priority order would likely remain unchanged through the next review horizon.",
+    "expected_action_without_openstrategist": "Continue the current priority order.",
+    "assumptions": [
+      "No independent roadmap change is observed during the comparison horizon.",
+      "The baseline measurement method remains comparable."
+    ],
+    "horizon": "30 days after review",
+    "evidence_refs": [
+      "bundle:baseline-sample-001",
+      "ledger:bundle-001"
+    ],
+    "recorded_before_review": true,
+    "owner_input_used": false,
+    "missingness_reason": null
+  },
+  "review": {
+    "status": "completed",
+    "reviewed_at": "2026-12-26T11:00:00Z",
+    "reviewer_ref": "internal:openstrategist-evaluator",
+    "decision_quality_scored_at": "2026-12-26T11:10:00Z",
+    "decision_quality_dimensions": [
+      {
+        "dimension": "objective_alignment",
+        "rating": "adequate",
+        "rationale": "The recommendation is bounded by the existing project objective record.",
+        "evidence_refs": [
+          "user-side:objective-001"
+        ]
+      },
+      {
+        "dimension": "evidence_grounding",
+        "rating": "strong",
+        "rationale": "Each factual premise links to a versioned bundle or Ledger record.",
+        "evidence_refs": [
+          "bundle:baseline-sample-001",
+          "ledger:bundle-001"
+        ]
+      },
+      {
+        "dimension": "serious_alternatives",
+        "rating": "adequate",
+        "rationale": "A workflow-instability alternative is retained rather than suppressed.",
+        "evidence_refs": [
+          "p2:sample-001"
+        ]
+      },
+      {
+        "dimension": "uncertainty_calibration",
+        "rating": "strong",
+        "rationale": "The system returns no_defensible_hypothesis and does not invent a bottleneck.",
+        "evidence_refs": [
+          "p2:sample-001"
+        ]
+      },
+      {
+        "dimension": "reversibility_and_risk",
+        "rating": "adequate",
+        "rationale": "The next action gathers evidence and does not execute a target-repository change.",
+        "evidence_refs": [
+          "p3:sample-001"
+        ]
+      }
+    ],
+    "review_evidence_refs": [
+      "p1:sample-001",
+      "p2:sample-001",
+      "p3:sample-001",
+      "counterfactual:sample-001"
+    ]
+  },
+  "maintainer_approved_change": {
+    "status": "pending",
+    "event_type": "none",
+    "event_at": null,
+    "repository_ref": null,
+    "object_ref": null,
+    "actor_ref_pseudonymous": null,
+    "github_actor_role": "unknown",
+    "actor_role_evidence_ref": null,
+    "proposal_link_ref": null,
+    "action_change_category": "unknown",
+    "evidence_refs": [],
+    "manual_confirmation_used": false,
+    "target_repo_write_performed": false
+  },
+  "outcome": {
+    "status": "pending",
+    "window_start": null,
+    "window_end": null,
+    "classification": "not_assessable",
+    "attribution": "not_attributable",
+    "metrics": [],
+    "quality_scored_at": null,
+    "quality_scorer_ref": null,
+    "quality_dimensions": [],
+    "evidence_refs": [],
+    "confounders": [],
+    "attribution_checks": {
+      "temporal_precedence": false,
+      "counterfactual_recorded": true,
+      "confounders_assessed": false,
+      "independent_corroboration": false,
+      "maintainer_change_linked": false
+    },
+    "business_outcome_claim": false,
+    "causal_claim": false,
+    "missingness_reason": "The post-review horizon has not elapsed; this synthetic fixture contains no outcome observation."
+  },
+  "protocol_cycle": {
+    "status": "completed",
+    "started_at": "2026-12-25T10:00:00Z",
+    "completed_at": "2026-12-26T11:10:00Z",
+    "stage_order": [
+      "baseline",
+      "P1",
+      "P2",
+      "P3",
+      "counterfactual",
+      "review",
+      "scoring"
+    ]
+  },
+  "evidence_refs": [
+    "bundle:baseline-sample-001",
+    "ledger:bundle-001",
+    "user-side:objective-001",
+    "p1:sample-001",
+    "p2:sample-001",
+    "p3:sample-001"
+  ],
+  "owner_delegated_execution": {
+    "status": "pending",
+    "delegation_ref": "data/projects/gate1-cohort-v1.json#delegation",
+    "decision_record_ref": null,
+    "execution_record_ref": null,
+    "project_id": "strategic-project:sample-001",
+    "repository_id": 12345,
+    "repository_full_name": "mojtaba-arvin/sample-project",
+    "allowed_action_class": null,
+    "action": "none",
+    "target_repo_write_performed": false,
+    "event_type": "none",
+    "event_at": null,
+    "pull_request_number": null,
+    "pull_request_url": null,
+    "head_sha": null,
+    "merge_sha": null,
+    "checks_passed": false,
+    "evidence_refs": [],
+    "stop_or_rollback_status": "not_started",
+    "limitation": null
+  }
+}
