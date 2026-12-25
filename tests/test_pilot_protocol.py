@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from scripts.execution_controller import ExecutionPlanError, build_owner_delegated_execution_record
 from scripts.pilot_protocol import validate_pilot_case, validate_pilot_cohort, validate_pilot_protocol
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +16,12 @@ CASE_SCHEMA = json.loads((ROOT / "schemas/strategic-pilot-case-v1.schema.json").
 PROTOCOL_SCHEMA = json.loads((ROOT / "schemas/strategic-pilot-protocol-v1.schema.json").read_text(encoding="utf-8"))
 CASE = json.loads((ROOT / "examples/strategic-pilot/case-template.json").read_text(encoding="utf-8"))
 PROTOCOL = json.loads((ROOT / "examples/strategic-pilot/protocol-v1.json").read_text(encoding="utf-8"))
+CASE_SCHEMA_V12 = json.loads((ROOT / "schemas/strategic-pilot-case-v1.2.schema.json").read_text(encoding="utf-8"))
+PROTOCOL_SCHEMA_V12 = json.loads((ROOT / "schemas/strategic-pilot-protocol-v1.2.schema.json").read_text(encoding="utf-8"))
+DECISION_SCHEMA_V12 = json.loads((ROOT / "schemas/decision-record-v1.2.schema.json").read_text(encoding="utf-8"))
+EXECUTION_SCHEMA_V12 = json.loads((ROOT / "schemas/execution-record-v1.2.schema.json").read_text(encoding="utf-8"))
+CASE_V12 = json.loads((ROOT / "examples/strategic-pilot/case-template-v1.2.json").read_text(encoding="utf-8"))
+PROTOCOL_V12 = json.loads((ROOT / "examples/strategic-pilot/protocol-v1.2.json").read_text(encoding="utf-8"))
 
 
 def approved_case(case, index):
@@ -64,6 +72,182 @@ def complete_cohort():
             case=approved_case(case,i+1)
         cases.append(case)
     return cases
+
+
+def complete_cohort_v12():
+    cases = []
+    decisions = {}
+    executions = {}
+    stages = ["exploration_validation", "active_development_growth", "maintenance_transition"]
+    for i in range(12):
+        case = copy.deepcopy(CASE_V12)
+        project_id = f"strategic-project:gate1-{i+1:03d}"
+        repository_id = 12345 + i
+        repository_full_name = f"mojtaba-arvin/sample-project-{i+1}"
+        project_slug = f"project-{i+1:03d}"
+        proposal_id = f"decision-proposal:sha256:{'b' * 64}"
+        selected_option_id = f"maintenance-option-{i+1:03d}"
+        contract_ref = f"contract:{project_id}:delivery-throughput"
+        contract = {"indicator_id":"delivery-throughput","metric":"Merged pull requests in the registered measurement window","unit":"count","source_resource_id":f"github:repository:{repository_id}"}
+        contract_sha = hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest()
+        case["case_id"] = f"pilot-case:gate1-{i+1:03d}"
+        case["project"]["project_id"] = project_id
+        case["project"]["name"] = f"Synthetic Gate 1 Project {i+1}"
+        case["project"]["lifecycle_stratum"] = stages[i // 4]
+        case["project"]["repository_refs"][0].update({"repository_id":str(repository_id),"full_name":repository_full_name})
+        case["project"]["repository_refs"][1].update({"repository_id":str(20000+i),"full_name":f"mojtaba-arvin/shared-docs-{i+1}"})
+        case["project"]["mapping_evidence_refs"] = [f"ledger:map-{i+1}",f"user-side:map-{i+1}"]
+        case["project"]["classification"]["evidence_refs"] = [f"ledger:stage-{i+1}",f"user-side:stage-{i+1}"]
+        case["project"]["existing_user_side_evidence_refs"] = [f"user-side:objective-{i+1}"]
+        case["sampling"]["sampling_order"] = i + 1
+        case["authorization"]["installation_ref"] = f"gateway-installation:{i+1}"
+        case["authorization"]["project_scope"].update({"project_id":project_id,"repository_id":repository_id,"full_name":repository_full_name})
+        case["evidence_sources"]["repository_evidence_refs"] = [f"repo:evidence-{i+1}"]
+        case["evidence_sources"]["evidence_ledger_refs"] = [f"ledger:bundle-{i+1}"]
+        case["evidence_sources"]["existing_user_side_evidence_refs"] = [f"user-side:objective-{i+1}"]
+        case["baseline"]["evidence_bundle_ref"] = f"bundle:baseline-{i+1}"
+        case["baseline"]["metrics"][0]["source_refs"] = [f"repo:metric-{i+1}"]
+        case["baseline"]["metrics"][1]["source_refs"] = [f"repo:workflow-{i+1}"]
+        for stage_name in ("p1","p2","p3"):
+            case[stage_name]["artifact_ref"] = f"{stage_name}:gate1-{i+1}"
+        if i < 3:
+            case["p2"].update({
+                "hypothesis_status":"defensible",
+                "falsification_test_ref":f"falsification:gate1-{i+1:03d}",
+            })
+        case["p3"].update({
+            "recommendation_ref":f"proposal:{proposal_id}",
+            "proposal_id":proposal_id,
+            "selected_option_id":selected_option_id,
+            "action_category":"maintenance" if i < 3 else "gather-objective-linked-evidence",
+            "action_class":"maintenance" if i < 3 else None,
+            "repository_id":repository_id,
+            "repository_full_name":repository_full_name,
+            "measurement_contract_ref":contract_ref,
+            "measurement_contract_sha256":contract_sha,
+        })
+        case["counterfactual"]["evidence_refs"] = [f"bundle:baseline-{i+1}"]
+        case["review"]["reviewer_ref"] = f"internal:reviewer-{i+1}"
+        case["owner_delegated_execution"].update({
+            "project_id":project_id,
+            "repository_id":repository_id,
+            "repository_full_name":repository_full_name,
+        })
+        if i < 3:
+            decision_id = f"decision:gate1:{project_slug}"
+            execution_id = f"execution:gate1:{project_slug}"
+            decision_ref = f"data/decision-records/{project_slug}-decision.json"
+            execution_ref = f"data/executions/ledger.json#{execution_id}"
+            event_at = "2026-12-27T09:30:00Z"
+            head_sha = "c" * 40
+            merge_sha = "d" * 40
+            pr_number = 101 + i
+            pr_url = f"https://github.com/{repository_full_name}/pull/{pr_number}"
+            case["p3"].update({
+                "decision_record_ref":decision_ref,
+                "execution_record_ref":execution_ref,
+            })
+            case["owner_delegated_execution"].update({
+                "status":"executed",
+                "decision_record_ref":decision_ref,
+                "execution_record_ref":execution_ref,
+                "allowed_action_class":"maintenance",
+                "action":"pull_request.merge",
+                "target_repo_write_performed":True,
+                "event_type":"pull_request_merged",
+                "event_at":event_at,
+                "pull_request_number":pr_number,
+                "pull_request_url":pr_url,
+                "head_sha":head_sha,
+                "merge_sha":merge_sha,
+                "checks_passed":True,
+                "evidence_refs":[f"pr:{pr_number}",f"merge:{merge_sha}"],
+                "stop_or_rollback_status":"not_required",
+                "limitation":None,
+            })
+            decision = {
+                "schema_version":"1.2",
+                "decision_id":decision_id,
+                "proposal_id":proposal_id,
+                "proposal_version":1,
+                "project_id":project_id,
+                "disposition":"accepted",
+                "owner_status":"assigned",
+                "decision_owner":{"actor_id":"6056661","role":"repository_owner"},
+                "recorded_at":"2026-12-25T10:00:00Z",
+                "decision_at":"2026-12-25T10:00:00Z",
+                "rationale":"Owner-delegated, bounded maintenance action selected from the exact current proposal.",
+                "selected_option_id":selected_option_id,
+                "modification_summary":None,
+                "rejected_alternatives":[],
+                "dissent":[],
+                "override_of":None,
+                "review_trigger":{"kind":"event","description":"Reassess after the registered measurement window.","owner_ref":"mojtaba-arvin","target_at":None},
+                "authorization_refs":["data/projects/gate1-cohort-v1.json#delegation","docs/strategy/pilot-evaluation-contract-v1.2-amendment.md"],
+                "evidence_refs":[proposal_id,contract_ref],
+                "not_reviewed_reason":None,
+                "repository_scope":{"repository_id":repository_id,"full_name":repository_full_name,"default_branch":"main","visibility":"public","relationship":"primary","project_id":project_id},
+                "allowed_action_class":"maintenance",
+                "measurement_contract_ref":contract_ref,
+                "measurement_contract_sha256":contract_sha,
+                "delegation_ref":"data/projects/gate1-cohort-v1.json#delegation",
+                "delegation_version":"1.2",
+                "policy_id":"openstrategist-owner-portfolio-gate1",
+                "policy_version":"1.2",
+                "execution_bounds":{
+                    "max_files_per_pr":20,"max_lines_per_pr":500,"max_changes_per_cycle":3,
+                    "max_prs_per_cycle":2,"max_prs_per_project":1,"max_concurrent_projects":2,
+                    "auto_merge_after_checks":True,"require_all_checks_success":True,
+                    "require_review_threads_resolved":True,
+                    "allowed_paths":["src/**","tests/**","docs/**"],
+                    "prohibited_operations":["direct_main_write","force_push","admin_override","secret_access"],
+                    "stop_conditions":["required_check_failed","review_thread_unresolved","scope_exceeded"],
+                },
+            }
+            execution = {
+                "schema_version":"1.2",
+                "execution_id":execution_id,
+                "decision_id":decision_id,
+                "proposal_id":proposal_id,
+                "policy_id":"openstrategist-owner-portfolio-gate1",
+                "policy_version":"1.2",
+                "actor":{"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+                "repository_id":repository_id,
+                "repository_full_name":repository_full_name,
+                "action":"pull_request.merge",
+                "request_id":f"gate1-request-{i+1}",
+                "gateway_request_id":f"gate1-request-{i+1}",
+                "idempotency_key":f"gate1-request-{i+1}",
+                "input_evidence_ids":[f"evidence:baseline:{i+1}"],
+                "source_sha":head_sha,
+                "base_sha":"b" * 40,
+                "head_sha":head_sha,
+                "merge_sha":merge_sha,
+                "changed_paths":["src/maintenance.py","tests/test_maintenance.py"],
+                "checks":[{"name":"ci","status":"completed","conclusion":"success","run_id":9000+i,"html_url":f"https://github.com/{repository_full_name}/actions/runs/{9000+i}","head_sha":head_sha}],
+                "timestamp":event_at,
+                "result":{"status":"success","pull_request_number":pr_number,"pull_request_url":pr_url,"merge_sha":merge_sha},
+                "disposition":"executed",
+                "stop_or_rollback_status":"not_required",
+                "project_id":project_id,
+                "measurement_contracts":[contract],
+                "hypothesis_ids":[f"hypothesis:gate1:{project_slug}"],
+                "decision_record_ref":decision_ref,
+                "delegation_ref":"data/projects/gate1-cohort-v1.json#delegation",
+                "action_class":"maintenance",
+                "measurement_contract_ref":contract_ref,
+                "measurement_contract_sha256":contract_sha,
+                "target_repo_write_performed":True,
+                "event_type":"pull_request_merged",
+                "event_at":event_at,
+                "pull_request_number":pr_number,
+                "pull_request_url":pr_url,
+                "checks_passed":True,
+            }
+            decisions[decision_ref] = decision
+            executions[execution_id] = execution
+        cases.append(case)
+    return cases, decisions, executions
 
 
 class StrategicPilotProtocolTests(unittest.TestCase):
@@ -171,6 +355,111 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         for case in fewer[2:]:
             case["maintainer_approved_change"].update({"status":"not_observed","event_type":"none","event_at":None,"repository_ref":None,"object_ref":None,"actor_ref_pseudonymous":None,"github_actor_role":"unknown","actor_role_evidence_ref":None,"proposal_link_ref":None,"evidence_refs":[]})
         self.assertTrue(any("three distinct projects" in e for e in validate_pilot_cohort(fewer)))
+
+    def test_v1_2_schemas_and_frozen_fixtures_validate(self):
+        for schema in (CASE_SCHEMA_V12, PROTOCOL_SCHEMA_V12, DECISION_SCHEMA_V12, EXECUTION_SCHEMA_V12):
+            Draft202012Validator.check_schema(schema)
+        Draft202012Validator(CASE_SCHEMA_V12,format_checker=FormatChecker()).validate(CASE_V12)
+        Draft202012Validator(PROTOCOL_SCHEMA_V12,format_checker=FormatChecker()).validate(PROTOCOL_V12)
+        self.assertEqual(validate_pilot_case(CASE_V12),[])
+        self.assertEqual(validate_pilot_protocol(PROTOCOL_V12),[])
+
+    def test_v1_2_requires_owner_delegation_not_manual_maintainer_approval(self):
+        cases, decisions, executions = complete_cohort_v12()
+        self.assertEqual(cases[0]["maintainer_approved_change"]["status"],"pending")
+        self.assertTrue(cases[0]["owner_delegated_execution"]["target_repo_write_performed"])
+        self.assertEqual(validate_pilot_cohort(cases,decisions,executions),[])
+        bad=copy.deepcopy(cases[0])
+        bad["authorization"]["target_repo_write_allowed"]=False
+        self.assertTrue(validate_pilot_case(bad))
+        bad=copy.deepcopy(cases[0])
+        bad["owner_delegated_execution"]["allowed_action_class"]="release"
+        self.assertTrue(validate_pilot_case(bad))
+
+    def test_v1_2_cohort_requires_three_distinct_linked_owner_delegated_executions(self):
+        cases, decisions, executions = complete_cohort_v12()
+        self.assertEqual(validate_pilot_cohort(cases,decisions,executions),[])
+        self.assertTrue(any("three distinct projects" in error for error in validate_pilot_cohort(cases[3:],decisions,executions)))
+        self.assertTrue(any("Decision Records and Execution Ledger" in error for error in validate_pilot_cohort(cases, None, None)))
+
+    def test_v1_2_cross_record_repository_proposal_and_merge_bindings_are_exact(self):
+        cases, decisions, executions = complete_cohort_v12()
+        decision_ref=cases[0]["owner_delegated_execution"]["decision_record_ref"]
+        execution_id=cases[0]["owner_delegated_execution"]["execution_record_ref"].split("#",1)[1]
+        bad_decisions=copy.deepcopy(decisions)
+        bad_decisions[decision_ref]["repository_scope"]["repository_id"] += 1
+        self.assertTrue(any("repository scope" in error for error in validate_pilot_cohort(cases,bad_decisions,executions)))
+        bad_executions=copy.deepcopy(executions)
+        bad_executions[execution_id]["merge_sha"]="e"*40
+        self.assertTrue(any("merge_sha" in error for error in validate_pilot_cohort(cases,decisions,bad_executions)))
+        bad_decisions=copy.deepcopy(decisions)
+        bad_decisions[decision_ref]["selected_option_id"]="different-option"
+        self.assertTrue(any("selected-option" in error for error in validate_pilot_cohort(cases,bad_decisions,executions)))
+
+    def test_owner_delegated_execution_record_builder_enforces_contract_and_change_bounds(self):
+        cases, decisions, _ = complete_cohort_v12()
+        case = cases[0]
+        decision_ref = case["owner_delegated_execution"]["decision_record_ref"]
+        decision = copy.deepcopy(decisions[decision_ref])
+        contract = {
+            "indicator_id":"delivery-throughput",
+            "metric":"Merged pull requests in the registered measurement window",
+            "unit":"count",
+            "source_resource_id":f"github:repository:{case['owner_delegated_execution']['repository_id']}",
+        }
+        contract_sha = hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest()
+        contract_ref = f"contract:{case['project']['project_id']}:delivery-throughput"
+        decision["measurement_contract_ref"] = contract_ref
+        decision["measurement_contract_sha256"] = contract_sha
+        record = build_owner_delegated_execution_record(
+            decision,
+            decision_record_ref=decision_ref,
+            repository={"id":case["owner_delegated_execution"]["repository_id"],"full_name":case["owner_delegated_execution"]["repository_full_name"],"default_branch":"main","visibility":"public"},
+            actor={"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+            action="pull_request.merge",
+            request_id="gate1-test-request-001",
+            event_type="pull_request_merged",
+            event_at="2026-12-27T09:30:00Z",
+            source_sha="c"*40,
+            base_sha="b"*40,
+            head_sha="c"*40,
+            merge_sha="d"*40,
+            changed_paths=["src/maintenance.py","tests/test_maintenance.py"],
+            changed_lines=120,
+            checks=[{"name":"ci","status":"completed","conclusion":"success","run_id":9001,"html_url":"https://github.com/mojtaba-arvin/sample-project/actions/runs/9001","head_sha":"c"*40}],
+            input_evidence_ids=["evidence:baseline:001"],
+            hypothesis_ids=["hypothesis:gate1:project-001"],
+            measurement_contracts=[contract],
+            pull_request_number=101,
+            pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
+            result={"status":"success","review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
+        )
+        self.assertEqual(record["schema_version"],"1.2")
+        self.assertTrue(record["target_repo_write_performed"])
+        with self.assertRaises(ExecutionPlanError):
+            build_owner_delegated_execution_record(
+                decision,
+                decision_record_ref=decision_ref,
+                repository={"id":case["owner_delegated_execution"]["repository_id"],"full_name":case["owner_delegated_execution"]["repository_full_name"],"default_branch":"main","visibility":"public"},
+                actor={"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+                action="pull_request.merge",
+                request_id="gate1-test-request-002",
+                event_type="pull_request_merged",
+                event_at="2026-12-27T09:30:00Z",
+                source_sha="c"*40,
+                base_sha="b"*40,
+                head_sha="c"*40,
+                merge_sha="d"*40,
+                changed_paths=["src/maintenance.py"],
+                changed_lines=501,
+                checks=[{"name":"ci","status":"completed","conclusion":"success","run_id":9002,"html_url":"https://github.com/mojtaba-arvin/sample-project/actions/runs/9002","head_sha":"c"*40}],
+                input_evidence_ids=["evidence:baseline:001"],
+                hypothesis_ids=["hypothesis:gate1:project-001"],
+                measurement_contracts=[contract],
+                pull_request_number=101,
+                pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
+                result={"review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main"},
+            )
 
     def test_gate1_never_claims_causality_or_business_outcomes(self):
         case=copy.deepcopy(CASE)
