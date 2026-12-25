@@ -110,6 +110,11 @@ def complete_cohort_v12():
         case["baseline"]["metrics"][1]["source_refs"] = [f"repo:workflow-{i+1}"]
         for stage_name in ("p1","p2","p3"):
             case[stage_name]["artifact_ref"] = f"{stage_name}:gate1-{i+1}"
+        if i < 3:
+            case["p2"].update({
+                "hypothesis_status":"defensible",
+                "falsification_test_ref":f"falsification:gate1-{i+1:03d}",
+            })
         case["p3"].update({
             "recommendation_ref":f"proposal:{proposal_id}",
             "proposal_id":proposal_id,
