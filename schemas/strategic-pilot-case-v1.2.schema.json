@@ -284,7 +284,9 @@
         "delegation_ref",
         "owner_id",
         "allowed_action_classes",
-        "project_scope"
+        "project_scope",
+        "policy_id",
+        "policy_version"
       ],
       "properties": {
         "source": {
@@ -358,6 +360,12 @@
               "const": "main"
             }
           }
+        },
+        "policy_id": {
+          "const": "openstrategist-owner-portfolio-gate1"
+        },
+        "policy_version": {
+          "const": "1.2"
         }
       }
     },
