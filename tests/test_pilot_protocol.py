@@ -440,6 +440,35 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         )
         self.assertEqual(record["schema_version"],"1.2")
         self.assertTrue(record["target_repo_write_performed"])
+        stable_execution_id = "execution:sha256:" + "f" * 64
+        replay = build_owner_delegated_execution_record(
+            decision,
+            decision_record_ref=decision_ref,
+            repository={"id":case["owner_delegated_execution"]["repository_id"],"full_name":case["owner_delegated_execution"]["repository_full_name"],"default_branch":"main","visibility":"public"},
+            actor={"id":6081322,"login":"mojtaba-repository-automation[bot]"},
+            action="pull_request.merge",
+            request_id="stable-gate1-idempotency-key",
+            event_type="pull_request_merged",
+            event_at="2026-12-27T09:30:00Z",
+            source_sha="c"*40,
+            base_sha="b"*40,
+            head_sha="c"*40,
+            merge_sha="d"*40,
+            changed_paths=["src/maintenance.py","tests/test_maintenance.py"],
+            changed_lines=120,
+            checks=[{"name":"ci","status":"completed","conclusion":"success","run_id":9001,"html_url":"https://github.com/mojtaba-arvin/sample-project/actions/runs/9001","head_sha":"c"*40}],
+            input_evidence_ids=["evidence:baseline:001"],
+            hypothesis_ids=["hypothesis:gate1:project-001"],
+            measurement_contracts=[contract],
+            pull_request_number=101,
+            pull_request_url="https://github.com/mojtaba-arvin/sample-project/pull/101",
+            result={"status":"success","review_threads_resolved":True,"admin_override":False,"direct_main_write":False,"required_checks_verified":True,"auto_merge_enabled":True,"base_branch":"main","cycle_id":"gate1-cycle-20261225-01"},
+            execution_id=stable_execution_id,
+            gateway_request_id="gateway-consumer-request-12345678",
+        )
+        self.assertEqual(replay["execution_id"], stable_execution_id)
+        self.assertEqual(replay["request_id"], "stable-gate1-idempotency-key")
+        self.assertEqual(replay["gateway_request_id"], "gateway-consumer-request-12345678")
         with self.assertRaises(ExecutionPlanError):
             build_owner_delegated_execution_record(
                 decision,

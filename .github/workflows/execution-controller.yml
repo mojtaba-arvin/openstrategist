@@ -348,27 +348,40 @@ jobs:
             --timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --output "$RUNNER_TEMP/execution-plan.json"
           python3 - "$RUNNER_TEMP/execution-plan.json" "$RUNNER_TEMP" <<'PY'
-          import hashlib, json, sys
+          import hashlib, json, re, sys
           from pathlib import Path
           plan_path = Path(sys.argv[1])
           root = Path(sys.argv[2])
           plan = json.loads(plan_path.read_text(encoding="utf-8"))
           if plan["disposition"] == "authorized_pending_execution":
-              if plan["decision"].get("allowed") is not True or plan["route"] != "gateway" or not plan.get("gateway_request"):
-                  raise SystemExit("inconsistent allowed plan; refusing to emit Gateway request")
-              digest = hashlib.sha256(plan_path.read_bytes()).hexdigest()
-              envelope = {
-                  "schema_version": 1,
-                  "execution_id": plan["execution_id"],
-                  "plan_sha256": digest,
-                  "request": plan["gateway_request"],
-                  "disposition": "authorized_pending_execution"
-              }
-              (root / "gateway-request.json").write_text(
-                  json.dumps(envelope, sort_keys=True, indent=2) + "\n", encoding="utf-8"
-              )
+              if plan["decision"].get("allowed") is not True or plan["route"] != "gateway":
+                  raise SystemExit("inconsistent allowed plan; refusing to emit executable artifact")
+              if plan.get("owner_delegated_action") is not None:
+                  if plan.get("schema_version") != "1.2" or plan.get("gateway_request") is not None:
+                      raise SystemExit("owner-delegated plan must be v1.2 and must not dispatch a downstream workflow")
+                  if not re.fullmatch(r"[0-9a-f]{64}", str(plan.get("owner_delegated_action_sha256", ""))):
+                      raise SystemExit("owner-delegated action digest is missing")
+              else:
+                  if not isinstance(plan.get("gateway_request"), dict):
+                      raise SystemExit("authorized plan has no Gateway request")
+                  digest = hashlib.sha256(plan_path.read_bytes()).hexdigest()
+                  envelope = {
+                      "schema_version": 1,
+                      "execution_id": plan["execution_id"],
+                      "plan_sha256": digest,
+                      "request": plan["gateway_request"],
+                      "disposition": "authorized_pending_execution"
+                  }
+                  (root / "gateway-request.json").write_text(
+                      json.dumps(envelope, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+                  )
           else:
-              if plan["decision"].get("allowed") is not False or plan["route"] != "none" or plan.get("gateway_request") is not None:
+              if (
+                  plan["decision"].get("allowed") is not False
+                  or plan["route"] != "none"
+                  or plan.get("gateway_request") is not None
+                  or plan.get("owner_delegated_action") is not None
+              ):
                   raise SystemExit("denied plan contains an executable route; refusing artifact")
           print(json.dumps({
               "execution_id": plan["execution_id"],
