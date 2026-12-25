@@ -120,7 +120,7 @@ class SBDTests(unittest.TestCase):
         ledger = build_ledger([])
         pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
         report = run_sbd(
-            registry, ledger, pra, project_id, manual_owner_input_allowed=False
+            registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
         )
         Draft202012Validator(
             json.loads(SBD_SCHEMA.read_text(encoding="utf-8")),
