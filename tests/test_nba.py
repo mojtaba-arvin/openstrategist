@@ -184,7 +184,7 @@ class NBATests(unittest.TestCase):
             manual_owner_input_allowed=False,
             gateway_app_read_only_allowed=True,
         )
-        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
+        proposal = run_nba(registry, LEDGER, pra, sbd, project_id)
         Draft202012Validator(
             json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")),
             format_checker=FormatChecker(),
