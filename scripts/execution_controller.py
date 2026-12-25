@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -23,6 +24,10 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
 EXECUTION_RECORD_SCHEMA = ROOT / "schemas" / "execution-record-v1.schema.json"
+EXECUTION_RECORD_SCHEMA_PATHS = {
+    "1.1": EXECUTION_RECORD_SCHEMA,
+    "1.2": ROOT / "schemas" / "execution-record-v1.2.schema.json",
+}
 EXECUTION_LEDGER_SCHEMA = ROOT / "schemas" / "execution-ledger-v1.schema.json"
 DEFAULT_EXECUTION_LEDGER = ROOT / "data" / "executions" / "ledger.json"
 DEFAULT_PROJECT_REGISTRY = ROOT / "data" / "projects" / "registry.json"
@@ -33,6 +38,10 @@ PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schem
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
 DEFAULT_DECISION_RECORDS_DIR = ROOT / "data" / "decision-records"
 DECISION_RECORD_SCHEMA = ROOT / "schemas" / "decision-record.schema.json"
+DECISION_RECORD_SCHEMA_PATHS = {
+    "1.0": DECISION_RECORD_SCHEMA,
+    "1.2": ROOT / "schemas" / "decision-record-v1.2.schema.json",
+}
 
 
 class ExecutionPlanError(ValueError):
@@ -47,6 +56,26 @@ def _load(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ExecutionPlanError(f"{path}: expected a JSON object")
     return value
+
+
+def _validate_versioned_record(record: dict[str, Any], schema_paths: dict[str, Path], label: str) -> dict[str, Any]:
+    version = str(record.get("schema_version", ""))
+    schema_path = schema_paths.get(version)
+    if schema_path is None:
+        raise ExecutionPlanError(f"{label}_schema_version_unsupported")
+    schema = _load(schema_path)
+    errors = list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(record))
+    if errors:
+        raise ExecutionPlanError(f"{label}_invalid: {errors[0].message}")
+    return record
+
+
+def validate_execution_record(record: dict[str, Any]) -> dict[str, Any]:
+    return _validate_versioned_record(record, EXECUTION_RECORD_SCHEMA_PATHS, "execution_record")
+
+
+def validate_decision_record(record: dict[str, Any]) -> dict[str, Any]:
+    return _validate_versioned_record(record, DECISION_RECORD_SCHEMA_PATHS, "decision_record")
 
 
 def _sha(value: Any) -> str | None:
@@ -88,11 +117,11 @@ def load_execution_ledger(path: str | Path = DEFAULT_EXECUTION_LEDGER) -> dict[s
     actual = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
     if ledger.get("ledger_digest") != actual:
         raise ExecutionPlanError("execution ledger digest mismatch")
-    record_schema = _load(EXECUTION_RECORD_SCHEMA)
     for record in ledger["records"]:
-        record_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
-        if record_errors:
-            raise ExecutionPlanError(f"execution ledger contains invalid record: {record_errors[0].message}")
+        try:
+            validate_execution_record(record)
+        except ExecutionPlanError as exc:
+            raise ExecutionPlanError(f"execution ledger contains invalid record: {exc}") from None
     return ledger
 
 
@@ -125,12 +154,13 @@ def load_proposal_history(path: str | Path = DEFAULT_PROPOSAL_HISTORY) -> dict[s
 
 
 def _validate_decision_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    schema = _load(DECISION_RECORD_SCHEMA)
-    validator = Draft202012Validator(schema, format_checker=FormatChecker())
     identifiers = set()
     for record in records:
-        errors = list(validator.iter_errors(record))
-        if errors or record["decision_id"] in identifiers:
+        try:
+            validate_decision_record(record)
+        except ExecutionPlanError:
+            raise ExecutionPlanError("decision_record_invalid") from None
+        if record["decision_id"] in identifiers:
             raise ExecutionPlanError("decision_record_invalid")
         identifiers.add(record["decision_id"])
     return records
@@ -241,7 +271,7 @@ def _validate_human_decision(
         or record.get("proposal_version") != latest.get("version")
         or record.get("disposition") not in {"accepted", "modified"}
         or record.get("owner_status") != "assigned"
-        or decision_owner.get("actor_id") != owner.get("login")
+        or str(decision_owner.get("actor_id", "")) not in {str(owner.get("login", "")), str(owner.get("id", ""))}
         or selected_option is None
         or (
             not selection_matches_recommendation
@@ -509,6 +539,171 @@ def build_execution_record(
     return record
 
 
+OWNER_DELEGATED_ACTIONS_BY_CLASS = {
+    "prioritize": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "scope": {"issue.create", "issue.update", "pull_request.create", "pull_request.merge"},
+    "maintenance": {"branch.create", "branch.update", "pull_request.create", "pull_request.merge"},
+    "release": {"release.publish", "pull_request.create", "pull_request.merge"},
+    "stop_continue": {"issue.update", "pull_request.create", "pull_request.merge"},
+}
+
+
+def build_owner_delegated_execution_record(
+    decision_record: dict[str, Any],
+    *,
+    decision_record_ref: str,
+    repository: dict[str, Any],
+    actor: dict[str, Any],
+    action: str,
+    request_id: str,
+    event_type: str,
+    event_at: str,
+    source_sha: str | None,
+    base_sha: str | None,
+    head_sha: str | None,
+    merge_sha: str | None,
+    changed_paths: list[str],
+    changed_lines: int,
+    checks: list[dict[str, Any]],
+    input_evidence_ids: list[str],
+    hypothesis_ids: list[str],
+    measurement_contracts: list[dict[str, Any]],
+    pull_request_number: int | None = None,
+    pull_request_url: str | None = None,
+    result: dict[str, Any] | None = None,
+    stop_or_rollback_status: str = "not_required",
+) -> dict[str, Any]:
+    """Build a v1.2 execution record for an owner-delegated GitHub lifecycle event."""
+    if decision_record.get("schema_version") != "1.2":
+        raise ExecutionPlanError("owner_delegated_decision_record_v1_2_required")
+    scope = decision_record.get("repository_scope", {})
+    if (
+        decision_record.get("delegation_ref") != "data/projects/gate1-cohort-v1.json#delegation"
+        or decision_record.get("policy_id") != "openstrategist-owner-portfolio-gate1"
+        or decision_record.get("policy_version") != "1.2"
+        or decision_record.get("owner_status") != "assigned"
+        or decision_record.get("disposition") not in {"accepted", "modified"}
+        or decision_record.get("decision_owner", {}).get("actor_id") != "6056661"
+        or scope.get("repository_id") != repository.get("id")
+        or scope.get("full_name") != repository.get("full_name")
+        or scope.get("project_id") != decision_record.get("project_id")
+        or repository.get("default_branch") != "main"
+        or repository.get("visibility") != "public"
+    ):
+        raise ExecutionPlanError("owner_delegated_decision_scope_invalid")
+    action_class = decision_record.get("allowed_action_class")
+    if action not in OWNER_DELEGATED_ACTIONS_BY_CLASS.get(action_class, set()):
+        raise ExecutionPlanError("owner_delegated_action_outside_decision_class")
+    event_for_action = {
+        "pull_request.merge": "pull_request_merged",
+        "issue.create": "issue_state_change",
+        "issue.update": "issue_state_change",
+        "release.publish": "release_published",
+    }
+    if event_for_action.get(action) != event_type:
+        raise ExecutionPlanError("owner_delegated_event_type_does_not_match_action")
+    if not request_id or not changed_paths or not input_evidence_ids or not hypothesis_ids or not measurement_contracts:
+        raise ExecutionPlanError("owner_delegated_execution_evidence_incomplete")
+    bounds = decision_record.get("execution_bounds", {})
+    if len(set(changed_paths)) > bounds.get("max_files_per_pr", 0) or changed_lines > bounds.get("max_lines_per_pr", 0):
+        raise ExecutionPlanError("owner_delegated_change_bounds_exceeded")
+    allowed_paths = bounds.get("allowed_paths", [])
+    if not allowed_paths or any(not any(fnmatch.fnmatch(path, pattern) for pattern in allowed_paths) for path in changed_paths):
+        raise ExecutionPlanError("owner_delegated_changed_path_outside_scope")
+    contract_ref = decision_record.get("measurement_contract_ref")
+    contract_sha = decision_record.get("measurement_contract_sha256")
+    matching_contracts = [
+        contract for contract in measurement_contracts
+        if contract_ref in {contract.get("contract_ref"), contract.get("ref"), contract.get("indicator_id")}
+        or (contract.get("indicator_id") and contract_ref.endswith(":" + str(contract["indicator_id"])))
+    ]
+    if len(matching_contracts) != 1:
+        raise ExecutionPlanError("owner_delegated_measurement_contract_missing_or_ambiguous")
+    canonical_contract = json.dumps(matching_contracts[0], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if hashlib.sha256(canonical_contract).hexdigest() != contract_sha:
+        raise ExecutionPlanError("owner_delegated_measurement_contract_digest_mismatch")
+    result_data = result or {}
+    if (
+        result_data.get("review_threads_resolved") is not True
+        or result_data.get("admin_override") is not False
+        or result_data.get("direct_main_write") is not False
+        or result_data.get("required_checks_verified") is not True
+    ):
+        raise ExecutionPlanError("owner_delegated_protection_preflight_incomplete")
+    if action == "pull_request.merge" and (
+        result_data.get("auto_merge_enabled") is not True
+        or result_data.get("base_branch") != "main"
+    ):
+        raise ExecutionPlanError("owner_delegated_merge_not_on_protected_main_or_not_auto")
+    checks_passed = bool(checks) and all(
+        item.get("status") == "completed" and item.get("conclusion") == "success"
+        for item in checks
+    )
+    if not checks_passed:
+        raise ExecutionPlanError("owner_delegated_execution_checks_not_successful")
+    if _parse_iso_datetime(event_at) < _parse_iso_datetime(decision_record["decision_at"]):
+        raise ExecutionPlanError("owner_delegated_execution_precedes_decision")
+    if event_type == "pull_request_merged" and (
+        not pull_request_number or not pull_request_url or not _sha(head_sha) or not _sha(merge_sha)
+    ):
+        raise ExecutionPlanError("owner_delegated_merged_pr_evidence_incomplete")
+    if not _sha(source_sha) or not _sha(base_sha):
+        raise ExecutionPlanError("owner_delegated_source_or_base_sha_invalid")
+    execution_identity = {
+        "decision_id": decision_record["decision_id"],
+        "repository_id": scope["repository_id"],
+        "action": action,
+        "event_at": event_at,
+        "merge_sha": merge_sha,
+        "request_id": request_id,
+    }
+    execution_id = "execution:sha256:" + hashlib.sha256(
+        json.dumps(execution_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    record = {
+        "schema_version": "1.2",
+        "execution_id": execution_id,
+        "decision_id": decision_record["decision_id"],
+        "proposal_id": decision_record["proposal_id"],
+        "project_id": decision_record["project_id"],
+        "repository_id": scope["repository_id"],
+        "repository_full_name": scope["full_name"],
+        "policy_id": decision_record["policy_id"],
+        "policy_version": decision_record["policy_version"],
+        "actor": actor,
+        "action": action,
+        "action_class": action_class,
+        "request_id": request_id,
+        "gateway_request_id": request_id,
+        "idempotency_key": request_id,
+        "input_evidence_ids": input_evidence_ids,
+        "hypothesis_ids": hypothesis_ids,
+        "measurement_contracts": measurement_contracts,
+        "measurement_contract_ref": contract_ref,
+        "measurement_contract_sha256": contract_sha,
+        "delegation_ref": decision_record["delegation_ref"],
+        "decision_record_ref": decision_record_ref,
+        "source_sha": source_sha,
+        "base_sha": base_sha,
+        "head_sha": head_sha,
+        "merge_sha": merge_sha if event_type == "pull_request_merged" else None,
+        "changed_paths": changed_paths,
+        "checks": checks,
+        "timestamp": event_at,
+        "result": result_data,
+        "disposition": "executed",
+        "stop_or_rollback_status": stop_or_rollback_status,
+        "target_repo_write_performed": True,
+        "event_type": event_type,
+        "event_at": event_at,
+        "pull_request_number": pull_request_number,
+        "pull_request_url": pull_request_url,
+        "checks_passed": checks_passed,
+    }
+    validate_execution_record(record)
+    return record
+
+
 def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
     """Append an immutable execution result; identical retries are idempotent."""
     schema = _load(EXECUTION_LEDGER_SCHEMA)
@@ -519,14 +714,12 @@ def append_execution_record(ledger: dict[str, Any], record: dict[str, Any]) -> d
     errors = list(Draft202012Validator(schema).iter_errors(ledger))
     if errors:
         raise ExecutionPlanError(f"execution ledger schema validation failed: {errors[0].message}")
-    record_schema = _load(EXECUTION_RECORD_SCHEMA)
-    errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(record))
-    if errors:
-        raise ExecutionPlanError(f"execution record schema validation failed: {errors[0].message}")
+    validate_execution_record(record)
     for existing_record in ledger["records"]:
-        existing_errors = list(Draft202012Validator(record_schema, format_checker=FormatChecker()).iter_errors(existing_record))
-        if existing_errors:
-            raise ExecutionPlanError(f"existing execution record is invalid: {existing_errors[0].message}")
+        try:
+            validate_execution_record(existing_record)
+        except ExecutionPlanError as exc:
+            raise ExecutionPlanError(f"existing execution record is invalid: {exc}") from None
     existing = next((item for item in ledger["records"] if item["idempotency_key"] == record["idempotency_key"]), None)
     if existing is not None:
         if existing == record:
