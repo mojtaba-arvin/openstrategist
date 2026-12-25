@@ -49,6 +49,8 @@ class Gate1CohortTests(unittest.TestCase):
             self.assertEqual(item["readme_author"], COHORT["owner"]["login"])
             self.assertIn(item["readme_commit_sha"], item["readme_url"])
             self.assertIn((project_id, source_id), associations)
+            self.assertEqual(associations[(project_id, source_id)]["provenance"]["kind"], "human_declared")
+            self.assertEqual(associations[(project_id, source_id)]["provenance"]["reference"], "owner-instruction:2026-12-25")
             project = registry_projects[project_id]
             self.assertTrue(project["objectives"])
             self.assertTrue(project["context_snapshots"])
