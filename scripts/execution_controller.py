@@ -412,6 +412,16 @@ def _validate_owner_delegated_action(
     cycle_id = owner_action.get("cycle_id")
     if not re.fullmatch(r"gate1-cycle-[0-9]{8}-[0-9]{2}", str(cycle_id or "")):
         raise ExecutionPlanError("gate1_cycle_id_invalid")
+    expected_workflow_inputs = {
+        "owner_delegated_action_type": action,
+        "target_repository": source_repository,
+        "cycle_id": cycle_id,
+    }
+    if (
+        context.get("workflow") != ".github/workflows/execution-controller.yml"
+        or context.get("workflow_inputs") != expected_workflow_inputs
+    ):
+        raise ExecutionPlanError("gate1_workflow_binding_mismatch")
     authorization_refs = set(record.get("authorization_refs") or [])
     if (
         delegation.get("authorization_ref") not in authorization_refs
@@ -512,6 +522,8 @@ def _validate_owner_delegated_action(
             or not isinstance(issue.get("comment"), str)
             or not issue["comment"].strip()
             or len(issue["comment"]) > 4000
+            or f"Decision: {decision_id}" not in issue["comment"]
+            or f"Measurement Contract: {contract_ref}" not in issue["comment"]
             or changed_paths != [f"issues/{issue_number}"]
             or changed_lines != 1
             or not any(fnmatch.fnmatchcase(f"issues/{issue_number}", pattern) for pattern in allowed_paths)
