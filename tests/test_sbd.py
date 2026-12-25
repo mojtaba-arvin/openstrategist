@@ -5,13 +5,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.evidence_ledger import build_ledger
 from scripts.evidence_ledger_storage import load_evidence_ledger
 from scripts.pra import run_pra
-from scripts.sbd import SBD_SCHEMA, _compare, run_sbd
+from scripts.sbd import SBD_SCHEMA, _compare, main as sbd_main, run_sbd
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = json.loads((ROOT / "data/projects/registry.json").read_text(encoding="utf-8"))
@@ -165,6 +166,61 @@ class SBDTests(unittest.TestCase):
             registry, ledger, pra, project_id, manual_owner_input_allowed=False
         )
         self.assertNotEqual(report["run_id"], blocked["run_id"])
+
+    def test_cli_gateway_collection_requires_both_explicit_policy_flags(self):
+        project_id = "project-ai-service-marketplace"
+        registry = registry_with_objective(project_id=project_id)
+        ledger = build_ledger([])
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            registry_path = root / "registry.json"
+            ledger_path = root / "ledger.json"
+            pra_path = root / "pra.json"
+            registry_path.write_text(json.dumps(registry), encoding="utf-8")
+            ledger_path.write_text(json.dumps(ledger), encoding="utf-8")
+            pra_path.write_text(json.dumps(pra), encoding="utf-8")
+
+            def invoke(flags, output_name):
+                output_path = root / output_name
+                argv = [
+                    "sbd.py",
+                    "--registry", str(registry_path),
+                    "--ledger", str(ledger_path),
+                    "--pra-run", str(pra_path),
+                    "--project-id", project_id,
+                    *flags,
+                    "--output", str(output_path),
+                ]
+                with patch("sys.argv", argv):
+                    self.assertEqual(sbd_main(), 0)
+                return json.loads(output_path.read_text(encoding="utf-8"))
+
+            default_report = invoke([], "default.json")
+            gateway_only_report = invoke(["--gateway-app-read-only-allowed"], "gateway-only.json")
+            no_manual_report = invoke(["--no-manual-owner-input"], "no-manual.json")
+            gateway_report = invoke(
+                ["--no-manual-owner-input", "--gateway-app-read-only-allowed"],
+                "gateway.json",
+            )
+
+        self.assertNotEqual(
+            default_report["next_evidence_requests"][0]["source_requirements"][0]["provider"],
+            "github",
+        )
+        self.assertEqual(
+            gateway_only_report["next_evidence_requests"][0]["source_requirements"][0]["provider"],
+            "human",
+        )
+        self.assertEqual(
+            no_manual_report["next_evidence_requests"][0]["source_requirements"][0]["access_mode"],
+            "not_available_under_current_policy",
+        )
+        gateway_source = gateway_report["next_evidence_requests"][0]["source_requirements"][0]
+        self.assertEqual(gateway_source["provider"], "github")
+        self.assertEqual(gateway_source["access_mode"], "gateway_app_read_only")
+
 
     def test_human_reported_project_specific_signal_creates_falsifiable_hypothesis(self):
         registry = registry_with_objective()
