@@ -541,7 +541,7 @@ def run_sbd(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             "Hypotheses are not decisions or execution permission. Falsification tests and any intervention require a separate accountable human decision and authorization."
             if manual_owner_input_allowed
             else (
-                "No manual owner input is requested. For this pre-registered Gate 1 cohort project, the existing Gateway App may collect only bounded, sanitized, read-only repository metadata from the exact registered source IDs. This does not authorize source writes, raw content capture, persistent source content, or any P3 intervention; every action still requires a separate accountable decision and exact Gateway preflight."
+                "No manual owner input is requested. For this pre-registered Gate 1 cohort project, the existing Gateway App may collect only bounded, sanitized, read-only repository metadata from the exact registered source IDs. This does not authorize source writes, raw content capture, persistent source content, or P3 intervention by itself. A bounded P3 intervention may proceed only under the frozen v1.2 owner delegation after its exact Measurement Contract, Decision Record, Execution Record, and Gateway preflight are validated; no per-action owner approval is required within that scope."
                 if gateway_app_read_only_allowed
                 else "No manual owner input or Gateway App collection is requested for this project. If existing permitted evidence is insufficient, preserve missingness and report inconclusive; do not infer a bottleneck or intervene."
             )
@@ -559,7 +559,6 @@ def main() -> int:
     parser.add_argument("--pra-run", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--no-manual-owner-input", action="store_true")
-    parser.add_argument("--gateway-app-read-only-allowed", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -569,7 +568,6 @@ def main() -> int:
             _load(args.pra_run),
             args.project_id,
             manual_owner_input_allowed=not args.no_manual_owner_input,
-            gateway_app_read_only_allowed=args.gateway_app_read_only_allowed,
         )
         _validate(report, SBD_SCHEMA, "SBD run")
         args.output.parent.mkdir(parents=True, exist_ok=True)

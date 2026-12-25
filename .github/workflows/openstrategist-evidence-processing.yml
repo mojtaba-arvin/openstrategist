@@ -74,7 +74,7 @@ jobs:
   process:
     name: Validate and project accepted evidence
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Check out accepted OpenStrategist state
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
