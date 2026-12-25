@@ -344,7 +344,7 @@
     "GitHub state is evidence of GitHub events, not proof of business truth, project ownership, market acceptance, or value.",
     "Only existing user-side evidence may supplement repository and Evidence Ledger evidence; no new manual owner data or external collection is requested.",
     "Public repositories with no activity in the preceding 14 days are excluded from this cohort.",
-    "The pilot may execute bounded owner-delegated P3 repository actions through Gateway only after a project-specific Measurement Contract and Decision Record; it does not execute business decisions or claim business-outcome realization.",
+    "The pilot validates the proposition and judgment quality; it does not execute decisions or claim business-outcome realization.",
     "Before/after movement and maintainer approval do not establish causal impact.",
     "Missing, stale, incomplete, contradictory, and not-assessable evidence must remain explicit.",
     "Owner-delegated P3 execution evidence is not independent maintainer approval; do not claim independent maintainer endorsement."
