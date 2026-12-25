@@ -363,6 +363,10 @@ class StrategicPilotProtocolTests(unittest.TestCase):
         Draft202012Validator(PROTOCOL_SCHEMA_V12,format_checker=FormatChecker()).validate(PROTOCOL_V12)
         self.assertEqual(validate_pilot_case(CASE_V12),[])
         self.assertEqual(validate_pilot_protocol(PROTOCOL_V12),[])
+        self.assertTrue(PROTOCOL_V12["p1_p2_p3_contract"]["target_repository_write_allowed"])
+        self.assertTrue(PROTOCOL_V12["material_decision_change"]["target_repo_write_by_openstrategist"])
+        self.assertTrue(any("owner-delegated P3 repository actions through Gateway" in item for item in PROTOCOL_V12["inference_limits"]))
+        self.assertFalse(any("does not execute decisions" in item for item in PROTOCOL_V12["inference_limits"]))
 
     def test_v1_2_requires_owner_delegation_not_manual_maintainer_approval(self):
         cases, decisions, executions = complete_cohort_v12()
