@@ -9,10 +9,7 @@
     {
       "project_id": "project-agent-native",
       "name": "Agent Native",
-      "description": "Provide a reliable agent runtime platform with explicit runtime selection, Postgres-backed state, and reproducible capacity evidence.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-agent-native-v1",
@@ -46,10 +43,7 @@
     {
       "project_id": "project-ai-service-marketplace",
       "name": "AI Service Marketplace",
-      "description": "Build a complete marketplace for discovering, comparing, and publishing AI services, with a product scope suitable for a first production pilot rather than a demo.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-ai-service-marketplace-v1",
@@ -81,10 +75,7 @@
     {
       "project_id": "project-android-sim-call-recorder",
       "name": "Android SIM Call Recorder",
-      "description": "Publish a native Android call-recorder SDK package, a debug/integration APK, and reproducible profile-based APK builds with simple onboarding.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-android-sim-call-recorder-v1",
@@ -118,10 +109,7 @@
     {
       "project_id": "project-data-to-decision-copilot",
       "name": "Data-to-Decision Copilot",
-      "description": "Turn local datasets into reproducible, auditable decision-support outputs through a local-first copilot workflow.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-data-to-decision-copilot-v1",
@@ -154,10 +142,7 @@
     {
       "project_id": "project-demand-forecast-kit",
       "name": "Demand Forecast Kit",
-      "description": "Validate retail demand forecasting using licensed real sales, inventory, purchase-order, and receipt data with an evidence-backed evaluation protocol.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-demand-forecast-kit-v1",
@@ -190,10 +175,7 @@
     {
       "project_id": "project-fastfeed",
       "name": "FastFeed",
-      "description": "Maintain a static-first, self-hostable publishing site that turns validated Markdown articles into accessible, search-friendly HTML with measured performance and reliable delivery.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-fastfeed-v1",
@@ -227,10 +209,7 @@
     {
       "project_id": "project-github-repository-bootstrap",
       "name": "GitHub Repository Bootstrap",
-      "description": "Maintain a reusable repository bootstrap template and validators that standardize branch lifecycle, issue creation, and repository governance across the owner's portfolio.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-github-repository-bootstrap-v1",
@@ -263,10 +242,7 @@
     {
       "project_id": "project-health-monitoring-helmet",
       "name": "Health Monitoring Helmet",
-      "description": "Sustain the software-complete helmet health-monitoring experience with an English dashboard, public GHCR image, and sensor-integration readiness.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-health-monitoring-helmet-v1",
@@ -300,10 +276,7 @@
     {
       "project_id": "project-ios-sim-call-recorder",
       "name": "iOS SIM Call Recorder",
-      "description": "Develop a platform-compliant iOS SIM call-recording workflow with explicit evidence and test coverage, avoiding unsupported claims about iOS capabilities.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-ios-sim-call-recorder-v1",
@@ -336,10 +309,7 @@
     {
       "project_id": "project-open-ielts-strategy",
       "name": "Open IELTS Strategy",
-      "description": "Provide an IELTS strategy-learning experience with versioned NotebookLM-ready materials and a chat-first workflow.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-open-ielts-strategy-v1",
@@ -456,10 +426,7 @@
     {
       "project_id": "project-phdnews-md",
       "name": "PhDNews Markdown",
-      "description": "Maintain a canonical Markdown-backed PhD news database with validated content, taxonomy, authors, media, and stable references independent of downstream sites.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-phdnews-md-v1",
@@ -492,10 +459,7 @@
     {
       "project_id": "project-video-service",
       "name": "Video Service",
-      "description": "Build a self-hostable video processing service with provider-based transcoding and reproducible CI acceptance.",
       "status": "active",
-      "created_at": "2026-12-25T05:49:30.412Z",
-      "updated_at": "2026-12-25T05:49:30.412Z",
       "objectives": [
         {
           "objective_id": "objective-video-service-v1",
@@ -1113,13 +1077,7 @@
       "association_id": "association-gate1-agent-native-primary",
       "source_resource_id": "github:repository:1459775151",
       "project_id": "project-agent-native",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has made explicit runtime and backend decisions and is actively completing T02 capacity evidence.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/agent-native/blob/490bc70d8564ca88176e70d6e8749cd12fe8e3c9/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/agent-native/blob/490bc70d8564ca88176e70d6e8749cd12fe8e3c9/README.md",
@@ -1135,13 +1093,7 @@
       "association_id": "association-gate1-ai-service-marketplace-primary",
       "source_resource_id": "github:repository:1463819374",
       "project_id": "project-ai-service-marketplace",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The README describes a full-scope marketplace and an MVP ready for a first production pilot; repeatable market value remains to be validated.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/ai-service-marketplace/blob/dc32da0efeeddf7ae965557fb0d0577fc716bd7c/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/ai-service-marketplace/blob/dc32da0efeeddf7ae965557fb0d0577fc716bd7c/README.md",
@@ -1157,13 +1109,7 @@
       "association_id": "association-gate1-android-sim-call-recorder-primary",
       "source_resource_id": "github:repository:1461659929",
       "project_id": "project-android-sim-call-recorder",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has specified the SDK, debug APK, reproducible build, and simpler onboarding deliverables; active engineering work remains.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/android-sim-call-recorder/blob/88fdf89ab435c17f9df407f340e7da3b914f50c7/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/android-sim-call-recorder/blob/88fdf89ab435c17f9df407f340e7da3b914f50c7/README.md",
@@ -1179,13 +1125,7 @@
       "association_id": "association-gate1-data-to-decision-copilot-primary",
       "source_resource_id": "github:repository:1467436189",
       "project_id": "project-data-to-decision-copilot",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The repository defines a local-first product and its execution constraints; no external value/adoption validation is claimed.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/data-to-decision-copilot/blob/7a442119894164ec107e2a1165a69a831a6c00fa/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/data-to-decision-copilot/blob/7a442119894164ec107e2a1165a69a831a6c00fa/README.md",
@@ -1201,13 +1141,7 @@
       "association_id": "association-gate1-demand-forecast-kit-primary",
       "source_resource_id": "github:repository:1467434739",
       "project_id": "project-demand-forecast-kit",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has explicitly set a NO-GO gate pending licensed retail and supply-chain datasets; this is a validation-stage project.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/demand-forecast-kit/blob/8c5f823ba4c73659f3d3d7f69df8eb195a23ebd8/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/demand-forecast-kit/blob/8c5f823ba4c73659f3d3d7f69df8eb195a23ebd8/README.md",
@@ -1223,13 +1157,7 @@
       "association_id": "association-gate1-fastfeed-primary",
       "source_resource_id": "github:repository:1482064690",
       "project_id": "project-fastfeed",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner-authored README defines a stable static publishing surface; current obligations center on reliability, performance, compatibility, and self-hosted delivery.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/fastfeed/blob/5b4f35984a22c4688c84609a78f10f0b7c743230/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/fastfeed/blob/5b4f35984a22c4688c84609a78f10f0b7c743230/README.md",
@@ -1245,13 +1173,7 @@
       "association_id": "association-gate1-github-repository-bootstrap-primary",
       "source_resource_id": "github:repository:1486049318",
       "project_id": "project-github-repository-bootstrap",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The template is a reusable portfolio standard; current work is compatibility, rollout, and validator maintenance rather than a new end-user product direction.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/87e4b24b66f2ec32579ffb099c55993c74da0e25/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/github-repository-bootstrap/blob/87e4b24b66f2ec32579ffb099c55993c74da0e25/README.md",
@@ -1267,13 +1189,7 @@
       "association_id": "association-gate1-health-monitoring-helmet-primary",
       "source_resource_id": "github:repository:1468247139",
       "project_id": "project-health-monitoring-helmet",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has declared software complete before hardware acceptance; the remaining software obligation is reliability, compatibility, and support during hardware transition.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/39e1a4e780dff50a879d59931709261e569abf85/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/39e1a4e780dff50a879d59931709261e569abf85/README.md",
@@ -1289,13 +1205,7 @@
       "association_id": "association-gate1-ios-sim-call-recorder-primary",
       "source_resource_id": "github:repository:1462722944",
       "project_id": "project-ios-sim-call-recorder",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The iOS README defines a distinct platform-specific project; its pre-release implementation and evidence requirements are actively being developed.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/ios-sim-call-recorder/blob/779bce99a211e05201d5f4366f0d9be28484e88a/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/ios-sim-call-recorder/blob/779bce99a211e05201d5f4366f0d9be28484e88a/README.md",
@@ -1311,13 +1221,7 @@
       "association_id": "association-gate1-open-ielts-strategy-primary",
       "source_resource_id": "github:repository:1466261132",
       "project_id": "project-open-ielts-strategy",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has specified NotebookLM as a permanent product capability; the project is still validating the learning workflow and reusable delivery model.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/open-ielts-strategy/blob/ff307525ebec6a449f48eebd9aca1acec77798b8/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/open-ielts-strategy/blob/ff307525ebec6a449f48eebd9aca1acec77798b8/README.md",
@@ -1333,13 +1237,7 @@
       "association_id": "association-gate1-phdnews-md-primary",
       "source_resource_id": "github:repository:1493661212",
       "project_id": "project-phdnews-md",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The owner has declared the Markdown database canonical and Gatsby retired; remaining work is source reconciliation, compatibility, and consumer transition rather than new product direction.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/phdnews-md/blob/e3a7600cc8d4e8f63819fe27fff3b5f57e3c53d6/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/phdnews-md/blob/e3a7600cc8d4e8f63819fe27fff3b5f57e3c53d6/README.md",
@@ -1355,13 +1253,7 @@
       "association_id": "association-gate1-video-service-primary",
       "source_resource_id": "github:repository:340950715",
       "project_id": "project-video-service",
-      "relationship": "primary_repository",
-      "status": "active",
-      "confidence": 0.98,
       "rationale": "The latest README is owner-authored by mojtaba-arvin and explicitly defines this project's purpose and scope. This repository is mapped as the project's primary implementation or canonical source; the mapping does not assert customer value or market validation. The repository defines a self-hostable video service and an active provider architecture/acceptance roadmap.",
-      "evidence_refs": [
-        "https://github.com/mojtaba-arvin/video-service/blob/1c01ae1a646563a555b5839e0ada52b2c5b8016e/README.md"
-      ],
       "provenance": {
         "kind": "verified_mapping",
         "reference": "https://github.com/mojtaba-arvin/video-service/blob/1c01ae1a646563a555b5839e0ada52b2c5b8016e/README.md",
