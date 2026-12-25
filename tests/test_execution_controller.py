@@ -52,7 +52,7 @@ CONTRACT = {
 
 def project_registry_fixture():
     registry = copy.deepcopy(BASE_REGISTRY)
-    registry["projects"][0]["objectives"] = [{
+    next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = [{
         "objective_id": "objective-openstrategist-pilot",
         "statement": "Maintain an auditable, policy-compliant repository improvement cycle.",
         "status": "active",
@@ -486,7 +486,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_shared_source_registry_cannot_authorize_measurement_contract(self):
         registry = project_registry_fixture()
-        registry["associations"][0]["attribution_scope"] = "shared"
+        next(item for item in registry["associations"] if item["source_resource_id"] == "github:repository:1484734686")["attribution_scope"] = "shared"
         with self.assertRaisesRegex(ValueError, "project registry validation failed"):
             build_execution_plan(
                 POLICY, REPOSITORY, "workflow.dispatch", actor=ACTOR,
@@ -547,7 +547,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
         registry = copy.deepcopy(PROJECT_REGISTRY)
         start = "2026-12-12T06:59:00Z"
-        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]["measurement_contracts"][0]
         registry_contract["evaluation_window"]["start"] = start
         proposal["measurement_contracts"][0]["evaluation_window"]["start"] = start
 
@@ -582,7 +582,7 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_expired_measurement_window_is_denied(self):
         registry = project_registry_fixture()
-        registry_contract = registry["projects"][0]["objectives"][0]["measurement_contracts"][0]
+        registry_contract = next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"][0]["measurement_contracts"][0]
         registry_contract["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"
         context = workflow_context()
         context["measurement_contracts"][0]["evaluation_window"]["end"] = "2026-12-12T06:59:00Z"
