@@ -36,14 +36,13 @@ Pass: at least 12 distinct evidence-backed Strategic Projects across the three p
 
 Fail: if a complete eligible cohort produces fewer than three maintainer-approved changes, contract, publish failure analysis, and re-examine the proposition. If the cohort or evidence is incomplete, report inconclusive. Do not expand features/connectors to mask a failed validation.
 
-**Current readiness blocker:** the Project Registry contains one self-owned OpenStrategist engineering pilot (excluded from Gate 1) and 26 unattributed repository sources (not projects). No valid 12-project cohort is registered. The minimal public Collector App intake (#29) and independent installation acceptance (#36) are Gate 1 prerequisites. Target owners only install the read-only App and select public repositories; no manual data entry or target-repository writes are allowed. Do not start the pilot until 12 distinct evidence-backed projects and all three lifecycle strata are available.
+**Current readiness:** the existing Gateway App is already installed on the operator's owner-owned portfolio. Gateway GH-023 inventory acceptance #15072 completed on 2026-12-25 with a complete, paginated inventory of 29 explicitly public repositories for owner ID 6056661; the current portfolio manifest also contains 29 eligible public repositories. No separate Collector App registration or independent maintainer installation is required for this owner-owned path. The Project Registry currently contains one Strategic Project (the self-owned OpenStrategist engineering pilot, excluded from Gate 1); other repository sources remain unattributed until evidence-backed project mappings and objectives exist. Collecting a repository creates a provisional source candidate, not a Strategic Project. The remaining work is to reconcile the owner portfolio selection with the exact Gateway ingestion allowlist, collect bounded read-only evidence, and map actual projects from existing objective/project evidence. Gate 1's 12-project cohort means 12 distinct Strategic Projects across the three lifecycle strata; it does not mean 12 independent maintainers or 12 separate App installations. Do not count repositories as projects or invent objective/lifecycle data. Do not start the pilot until 12 distinct evidence-backed projects and all three lifecycle strata are available.
 
 ### Gate 2 — Continuous ingestion justification
 
 Only proceed when Gate 1 and actual operating evidence show that local-first collection cannot meet a material freshness or scale need.
 
-Gate 1 intake prerequisite:
-- [#29 — Public read-only Collector App intake](https://github.com/mojtaba-arvin/openstrategist/issues/29), with live installation acceptance in [#36](https://github.com/mojtaba-arvin/openstrategist/issues/36). The one-time public App registration/installation path is required to recruit independent projects without manual owner data entry.
+Owner-owned intake is already provided by the existing Gateway App under ADR-0012; #29/#36 describe the separate third-party public Collector App path and are not prerequisites for collecting the operator's own repositories. Keep that external-onboarding feature separate and deferred unless third-party intake is explicitly needed.
 
 Gate 2 operational work:
 - [#309 — Sanitized collector API telemetry](https://github.com/mojtaba-arvin/openstrategist/issues/309)
@@ -53,7 +52,7 @@ Broader continuous-ingestion and operational enhancements remain deferred until 
 
 ### Cross-cutting governance / separate blockers
 
-- [#349 — Gateway capability status document](https://github.com/mojtaba-arvin/openstrategist/issues/349) is owner-only because its target path is denied by the current autonomy policy. It is not a Gate 1 product-validation blocker.
+- [#349 — Gateway capability status document](https://github.com/mojtaba-arvin/openstrategist/issues/349) was reconciled and closed in PR #374.
 - [#71](https://github.com/mojtaba-arvin/openstrategist/issues/71) coordinates this roadmap.
 - [#160](https://github.com/mojtaba-arvin/openstrategist/issues/160) is machine-maintained state and is not project work.
 
