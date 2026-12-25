@@ -75,8 +75,8 @@ class ProjectRegistryTests(unittest.TestCase):
         self.assertEqual(REGISTRY["associations"][0]["source_resource_id"], "github:repository:1484734686")
         projection = build_projection(REGISTRY)
         self.assertEqual(projection["summary"]["project_count"], 1)
-        self.assertEqual(projection["summary"]["source_resource_count"], 27)
-        self.assertEqual(projection["summary"]["unattributed_source_count"], 26)
+        self.assertEqual(projection["summary"]["source_resource_count"], len(REGISTRY["source_resources"]))
+        self.assertEqual(projection["summary"]["unattributed_source_count"], sum(1 for item in REGISTRY["source_resources"] if not any(link["source_resource_id"] == item["source_resource_id"] for link in REGISTRY["associations"])))
 
     def test_one_project_can_have_multiple_repositories(self):
         value = fixture_registry()
