@@ -80,7 +80,7 @@ class NBATests(unittest.TestCase):
         registry = copy.deepcopy(REGISTRY)
         next(item for item in registry["projects"] if item["project_id"] == "project-openstrategist-demo")["objectives"] = []
         pra, sbd = proposal_inputs(registry, LEDGER)
-        proposal = run_nba(registry, LEDGER, pra, sbd, project_id)
+        proposal = run_nba(registry, LEDGER, pra, sbd, PROJECT_ID)
         Draft202012Validator(json.loads(PROPOSAL_SCHEMA.read_text(encoding="utf-8")), format_checker=FormatChecker()).validate(proposal)
         self.assertEqual(proposal["comparison_result"], "objective_clarification_required")
         self.assertEqual(proposal["recommended_option_id"], "clarify-project-objective")
