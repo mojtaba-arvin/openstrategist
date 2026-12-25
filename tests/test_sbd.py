@@ -135,6 +135,36 @@ class SBDTests(unittest.TestCase):
         self.assertIn("do not collect manual owner data", source["privacy_boundary"].lower())
         self.assertIn("no manual owner input", report["human_boundary"].lower())
 
+    def test_gateway_read_only_collection_is_distinct_from_manual_owner_input(self):
+        registry = registry_with_objective()
+        ledger = build_ledger([])
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        report = run_sbd(
+            registry,
+            ledger,
+            pra,
+            PROJECT_ID,
+            manual_owner_input_allowed=False,
+            gateway_app_read_only_allowed=True,
+        )
+        Draft202012Validator(
+            json.loads(SBD_SCHEMA.read_text(encoding="utf-8")),
+            format_checker=FormatChecker(),
+        ).validate(report)
+        request = report["next_evidence_requests"][0]
+        source = request["source_requirements"][0]
+        self.assertEqual(source["provider"], "github")
+        self.assertEqual(source["resource_type"], "repository_metadata_snapshot")
+        self.assertEqual(source["access_mode"], "gateway_app_read_only")
+        self.assertIn("github:repository:1484734686", request["project_scope"]["source_resource_ids"])
+        self.assertIn("no manual owner input", source["actor"].lower())
+        self.assertIn("do not capture raw issue/pr bodies", source["privacy_boundary"].lower())
+        self.assertIn("no manual owner input is requested", report["human_boundary"].lower())
+        blocked = run_sbd(
+            registry, ledger, pra, PROJECT_ID, manual_owner_input_allowed=False
+        )
+        self.assertNotEqual(report["run_id"], blocked["run_id"])
+
     def test_human_reported_project_specific_signal_creates_falsifiable_hypothesis(self):
         registry = registry_with_objective()
         ledger, pra, report = run_with_bundle(registry, make_bundle(registry, [signal_payload()]))
