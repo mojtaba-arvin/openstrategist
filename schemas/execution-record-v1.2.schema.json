@@ -88,7 +88,16 @@
       "minimum": 1
     },
     "action": {
-      "type": "string"
+      "enum": [
+        "branch.create",
+        "branch.update",
+        "pull_request.create",
+        "pull_request.merge",
+        "issue.create",
+        "issue.update",
+        "release.publish",
+        "workflow.dispatch"
+      ]
     },
     "request_id": {
       "type": [
