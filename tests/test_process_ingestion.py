@@ -27,7 +27,7 @@ def sample_bundle() -> dict:
     }
 
 
-def prepare_isolated_root(root: Path) -> Path:
+def prepare_isolated_root(root: Path, project_id: str = "project-openstrategist-demo") -> Path:
     root.mkdir(parents=True, exist_ok=True)
     repository_root = Path(__file__).resolve().parents[1]
     for relative in ("data/projects", "data/portfolio", "policies"):
@@ -42,11 +42,11 @@ def prepare_isolated_root(root: Path) -> Path:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     registry["projects"] = [
         item for item in registry["projects"]
-        if item["project_id"] == "project-openstrategist-demo"
+        if item["project_id"] == project_id
     ]
     registry["associations"] = [
         item for item in registry["associations"]
-        if item["project_id"] == "project-openstrategist-demo"
+        if item["project_id"] == project_id
     ]
     assert len(registry["projects"]) == 1
     assert len(registry["associations"]) == 1
@@ -88,7 +88,7 @@ class IngestionProcessingTests(unittest.TestCase):
             root = prepare_isolated_root(Path(temporary) / "repository")
             cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
             cohort_path.write_text(
-                json.dumps({"projects": [{"project_id": "project-openstrategist-demo"}]}),
+                json.dumps({"projects": [], "excluded_project_ids": ["project-openstrategist-demo"]}),
                 encoding="utf-8",
             )
             evidence_dir = Path(temporary) / "evidence"
@@ -112,7 +112,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(projection["summary"]["analysis_ledger_record_count"], 0)
             self.assertEqual(projection["summary"]["quarantined_bundle_excluded_count"], 1)
             self.assertEqual(projection["summary"]["quarantined_record_excluded_count"], 1)
-            self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 1)
+            self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 0)
             self.assertEqual(projection["summary"]["nba_policy_blocked_request_count"], 1)
             self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 1)
             self.assertEqual(projection["analysis_evidence_ledger"]["excluded_quarantined_bundle_ids"], ["github-bundle:test-1"])
@@ -120,7 +120,7 @@ class IngestionProcessingTests(unittest.TestCase):
             self.assertEqual(projection["decision_output_audit"]["status"], "passed")
             cohort_proposal = next(
                 item for item in projection["nba_proposals"]
-                if item["project_id"] == "project-openstrategist-demo"
+                if item["project_id"] == project_id
             )
             self.assertEqual(cohort_proposal["comparison_result"], "insufficient_evidence_to_recommend")
             self.assertEqual(cohort_proposal["evidence_requests"][0]["disposition"], "blocked_by_policy")
@@ -128,6 +128,47 @@ class IngestionProcessingTests(unittest.TestCase):
                 cohort_proposal["evidence_requests"][0]["source_requirements"][0]["access_mode"],
                 "not_available_under_current_policy",
             )
+
+    def test_gate1_cohort_uses_gateway_read_only_collection_without_manual_owner_input(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project_id = "project-ai-service-marketplace"
+            root = prepare_isolated_root(Path(temporary) / "repository", project_id=project_id)
+            cohort_path = root / "data" / "projects" / "gate1-cohort-v1.json"
+            cohort_path.write_text(
+                json.dumps({
+                    "projects": [{"project_id": project_id}],
+                    "excluded_project_ids": ["project-openstrategist-demo"],
+                }),
+                encoding="utf-8",
+            )
+            evidence_dir = Path(temporary) / "evidence"
+            candidate_dir = Path(temporary) / "candidates"
+            evidence_dir.mkdir()
+            candidate_dir.mkdir()
+            (evidence_dir / "bundle.json").write_text(json.dumps(sample_bundle()), encoding="utf-8")
+            resolution = {
+                "schema_version": "1.0",
+                "resolution_digest": "f" * 64,
+                "quarantined_bundle_ids": ["github-bundle:test-1"],
+                "quarantined_evidence_ids": ["github:sha256:test-evidence"],
+                "summary": {"bundle_count": 1, "record_count": 1},
+            }
+            with patch("scripts.process_ingestion.load_provenance_resolutions", return_value=resolution):
+                projection = build_projection(
+                    evidence_dir, candidate_dir, root=root, assessment_at="2026-12-11T00:00:00Z"
+                )
+
+            self.assertEqual(projection["summary"]["gate1_cohort_project_count"], 1)
+            self.assertEqual(projection["summary"]["nba_policy_blocked_request_count"], 0)
+            self.assertEqual(projection["summary"]["nba_insufficient_evidence_proposal_count"], 1)
+            proposal = next(item for item in projection["nba_proposals"] if item["project_id"] == project_id)
+            request = proposal["evidence_requests"][0]
+            self.assertEqual(request["disposition"], "new")
+            source = request["source_requirements"][0]
+            self.assertEqual(source["provider"], "github")
+            self.assertEqual(source["resource_type"], "repository_metadata_snapshot")
+            self.assertEqual(source["access_mode"], "gateway_app_read_only")
+            self.assertIn("github:repository:1463819374", request["project_scope"]["source_resource_ids"])
 
     def test_projection_is_deterministic_for_same_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
