@@ -264,11 +264,130 @@ def validate_pilot_case(record: dict) -> list[str]:
     return sorted(errors)
 
 
-def validate_pilot_cohort(cases: list[dict]) -> list[str]:
+def _record_map(records: list[dict] | dict | None, id_field: str) -> dict[str, dict] | None:
+    if records is None:
+        return None
+    if isinstance(records, dict) and isinstance(records.get("records"), list):
+        records = records["records"]
+    if isinstance(records, dict):
+        return {str(key): value for key, value in records.items() if isinstance(value, dict)}
+    return {
+        str(record.get(id_field)): record
+        for record in records
+        if isinstance(record, dict) and record.get(id_field)
+    }
+
+
+def _linked_record(mapping: dict[str, dict] | None, reference: str | None, id_field: str) -> dict | None:
+    if mapping is None or not reference:
+        return None
+    direct = mapping.get(reference)
+    if direct:
+        return direct
+    fragment = reference.rsplit("#", 1)[-1]
+    if fragment in mapping:
+        return mapping[fragment]
+    for record in mapping.values():
+        if str(record.get(id_field, "")) == fragment:
+            return record
+    return None
+
+
+def _validate_owner_delegated_links(
+    case: dict,
+    decision_records: dict[str, dict] | None,
+    execution_records: dict[str, dict] | None,
+) -> list[str]:
     errors = []
+    delegated = case.get("owner_delegated_execution", {})
+    if delegated.get("status") != "executed":
+        return errors
+    if decision_records is None or execution_records is None:
+        return ["Gate 1 cannot validate an executed v1.2 case without the Decision Record and Execution Ledger"]
+    decision = _linked_record(decision_records, delegated.get("decision_record_ref"), "decision_id")
+    execution = _linked_record(execution_records, delegated.get("execution_record_ref"), "execution_id")
+    if decision is None:
+        errors.append("referenced owner-delegated Decision Record is missing")
+        return errors
+    if execution is None:
+        errors.append("referenced owner-delegated Execution Record is missing")
+        return errors
+    for label, record, paths in (
+        ("Decision Record", decision, DECISION_RECORD_SCHEMA_PATHS),
+        ("Execution Record", execution, EXECUTION_RECORD_SCHEMA_PATHS),
+    ):
+        version = str(record.get("schema_version", ""))
+        schema_path = paths.get(version)
+        if schema_path is None:
+            errors.append(f"referenced {label} has an unsupported schema version")
+            continue
+        errors.extend(f"referenced {label}: {error}" for error in _validate_schema(schema_path, record))
+    project_id = case["project"]["project_id"]
+    repository_id = delegated["repository_id"]
+    repository_full_name = delegated["repository_full_name"]
+    if decision.get("schema_version") == "1.2":
+        scope = decision.get("repository_scope", {})
+        if decision.get("project_id") != project_id or scope.get("project_id") != project_id:
+            errors.append("Decision Record Strategic Project binding does not match the case")
+        if scope.get("repository_id") != repository_id or scope.get("full_name") != repository_full_name:
+            errors.append("Decision Record repository scope does not match the executed target repository")
+        if decision.get("allowed_action_class") != delegated.get("allowed_action_class"):
+            errors.append("Decision Record action class does not match the executed P3 action")
+        if decision.get("delegation_ref") != DELEGATION_REF:
+            errors.append("Decision Record does not reference the frozen owner delegation")
+        if decision.get("policy_id") != "openstrategist-owner-portfolio-gate1" or decision.get("policy_version") != "1.2":
+            errors.append("Decision Record does not bind to the Gate 1 owner-portfolio policy")
+        if decision.get("decision_owner", {}).get("actor_id") != str(OWNER_ID) or decision.get("owner_status") != "assigned":
+            errors.append("Decision Record is not assigned to the accountable repository owner")
+        if decision.get("disposition") not in {"accepted", "modified"}:
+            errors.append("Decision Record does not contain an accepted or modified owner disposition")
+    if execution.get("schema_version") == "1.2":
+        comparisons = {
+            "decision_id": decision.get("decision_id"),
+            "decision_record_ref": delegated.get("decision_record_ref"),
+            "project_id": project_id,
+            "repository_id": repository_id,
+            "repository_full_name": repository_full_name,
+            "action_class": delegated.get("allowed_action_class"),
+            "delegation_ref": DELEGATION_REF,
+            "policy_id": "openstrategist-owner-portfolio-gate1",
+            "policy_version": "1.2",
+            "measurement_contract_ref": decision.get("measurement_contract_ref"),
+            "measurement_contract_sha256": decision.get("measurement_contract_sha256"),
+            "event_type": delegated.get("event_type"),
+            "event_at": delegated.get("event_at"),
+            "pull_request_number": delegated.get("pull_request_number"),
+            "pull_request_url": delegated.get("pull_request_url"),
+            "head_sha": delegated.get("head_sha"),
+            "merge_sha": delegated.get("merge_sha"),
+            "target_repo_write_performed": True,
+            "checks_passed": True,
+            "disposition": "executed",
+        }
+        for field, expected in comparisons.items():
+            if execution.get(field) != expected:
+                errors.append(f"Execution Record {field} does not match the case and Decision Record")
+        if execution.get("proposal_id") != decision.get("proposal_id"):
+            errors.append("Execution Record proposal binding does not match the Decision Record")
+        if execution.get("measurement_contract_ref") != decision.get("measurement_contract_ref") or execution.get("measurement_contract_sha256") != decision.get("measurement_contract_sha256"):
+            errors.append("Execution Record measurement contract does not match the Decision Record")
+    return errors
+
+
+def validate_pilot_cohort(
+    cases: list[dict],
+    decision_records: list[dict] | dict | None = None,
+    execution_records: list[dict] | dict | None = None,
+) -> list[str]:
+    errors = []
+    decision_map = _record_map(decision_records, "decision_id")
+    execution_map = _record_map(execution_records, "execution_id")
     for case in cases:
         for error in validate_pilot_case(case):
             errors.append(f"{case.get('case_id', 'unknown-case')}: {error}")
+        if case.get("schema_version") == "1.2":
+            for error in _validate_owner_delegated_links(case, decision_map, execution_map):
+                errors.append(f"{case.get('case_id', 'unknown-case')}: {error}")
     included = [case for case in cases if case.get("sampling", {}).get("decision") == "included" and case.get("project", {}).get("mapping_status") == "supported" and case.get("project", {}).get("project_id") != "project-openstrategist-demo" and not any(item.get("full_name", "").lower() == "mojtaba-arvin/openstrategist" for item in case.get("project", {}).get("repository_refs", []))]
     project_ids = [case.get("project", {}).get("project_id") for case in included]
     if len(set(project_ids)) < 12:
@@ -290,6 +409,8 @@ def validate_pilot_cohort(cases: list[dict]) -> list[str]:
         }
         if len(delegated_projects) < 3:
             errors.append("Gate 1 v1.2 requires traceable owner-delegated P3 decisions and executions in at least three distinct projects")
+        if len(delegated_projects) >= 3 and (decision_map is None or execution_map is None):
+            errors.append("Gate 1 v1.2 cannot pass without validating the linked Decision Records and Execution Ledger")
     else:
         approved_projects = {
             case["project"]["project_id"] for case in included
