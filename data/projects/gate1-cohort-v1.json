@@ -251,7 +251,45 @@
       "product-direction expansion",
       "policy bypass"
     ],
-    "per_action_human_review_claimed": false
+    "per_action_human_review_claimed": false,
+    "policy_id": "openstrategist-owner-portfolio-gate1",
+    "policy_version": "1.2",
+    "owner_id": 6056661,
+    "allowed_action_classes": [
+      "prioritize",
+      "scope",
+      "maintenance",
+      "release",
+      "stop_continue"
+    ],
+    "execution_record_required": true,
+    "execution_record_binding": [
+      "decision_record_ref",
+      "decision_id",
+      "project_id",
+      "repository_id",
+      "repository_full_name",
+      "action_class",
+      "measurement_contract_ref",
+      "source_sha",
+      "head_sha",
+      "merge_sha",
+      "pull_request_url",
+      "checks_passed",
+      "event_at",
+      "target_repo_write_performed"
+    ],
+    "max_files_per_pr": 20,
+    "max_lines_per_pr": 500,
+    "max_changes_per_cycle": 3,
+    "max_prs_per_cycle": 2,
+    "max_prs_per_project": 1,
+    "max_concurrent_projects": 2,
+    "auto_merge_after_checks": true,
+    "require_all_checks_success": true,
+    "require_review_threads_resolved": true,
+    "direct_main_write_allowed": false,
+    "branch_deletion_after_merge": true
   },
   "measurement_plan": {
     "baseline_and_counterfactual": "Derive from persisted source bundles and existing project evidence before P3 action; do not invent values.",
