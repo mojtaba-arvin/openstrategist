@@ -6,9 +6,81 @@
   },
   "projects": [
     {
+      "project_id": "project-agent-native",
+      "repository_ids": [
+        "1459775151"
+      ]
+    },
+    {
+      "project_id": "project-ai-service-marketplace",
+      "repository_ids": [
+        "1463819374"
+      ]
+    },
+    {
+      "project_id": "project-android-sim-call-recorder",
+      "repository_ids": [
+        "1461659929"
+      ]
+    },
+    {
+      "project_id": "project-data-to-decision-copilot",
+      "repository_ids": [
+        "1467436189"
+      ]
+    },
+    {
+      "project_id": "project-demand-forecast-kit",
+      "repository_ids": [
+        "1467434739"
+      ]
+    },
+    {
+      "project_id": "project-fastfeed",
+      "repository_ids": [
+        "1482064690"
+      ]
+    },
+    {
+      "project_id": "project-github-repository-bootstrap",
+      "repository_ids": [
+        "1486049318"
+      ]
+    },
+    {
+      "project_id": "project-health-monitoring-helmet",
+      "repository_ids": [
+        "1468247139"
+      ]
+    },
+    {
+      "project_id": "project-ios-sim-call-recorder",
+      "repository_ids": [
+        "1462722944"
+      ]
+    },
+    {
+      "project_id": "project-open-ielts-strategy",
+      "repository_ids": [
+        "1466261132"
+      ]
+    },
+    {
       "project_id": "project-openstrategist-demo",
       "repository_ids": [
         "1484734686"
+      ]
+    },
+    {
+      "project_id": "project-phdnews-md",
+      "repository_ids": [
+        "1493661212"
+      ]
+    },
+    {
+      "project_id": "project-video-service",
+      "repository_ids": [
+        "340950715"
       ]
     }
   ]

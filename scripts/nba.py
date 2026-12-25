@@ -100,7 +100,85 @@ def _unambiguous_contract_owner(contracts: list[dict[str, Any]], field: str) -> 
     return next(iter(unique)) if len(unique) == 1 else None
 
 
-def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None, provenance_resolution: dict[str, Any] | None = None) -> dict[str, Any]:
+
+def _delegated_cohort_owner(
+    registry: dict[str, Any],
+    project_id: str,
+    cohort_context: dict[str, Any] | None,
+) -> str | None:
+    """Resolve the accountable owner only from the frozen, exact Gate 1 delegation."""
+    if not isinstance(cohort_context, dict):
+        return None
+    owner = cohort_context.get("owner")
+    delegation = cohort_context.get("delegation")
+    cohort_project = cohort_context.get("project")
+    if not all(isinstance(item, dict) for item in (owner, delegation, cohort_project)):
+        return None
+    owner_id = owner.get("github_user_id")
+    owner_login = owner.get("login")
+    if not isinstance(owner_id, int) or not isinstance(owner_login, str) or not owner_login.strip():
+        return None
+    if delegation.get("owner_id") != owner_id:
+        return None
+    if delegation.get("mode") != "standing-owner-delegation-for-bounded-p3-selection-and-execution":
+        return None
+    if delegation.get("policy_id") != "openstrategist-owner-portfolio-gate1" or str(delegation.get("policy_version")) != "1.2":
+        return None
+    if delegation.get("authorization_ref") != "owner-instruction:2026-12-25-complete-remaining-repository-work":
+        return None
+    if delegation.get("per_action_human_review_claimed") is not False:
+        return None
+    if delegation.get("decision_record_required") is not True or delegation.get("execution_record_required") is not True:
+        return None
+    if delegation.get("direct_main_write_allowed") is not False:
+        return None
+    if set(delegation.get("allowed_action_classes", [])) != {
+        "prioritize", "scope", "maintenance", "release", "stop_continue"
+    }:
+        return None
+    if (
+        delegation.get("max_files_per_pr") != 20
+        or delegation.get("max_lines_per_pr") != 500
+        or delegation.get("max_changes_per_cycle") != 3
+        or delegation.get("max_prs_per_cycle") != 2
+        or delegation.get("max_prs_per_project") != 1
+        or delegation.get("max_concurrent_projects") != 2
+        or delegation.get("auto_merge_after_checks") is not True
+        or delegation.get("require_all_checks_success") is not True
+        or delegation.get("require_review_threads_resolved") is not True
+        or delegation.get("branch_deletion_after_merge") is not True
+    ):
+        return None
+    if cohort_project.get("project_id") != project_id:
+        return None
+    source_resource_id = cohort_project.get("source_resource_id")
+    source_repository = cohort_project.get("source_repository")
+    if not isinstance(source_resource_id, str) or not isinstance(source_repository, str):
+        return None
+    associations = [
+        item for item in registry.get("associations", [])
+        if item.get("project_id") == project_id
+        and item.get("source_resource_id") == source_resource_id
+        and item.get("state") == "active"
+        and item.get("attribution_scope") == "project_specific"
+        and item.get("effective_to") is None
+    ]
+    resources = [
+        item for item in registry.get("source_resources", [])
+        if item.get("source_resource_id") == source_resource_id
+    ]
+    if len(associations) != 1 or len(resources) != 1:
+        return None
+    resource_owner = resources[0].get("owner") or {}
+    if (
+        resources[0].get("locator") != source_repository
+        or resource_owner.get("provider_id") != owner_id
+        or resource_owner.get("login") != owner_login
+    ):
+        return None
+    return owner_login
+
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None, provenance_resolution: dict[str, Any] | None = None, cohort_context: dict[str, Any] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     _validate(sbd_run, SBD_SCHEMA, "SBD run")
@@ -194,6 +272,10 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     measurement_contracts = objective.get("measurement_contracts", []) if objective else []
     decision_owner = _unambiguous_contract_owner(measurement_contracts, "decision_owner")
     evidence_owner = _unambiguous_contract_owner(measurement_contracts, "evidence_owner")
+    delegated_owner = _delegated_cohort_owner(registry, project_id, cohort_context) if not measurement_contracts else None
+    if delegated_owner:
+        decision_owner = decision_owner or delegated_owner
+        evidence_owner = evidence_owner or delegated_owner
     if evidence_owner:
         request_actor = evidence_owner
     elif decision_owner:
@@ -220,7 +302,13 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     proposal_dependencies = []
     if decision_owner is None:
         proposal_dependencies.append("Accountable project owner must be identified.")
-    proposal_dependencies.append("Any consequential action requires separate scoped authorization.")
+    if delegated_owner:
+        proposal_dependencies.extend([
+            "A project-specific Measurement Contract and complete pre-P1 baseline are required before any P3 intervention.",
+            "Any P3 dispatch must be bound to this proposal by a v1.2 Decision Record and Execution Record for the exact project repository and allowed action class.",
+        ])
+    else:
+        proposal_dependencies.append("Any consequential action requires separate scoped authorization.")
 
     options = []
     recommended_option_id = None
@@ -229,8 +317,14 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     target_outcome = {
         "statement": objective_statement or "A human-declared project objective and measurable target are required.",
         "target": objective.get("target") if objective else None,
-        "population": "Unknown; must be declared by the project owner.",
-        "horizon": "Unknown; must be declared before any experiment.",
+        "population": (
+            "Unknown; define in the project-specific Measurement Contract before P1."
+            if delegated_owner else "Unknown; must be declared by the project owner."
+        ),
+        "horizon": (
+            "Unknown; define in the project-specific Measurement Contract before P1."
+            if delegated_owner else "Unknown; must be declared before any experiment."
+        ),
     }
 
     if not objectives or objective is None:
@@ -393,11 +487,33 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             + "."
         )
 
+    if delegated_owner:
+        for option in options:
+            option["dependencies"] = [
+                "Use only the exact registered project repository through the Gateway App for read-only evidence gathering."
+                if item == "An accountable human must own the decision."
+                else "A P3 intervention requires a linked v1.2 Decision Record and Execution Record before Gateway dispatch."
+                if item == "Any consequential test requires separate explicit authorization."
+                else item
+                for item in option.get("dependencies", [])
+            ]
     proposal_inputs = {
         "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
         "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids,
         "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
     }
+    if delegated_owner and isinstance(cohort_context, dict):
+        delegation = cohort_context["delegation"]
+        cohort_project = cohort_context["project"]
+        proposal_inputs["owner_delegation"] = {
+            "owner_id": cohort_context["owner"]["github_user_id"],
+            "owner_login": delegated_owner,
+            "policy_id": delegation["policy_id"],
+            "policy_version": delegation["policy_version"],
+            "authorization_ref": delegation["authorization_ref"],
+            "project_id": project_id,
+            "source_resource_id": cohort_project["source_resource_id"],
+        }
     if project_quarantined_bundle_ids:
         proposal_inputs["provenance_resolution_digest"] = resolution_digest
         proposal_inputs["quarantined_bundle_ids"] = project_quarantined_bundle_ids
@@ -409,7 +525,11 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "context": {
             "objective_id": objective_id, "objective_statement": objective_statement,
             "assessment_window": assessment_window, "constraints": project_constraints,
-            "decision_question": "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?",
+            "decision_question": (
+                "Which bounded evidence-gathering, clarification, defer, or no-action choice is justified under the frozen Gate 1 owner delegation?"
+                if delegated_owner else
+                "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?"
+            ),
         },
         "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, **({"provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids} if project_quarantined_bundle_ids else {})},
         "evidence_requests": current_requests,
@@ -421,10 +541,21 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "counterfactual": {"strategy": "Not declared; no causal comparison is available.", "limitations": ["A before/after comparison alone will not establish causality.", "Concurrent changes, cohort selection, and missing observations must be recorded."]},
         "evaluation_plan": {
             "horizon": next((item["time_to_signal"] for item in options if item["option_id"] == recommended_option_id), "Not defined; no recommended option."),
-            "review_trigger": "After the accountable owner accepts a bounded evidence plan and records its review trigger.",
+            "review_trigger": (
+                "After the Gateway read-only evidence request completes or the predeclared observation horizon closes; escalate only if the action exceeds the frozen delegation."
+                if delegated_owner else
+                "After the accountable owner accepts a bounded evidence plan and records its review trigger."
+            ),
             "evidence_owner": evidence_owner,
             "analysis_method": "Compare predeclared observations against the stated falsification conditions; preserve inconclusive and not-attributable outcomes.",
-            "stop_change_conditions": ["No execution or intervention until separate human authorization exists.", "Revise if evidence coverage, attribution, or cohort validity is inadequate."],
+            "stop_change_conditions": (
+                [
+                    "Stop if the action exceeds the frozen owner delegation, project objective, repository policy, or execution limits.",
+                    "Do not begin P3 until the project-specific Measurement Contract, pre-P1 baseline, Decision Record, and Execution Record are validated.",
+                    "Revise if evidence coverage, attribution, or cohort validity is inadequate.",
+                ] if delegated_owner else
+                ["No execution or intervention until separate human authorization exists.", "Revise if evidence coverage, attribution, or cohort validity is inadequate."]
+            ),
         },
         "costs_and_risks": {
             "effort": "Unknown; no estimate is available.", "financial_cost": "Unknown; no estimate is available.",
@@ -434,9 +565,19 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         },
         "reversibility": "No product/repository intervention is proposed; reversibility of future tests must be declared separately.",
         "dependencies": proposal_dependencies,
-        "assumptions": ["No objective, baseline, target, owner, or cost is inferred when absent from the registry or evidence."],
+        "assumptions": [
+            (
+                "Accountable owner is resolved from the frozen Gate 1 delegation; no objective, baseline, target, or cost is inferred when absent from the registry or evidence."
+                if delegated_owner else
+                "No objective, baseline, target, owner, or cost is inferred when absent from the registry or evidence."
+            )
+        ],
         "decision_owner": decision_owner,
-        "human_boundary": "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product.",
+        "human_boundary": (
+            "The accountable owner and bounded P3 delegation are taken from the frozen Gate 1 cohort. This proposal is not itself a Decision Record or Execution Record; read-only evidence gathering may proceed through the Gateway App within the exact project scope. P3 writes require a validated Measurement Contract, pre-P1 baseline, linked Decision Record, Execution Record, and Gateway authorization."
+            if delegated_owner else
+            "This artifact is a recommendation only. It is not a human decision, commitment, execution authorization, or permission to write to a repository or product."
+        ),
         "decision_record": None, "execution_authorization": None,
         "measurement_contracts": measurement_contracts,
         "prior_outcomes": prior_outcomes,
