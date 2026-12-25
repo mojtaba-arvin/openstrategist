@@ -2,33 +2,48 @@
 
 ## Purpose
 
-The branch naming policy must be applied before an agent asks GitHub or Git to create a branch. A PR check or a GitHub `create` event happens after a ref exists and cannot prevent the original create request.
+Validate a human-authored branch before an agent asks GitHub or Git to create it. The
+repository authoritative contract is in `AGENTS.md` and
+`docs/governance/branch-and-commit-policy.md`; `scripts/policy.py` is its executable
+validator. The generic Bootstrap Skill is a default and does not override this local
+policy.
 
-## One policy, three layers
+## Enforcement layers
 
-- `docs/branch-naming-policy.md` defines the canonical format.
-- `.agents/skills/branch-naming/SKILL.md` teaches the agent how to choose the right name from the linked Issue and how to resume an existing claim.
-- `scripts/check_branch_name.py` is the canonical syntax validator. `scripts/agent_branch_name_hook.py` adapts its result to supported host pre-tool events; it does not define another regex.
+- `docs/branch-naming-policy.md` documents the OpenStrategist-specific slugged format.
+- `agent-customizations/skills/branch-naming.md` overrides the generic Bootstrap Skill.
+- `scripts/policy.py` is the canonical repository validator.
+- `scripts/check_branch_name.py` delegates to the local validator when present and
+  otherwise uses the Bootstrap default.
+- `scripts/agent_branch_name_hook.py` adapts validation to supported host pre-tool events.
+- `.github/workflows/branch-name-enforcement.yml` is a read-only post-create check. It
+  runs the validator from the default branch and has Contents:read only.
 
-## Installed host adapters
+## Host adapters
 
-| Host | Installed configuration | Coverage and trust boundary |
+| Host | Installed configuration | Coverage |
 |---|---|---|
-| OpenAI Codex CLI / local IDE integration | `.codex/hooks.json` | `PreToolUse` checks supported tool calls, including MCP calls and Bash. Project hooks load only for a trusted project; users must review/trust the hook definition. |
-| GitHub Copilot CLI and Copilot cloud agent | `.github/hooks/branch-name-enforcement.json` | `preToolUse` checks tool calls in the local CLI and the cloud agent sandbox. |
-| Claude Code / ChatGPT hosted connector | Not installed automatically | Claude requires a native `.claude/skills/` installation and managed settings; ChatGPT hosted GitHub tools do not execute repository-local command hooks. |
+| OpenAI Codex CLI / local IDE integration | `.codex/hooks.json` | PreToolUse checks supported branch/ref creation calls. |
+| GitHub Copilot CLI and Copilot cloud agent | `.github/hooks/branch-name-enforcement.json` | preToolUse checks supported local and cloud-agent tool calls. |
+| Claude Code / ChatGPT hosted connector | Not installed automatically | ChatGPT hosted GitHub tools do not execute repository-local command hooks. |
 
-The hook examines actual tool arguments for recognized branch/ref creation tools and common Git branch-creation/push commands. It blocks a recognized create operation when its name is invalid or cannot be extracted safely. Unrelated tools are left untouched.
+The hook inspects actual tool arguments and common Git branch-creation/push commands.
+It blocks recognized invalid or uninspectable creation attempts. It does not intercept
+every possible transport and must not be described as a server-side GitHub rule.
 
-## Important limitations
+## Post-create workflow and deletion boundary
 
-- These are agent-host controls, not GitHub server-side rules. They do not intercept every possible execution path or a user who deliberately disables/untrusts hooks.
-- ChatGPT hosted conversations using connected GitHub tools do not automatically execute repository-local command hooks. Managed cloud MCP hooks require a supported managed Work/Codex configuration; personal hosted sessions do not gain local command execution merely because these files are present.
-- Codex project hooks require the project layer to be trusted and the hook definition to be reviewed. Copilot hooks run only on supported CLI/cloud-agent surfaces and follow their repository trust settings.
-- The hook validates branch-name syntax. The Skill and existing PR policy check remain responsible for ensuring the prefix matches the linked Issue title and that the Issue is real/open.
-- If a host does not load a pre-tool hook, the agent must still follow the Skill and validate the exact name before using the GitHub connector. Do not report that a hook ran when it did not.
-- The GitHub `create`-event workflow is only a last-resort post-create detector/cleanup mechanism for bypass paths. It is not immediate, atomic, or the primary enforcement mechanism.
+The GitHub `create` event occurs after a ref exists. The workflow is a read-only detector:
+it validates the created name and fails visibly when invalid. It must never delete, rewrite,
+or otherwise mutate a branch. Branch removal is a separate lifecycle decision and must
+use the configured Gateway GH-005 exact-SHA guarded operation after checking PRs, Issues,
+workflows, and unique tree content. Never use `GITHUB_TOKEN` or a repository workflow to
+delete a branch directly.
 
 ## Denial and recovery
 
-A denial includes the invalid name, the canonical format, allowed types, and the instruction to derive the type from the Issue title. The agent must choose a corrected name and retry the same intended operation. It must not repeat the invalid call, bypass the hook through another transport, delete a branch as a substitute for correction, or create a recovery branch merely to evade a naming conflict.
+A pre-tool denial requires correcting the name before retrying the same intended operation.
+Do not bypass the hook through another transport or create a recovery branch merely to evade
+a naming conflict. If an invalid branch already exists, preserve useful changes and follow
+the Branch Lifecycle Skill and Gateway GH-005; the post-create workflow only reports the
+policy violation.
