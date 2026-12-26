@@ -165,7 +165,11 @@ BASE_APPROVED_DECISION = json.loads((ROOT / "data/decision-records/2026-12-16-op
 
 
 def proposal_authority_fixture():
-    candidates = [item for item in BASE_PROPOSAL_HISTORY["proposals"] if item.get("recommended_option_id")]
+    candidates = [
+        item for item in BASE_PROPOSAL_HISTORY["proposals"]
+        if item.get("project_id") == "project-openstrategist-demo"
+        and item.get("recommended_option_id")
+    ]
     proposal = copy.deepcopy(max(candidates, key=lambda item: item.get("created_at", "")))
     proposal["proposal_id"] = "decision-proposal:sha256:" + "1" * 64
     proposal["created_at"] = "2026-12-12T06:00:00Z"
@@ -195,7 +199,12 @@ PROPOSAL_HISTORY_FIXTURE, DECISION_RECORDS_FIXTURE = proposal_authority_fixture(
 
 
 def modified_gather_evidence_authority_fixture():
-    proposal = copy.deepcopy(BASE_PROPOSAL_HISTORY["proposals"][-1])
+    candidates = [
+        item for item in BASE_PROPOSAL_HISTORY["proposals"]
+        if item.get("project_id") == "project-openstrategist-demo"
+        and any(option.get("option_id") == "gather-distinguishing-evidence" for option in item.get("options", []))
+    ]
+    proposal = copy.deepcopy(max(candidates, key=lambda item: item.get("created_at", "")))
     proposal["proposal_id"] = "decision-proposal:sha256:" + "2" * 64
     proposal["created_at"] = "2026-12-12T06:00:00Z"
     proposal["measurement_contracts"] = [copy.deepcopy(CONTRACT)]
