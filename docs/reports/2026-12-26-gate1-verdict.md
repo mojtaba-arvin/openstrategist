@@ -98,7 +98,7 @@ Reassessment must be triggered by new qualifying, source-backed evidence—not b
 ## 8. Separate workstreams not resolved by this verdict
 
 - [Issue #29](https://github.com/mojtaba-arvin/openstrategist/issues/29) remains the separate third-party public Collector App product capability. Its external registration/independent installation acceptance is not a prerequisite for the owner-owned Gate 1 cohort.
-- [Issues #70 and #227](https://github.com/mojtaba-arvin/openstrategist/issues/70) remain the separate self-owned engineering pilot execution-to-outcome workstream. The Gate 1 v1.2 cohort delegation does not authorize actions for the excluded self-pilot; do not reuse historical/expired measurement windows or decision records.
+- [Issue #70](https://github.com/mojtaba-arvin/openstrategist/issues/70) and [Issue #227](https://github.com/mojtaba-arvin/openstrategist/issues/227) remain the separate self-owned engineering pilot execution-to-outcome workstream. The Gate 1 v1.2 cohort delegation does not authorize actions for the excluded self-pilot; do not reuse historical/expired measurement windows or decision records.
 - [Issue #414](https://github.com/mojtaba-arvin/openstrategist/issues/414) tracks the now-completed three-batch Gate 1 evidence intake and final processing acceptance. It should close only after the final ledger/proposal-history persistence and read-back are verified.
 
 ## 9. Reproducibility references
