@@ -47,7 +47,7 @@ Final post-Batch-03 processing [#51936429571](https://github.com/mojtaba-arvin/o
 
 **Verdict: INCONCLUSIVE.** All 12 cohort baselines remain unknown; all 12 SBD runs returned `no_defensible_hypothesis`; all 12 NBA proposals recommend evidence gathering; no project-specific Measurement Contracts, Decision Records, P3 executions, or attributable post-action observations exist. The full protocol was not completed, so neither pass nor fail is justified. The three-distinct-project material-P3 threshold remains unchanged. See the [versioned public verdict](../reports/2026-12-26-gate1-verdict.md) for exact missing evidence, coverage, provenance, and reproducibility references.
 
-Durable ledger/proposal-history persistence is running via Gateway request [#17295](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17295) and target run [#51939342533](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51939342533). Do not treat the projection artifact as canonical main-branch persistence until the resulting PR merges and its exact digest is read back.
+Durable ledger/proposal-history persistence is complete via Gateway request [#17295](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17295), target run [#51939342533](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51939342533), and [PR #438](https://github.com/mojtaba-arvin/openstrategist/pull/438). Exact main read-back verified the 393-bundle/74,510-record ledger digest, compressed payload SHA-256, and 20-proposal history digest.
 
 ### Analysis integrity and no-manual-input enforcement
 

@@ -47,6 +47,9 @@ The final post-Batch-03 processing workflow ran on the exact protected-main merg
 - Artifact: [#17907918515](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51936429571/artifacts/17907918515), `openstrategist-processing-010da5ec0f91b855ecb18dc1bbcc6a3ac9ffa202`.
 - Artifact ZIP SHA-256: `aff1a57fef655c6e497c192dd678aec2b9116b438b44b371e7c549c4a96dde18`.
 - Regression suite: **407 tests passed**.
+- Durable persistence: [PR #438](https://github.com/mojtaba-arvin/openstrategist/pull/438) merged at `003d75b28b4a1be2b81b7db676798df30017c483`; exact main read-back verified the full ledger digest and all three file blobs.
+- Canonical Decision Proposal history: **20 proposals**, digest `dfa49e4f83b720d82b6ee2e92cada8782c9f0e0051b9eebd642b6cc0bd226ac1`.
+- Canonical compressed ledger payload: **50,557,169 bytes**, SHA-256 `598800081182aa4219c6c555bd4ecb0aa54533689111fef1d9b9ca5a0ef5669f`.
 - PRA run ID: `pra:sha256:ff904a3faba24323cad25e5dcde5dd522e9cad8280a2e646d2ad46612faadf6d`.
 - Full Evidence Ledger: **393 bundles / 74,510 records**, digest `2aae5e96cdbd357460c718c36efd035c90b204f1fd2aff0247e4aa704ae24aa6`.
 - Analysis Ledger: **392 bundles / 73,062 records**, digest `3edc6bcf443eae4a49d9f44f0ed1fd44643802b08fcd9ea6442399485eefed11`.
