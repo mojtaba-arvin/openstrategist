@@ -178,6 +178,21 @@ def load_analysis_evidence_ledger(
     )
 
 
+def load_execution_evidence_ledger(
+    action: str,
+    path: str | Path = DEFAULT_EVIDENCE_LEDGER,
+    *,
+    project_registry: dict[str, Any],
+    root: str | Path = ROOT,
+) -> dict[str, Any]:
+    """Use the same evidence view as the artifact being authorized."""
+    if action == "workflow.dispatch":
+        return load_analysis_evidence_ledger(
+            path, project_registry=project_registry, root=root
+        )
+    return load_evidence_ledger(Path(path))
+
+
 def _validate_decision_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     identifiers = set()
     for record in records:
@@ -1056,12 +1071,8 @@ def main() -> int:
     try:
         execution_ledger = load_execution_ledger(args.execution_ledger)
         project_registry = _load(args.project_registry)
-        evidence_ledger = (
-            load_analysis_evidence_ledger(
-                args.evidence_ledger, project_registry=project_registry
-            )
-            if args.action == "workflow.dispatch"
-            else load_evidence_ledger(args.evidence_ledger)
+        evidence_ledger = load_execution_evidence_ledger(
+            args.action, args.evidence_ledger, project_registry=project_registry
         )
         plan = build_execution_plan(
             _load(args.policy), _load(args.repository), args.action,
