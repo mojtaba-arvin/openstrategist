@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-falsification-test-2026-12-26",
+  "proposal_id": "decision-proposal:sha256:a88ff39c5e1a8dd8b01bde5dd1b77a4b3c3b9bfe",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "accepted",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-26T19:36:36.706Z",
+  "decision_at": "2026-12-26T19:36:36.706Z",
+  "rationale": "Recorded by the repository agent under the project owner's explicit delegation in the current repository-completion instruction to resolve ordinary owner-dependent decisions without waiting for per-task approval. The owner-authored scope renewal in issue #440 authorizes one bounded, read-only falsification/preflight cycle. Accept only the proposal's deterministic full-corpus replay and inspection of SBD/NBA outputs. This does not authorize external evidence collection (the associated evidence request remains blocked_by_policy), product intervention, or any consequential follow-on action. The exact-SHA Gateway preflight must pass; if the replay yields no current project-specific SBD candidate or NBA finds no material bottleneck, record an inconclusive/no-action outcome and stop.",
+  "selected_option_id": "test-f9cb8069bc635e8f",
+  "modification_summary": null,
+  "rejected_alternatives": [
+    {
+      "option_id": "defer-until-trigger",
+      "rationale": "The renewed measurement window and issue #440 authorize one bounded read-only test now; the separate evidence request remains blocked by policy, so waiting for external collection is not a viable next step."
+    },
+    {
+      "option_id": "no-action",
+      "rationale": "A deterministic full-corpus replay is read-only and can test the existing hypothesis without changing project or repository state; no intervention is authorized."
+    }
+  ],
+  "dissent": [],
+  "override_of": "decision:openstrategist-gather-distinguishing-evidence-2026-12-19",
+  "review_trigger": {
+    "kind": "event",
+    "description": "After the exact-SHA read-only full-corpus replay completes, inspect the SBD/NBA outputs. If the report does not yield a current project-specific hypothesis or NBA finds no material bottleneck, append an inconclusive/no-action outcome and stop. No intervention or additional evidence collection follows.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [
+    "https://github.com/mojtaba-arvin/openstrategist/issues/440"
+  ],
+  "evidence_refs": [
+    "decision-proposal:sha256:a88ff39c5e1a8dd8b01bde5dd1b77a4b3c3b9bfe",
+    "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e",
+    "pra:sha256:9a3a5a3a8b7b1d5c3f5f7c4a0d4f7b2c",
+    "sbd:sha256:9ecea06738787dae73abe565e80e5e655260a95352a37df84493a3e659342bec",
+    "github:sha256:02e6f1e43810b819baa03787bd451bbbd0161208d7e8042a068dfbc2e5046916",
+    "github:sha256:39581af47d354a421235fd3a45771a817eab32e33544a089a2d77dd7718e19ad",
+    "github:sha256:55da6c790896bb20fb1e66500dcc1015512e520091a0763bed908ffcebfac5aa",
+    "human:sha256:adaa2871a4a9bbc7c10a2b45b99dcfbf75d84ffee0a643eadbcbb563dabd52e1",
+    "github:sha256:7f57d8be6857a6fa2ec987eaa545696a13625f2f68078bf9c3fcedf1e97a5ce7",
+    "github:sha256:bc4752c69f2330c939bf2f70ad62dfe4768e412b6373a1f770b1bf6f88168309"
+  ],
+  "not_reviewed_reason": null
+}
