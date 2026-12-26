@@ -12,7 +12,7 @@
   },
   "recorded_at": "2026-12-26T19:36:36.706Z",
   "decision_at": "2026-12-26T19:36:36.706Z",
-  "rationale": "Recorded by the repository agent under the project owner's explicit delegation in the current repository-completion instruction to resolve ordinary owner-dependent decisions without waiting for per-task approval. The owner-authored scope renewal in issue #440 authorizes one bounded, read-only falsification/preflight cycle. Accept only the proposal's deterministic full-corpus replay and inspection of SBD/NBA outputs. This does not authorize external evidence collection (the associated evidence request remains blocked_by_policy), product intervention, or any consequential follow-on action. The exact-SHA Gateway preflight must pass; if the replay yields no current project-specific SBD candidate or NBA finds no material bottleneck, record an inconclusive/no-action outcome and stop.",
+  "rationale": "Recorded by the repository agent under the project owner's explicit delegation in the current repository-completion instruction to resolve ordinary owner-dependent decisions without waiting for per-task approval. The owner-authored scope renewal in PR #440 authorizes one bounded, read-only falsification/preflight cycle. Accept only the proposal's deterministic full-corpus replay and inspection of SBD/NBA outputs. This does not authorize external evidence collection (the associated evidence request remains blocked_by_policy), product intervention, or any consequential follow-on action. The exact-SHA Gateway preflight must pass; if the replay yields no current project-specific SBD candidate or NBA finds no material bottleneck, record an inconclusive/no-action outcome and stop.",
   "selected_option_id": "test-f9cb8069bc635e8f",
   "modification_summary": null,
   "rejected_alternatives": [
@@ -34,7 +34,7 @@
     "target_at": null
   },
   "authorization_refs": [
-    "https://github.com/mojtaba-arvin/openstrategist/issues/440"
+    "https://github.com/mojtaba-arvin/openstrategist/pull/440"
   ],
   "evidence_refs": [
     "decision-proposal:sha256:a88ff39c5e1a8dd8b01bde5dd1b77a4b3c3b9bfe",
