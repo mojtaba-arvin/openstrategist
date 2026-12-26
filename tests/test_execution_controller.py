@@ -10,7 +10,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.execution_controller import PLAN_SCHEMA, ExecutionPlanError, append_execution_record, build_execution_plan, build_execution_record, load_execution_ledger
+from scripts.execution_controller import PLAN_SCHEMA, ExecutionPlanError, append_execution_record, build_execution_plan, build_execution_record, load_analysis_evidence_ledger, load_execution_ledger
+from scripts.evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "policies/autonomy/v1/self-owned-pilot.json").read_text(encoding="utf-8"))
@@ -273,6 +274,32 @@ def workflow_context():
 
 
 class ExecutionControllerTests(unittest.TestCase):
+    def test_analysis_ledger_digest_matches_current_proposal_provenance(self):
+        full_ledger = load_evidence_ledger(
+            ROOT / "data/evidence-ledger/ledger.json", validate_schema=True
+        )
+        analysis_ledger = load_analysis_evidence_ledger(
+            ROOT / "data/evidence-ledger/ledger.json",
+            project_registry=BASE_REGISTRY,
+            root=ROOT,
+        )
+        current_selfpilot_proposal = max(
+            (
+                item for item in BASE_PROPOSAL_HISTORY["proposals"]
+                if item.get("project_id") == "project-openstrategist-demo"
+            ),
+            key=lambda item: (item.get("created_at", ""), item.get("version", 0), item.get("proposal_id", "")),
+        )
+        self.assertEqual(
+            current_selfpilot_proposal["upstream"]["ledger_digest"],
+            analysis_ledger["ledger_digest"],
+        )
+        self.assertNotEqual(
+            full_ledger["ledger_digest"],
+            current_selfpilot_proposal["upstream"]["ledger_digest"],
+            "the fixture must exercise the quarantined analysis-ledger view",
+        )
+
     def test_owner_modified_gather_evidence_option_is_authorized_for_collector(self):
         context = workflow_context()
         proposal = MODIFIED_PROPOSAL_HISTORY_FIXTURE["proposals"][0]
