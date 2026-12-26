@@ -10,7 +10,7 @@ The frozen proposition in the [Strategic Brief](../strategy/strategic-brief.md) 
 
 This proposition is not treated as an established result. Gate 1 requires 12 distinct Strategic Projects across three predeclared lifecycle strata (four per stratum), with the OpenStrategist self-owned engineering pilot excluded. A pass requires at least three distinct projects with material P3 changes executed under the v1.2 owner delegation (or equivalent maintainer-approved changes), each bound to a pre-action Measurement Contract, Decision Record, Gateway execution, Execution Record, required checks, and post-action observation. A fail requires the full eligible cohort to complete the protocol but fewer than three qualifying material changes. If baselines, counterfactuals, objective-linked evidence, or follow-up cannot be assembled, the result is inconclusive.
 
-The applicable protocol is [Gate 1 v1.2](pilot-evaluation-contract-v1.2-amendment.md), effective prospectively from 2026-12-25. The 12-project sample is a purposive feasibility cohort, not a statistically representative population sample.
+The applicable protocol is [Gate 1 v1.2](../strategy/pilot-evaluation-contract-v1.2-amendment.md), effective prospectively from 2026-12-25. The 12-project sample is a purposive feasibility cohort, not a statistically representative population sample.
 
 ## 2. Frozen cohort and scope
 

@@ -11,6 +11,7 @@ It is not a repository activity dashboard or a universal project-health score. A
 Start with the [documentation index](docs/README.md), especially:
 
 - [Product objective and pilot success criteria](docs/strategy/product-objective-and-pilot-success.md)
+- [Gate 1 v1.2 public verdict (2026-12-26)](docs/reports/2026-12-26-gate1-verdict.md)
 - [Strategic brief](docs/strategy/strategic-brief.md)
 - [Architecture overview](docs/architecture/overview.md)
 - [Evidence Bundle contract](docs/architecture/evidence-contract.md)
@@ -49,13 +50,15 @@ Protected default branch: [main](https://github.com/mojtaba-arvin/openstrategist
 - The canonical Evidence Ledger on current `main` summarizes 258 bundles and 55,102 records: 2,846 project-specific, 51,662 unattributed, and 594 unknown. Unattributed/unknown records remain explicitly classified. Ledger digest: `a8f36e5868d0c009ff834f09f974c439dff6de8a4f70f3c594530f1cb8241891`.
 - Full-corpus processing run [#50520159473](https://github.com/mojtaba-arvin/openstrategist/actions/runs/50520159473) processed 301 bundles / 61,431 evidence records and passed 328 regression tests. Its report read-back preserved the quarantine: 1,448 ledger records reference the unavailable source bundle, and 1,415 distinct DecisionClaim evidence IDs remain blocked. Issue [#297](https://github.com/mojtaba-arvin/openstrategist/issues/297) is closed after that verification. The processing-run input totals and canonical accepted-ledger totals are different measures; neither is a customer-value result.
 
-### Gate 1 owner-portfolio intake — 2026-12-26
+### Gate 1 verdict — 2026-12-26
 
-- The frozen cohort remains 12 distinct Strategic Projects across three lifecycle strata (four per stratum); the self-owned OpenStrategist pilot and unattributed repositories remain excluded.
-- Gateway read-only ingestion run [#51862298339](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51862298339) completed successfully for the first five allowlisted source repository IDs. Exact validated bundle bytes were persisted through PR [#417](https://github.com/mojtaba-arvin/openstrategist/pull/417), merged at `725c3f80849c440cac7a6084352fb2139865fca0`.
-- Full-corpus processing run [#51864882274](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51864882274) is queued. The canonical ledger totals above are the last verified projection and are not yet refreshed to include this batch; do not infer new counts until processing and artifact read-back complete.
-- Seven allowlisted source IDs remain in two serialized batches (five plus two). The collector enforces its 60-minute spacing and per-run budget; Issue [#414](https://github.com/mojtaba-arvin/openstrategist/issues/414) records the current run timestamp and next eligible time.
-- This intake is source evidence only. It does not establish 12 completed project cases, a P3 execution, an outcome, or a Gate 1 pass. No source repository was written and no raw issue/PR text was persisted.
+- The frozen cohort contains 12 distinct Strategic Projects, four in each of the three predeclared lifecycle strata. The OpenStrategist self-pilot and 149 unassociated public repository sources remain excluded.
+- Three read-only Gateway batches collected all 12 exact allowlisted source repository IDs: 2,087 + 2,259 + 844 = **5,190 source evidence records**. The original bundle bytes were persisted through PRs [#417](https://github.com/mojtaba-arvin/openstrategist/pull/417), [#426](https://github.com/mojtaba-arvin/openstrategist/pull/426), and [#433](https://github.com/mojtaba-arvin/openstrategist/pull/433).
+- Final post-Batch-03 projection [run #51936429571](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51936429571) passed **407 regression tests**. Its artifact reports 393 full-ledger bundles / 74,510 records and 392 analysis bundles / 73,062 records after excluding one quarantined bundle (1,448 records). Decision-output audit passed with zero issues, zero unresolved references, zero blocked claims, and traceability 1.0.
+- Across all 12 cohort projects, baselines remain unknown; SBD returned `no_defensible_hypothesis`; NBA recommended evidence gathering; no project-specific Measurement Contracts, Decision Records, P3 executions, or attributable post-action observations exist.
+- **Gate 1 verdict: INCONCLUSIVE**, not pass or fail. The complete baseline/counterfactual/action/outcome protocol was not reached. The three-project material-P3 threshold is unchanged; repository activity, collection success, traceability, and green CI are not strategic outcomes.
+- Read the [versioned public Gate 1 v1.2 verdict](docs/reports/2026-12-26-gate1-verdict.md). The validated projection is reproducible from the frozen cohort, protocol, and exact source references. The full ledger and 20-entry proposal history are being persisted through Gateway request [#17295](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17295), target run [#51939342533](https://github.com/mojtaba-arvin/openstrategist/actions/runs/51939342533); the README's canonical-ledger counts above remain the last persisted main-branch snapshot until that PR merges.
+- No source repository was written. Coverage remains bounded/partial where collector page and PR-check limits apply; the 149 unassociated sources are not treated as Strategic Projects.
 
 ### Decision and authorization
 
