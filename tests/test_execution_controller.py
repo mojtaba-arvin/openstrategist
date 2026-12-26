@@ -10,7 +10,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.execution_controller import PLAN_SCHEMA, ExecutionPlanError, append_execution_record, build_execution_plan, build_execution_record, load_analysis_evidence_ledger, load_execution_ledger
+from scripts.execution_controller import PLAN_SCHEMA, ExecutionPlanError, append_execution_record, build_execution_plan, build_execution_record, load_analysis_evidence_ledger, load_execution_evidence_ledger, load_execution_ledger
 from scripts.evidence_ledger_storage import load_evidence_ledger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -278,7 +278,14 @@ class ExecutionControllerTests(unittest.TestCase):
         full_ledger = load_evidence_ledger(
             ROOT / "data/evidence-ledger/ledger.json", validate_schema=True
         )
-        analysis_ledger = load_analysis_evidence_ledger(
+        analysis_ledger = load_execution_evidence_ledger(
+            "workflow.dispatch",
+            ROOT / "data/evidence-ledger/ledger.json",
+            project_registry=BASE_REGISTRY,
+            root=ROOT,
+        )
+        non_dispatch_ledger = load_execution_evidence_ledger(
+            "pull_request.merge",
             ROOT / "data/evidence-ledger/ledger.json",
             project_registry=BASE_REGISTRY,
             root=ROOT,
@@ -297,8 +304,9 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertNotEqual(
             full_ledger["ledger_digest"],
             current_selfpilot_proposal["upstream"]["ledger_digest"],
-            "the fixture must exercise the quarantined analysis-ledger view",
+            "the current fixture must exercise the quarantined analysis-ledger view",
         )
+        self.assertEqual(non_dispatch_ledger["ledger_digest"], full_ledger["ledger_digest"])
 
     def test_owner_modified_gather_evidence_option_is_authorized_for_collector(self):
         context = workflow_context()
