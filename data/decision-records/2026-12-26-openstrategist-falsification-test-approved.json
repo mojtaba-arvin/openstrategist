@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "decision_id": "decision:openstrategist-falsification-test-2026-12-26",
-  "proposal_id": "decision-proposal:sha256:a88ff39c5e1a8dd8b01bde5dd1b77a4b3c3b9bfe",
+  "proposal_id": "decision-proposal:sha256:a88ff39b9e32d14f7b3e4bcd99c5e588c6d095d07b7d5815c2927e65e4b1c37f",
   "proposal_version": 1,
   "project_id": "project-openstrategist-demo",
   "disposition": "accepted",
@@ -37,7 +37,7 @@
     "https://github.com/mojtaba-arvin/openstrategist/pull/440"
   ],
   "evidence_refs": [
-    "decision-proposal:sha256:a88ff39c5e1a8dd8b01bde5dd1b77a4b3c3b9bfe",
+    "decision-proposal:sha256:a88ff39b9e32d14f7b3e4bcd99c5e588c6d095d07b7d5815c2927e65e4b1c37f",
     "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e",
     "pra:sha256:9a3a574ed24c611e7b6f9bab9d409a532e06dd5dd3760764e073d8b406b27cfc",
     "sbd:sha256:9ecea06738787dae73abe565e80e5e655260a95352a37df84493a3e659342bec",
