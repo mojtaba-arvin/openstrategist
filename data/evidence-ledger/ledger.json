@@ -1,26 +1,26 @@
 {
-  "ledger_digest": "a8f36e5868d0c009ff834f09f974c439dff6de8a4f70f3c594530f1cb8241891",
+  "ledger_digest": "2aae5e96cdbd357460c718c36efd035c90b204f1fd2aff0247e4aa704ae24aa6",
   "ledger_id": "openstrategist-evidence-ledger",
   "normalizer_version": "1",
   "payload_path": "ledger.json.gz",
-  "payload_sha256": "f24b2843c3f372712c991fc0215e0a3c8b97bba5668270402c7b83edb97ba7ff",
+  "payload_sha256": "598800081182aa4219c6c555bd4ecb0aa54533689111fef1d9b9ca5a0ef5669f",
   "schema_version": "1.0",
   "storage_format": "gzip-json",
   "summary": {
     "attribution_by_state": {
-      "project_specific": 2846,
-      "unattributed": 51662,
+      "project_specific": 17733,
+      "unattributed": 56183,
       "unknown": 594
     },
-    "bundle_count": 258,
+    "bundle_count": 393,
     "coverage_by_status": {
-      "complete_for_declared_scope": 1956,
-      "partial": 968
+      "complete_for_declared_scope": 3649,
+      "partial": 1570
     },
     "evidence_by_class": {
       "human_reported": 1,
-      "source_observed": 55101
+      "source_observed": 74509
     },
-    "record_count": 55102
+    "record_count": 74510
   }
 }
