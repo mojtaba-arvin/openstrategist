@@ -4,6 +4,7 @@
 - [Implementation roadmap and evidence-gate workstreams](strategy/implementation-roadmap.md)
 - [Product objective and pilot success criteria](strategy/product-objective-and-pilot-success.md)
 - [Evidence-backed pilot assessment (2026-12-10)](reports/2026-12-10-openstrategist-pilot-assessment.md)
+- [Gate 1 v1.2 public verdict — INCONCLUSIVE (2026-12-26)](reports/2026-12-26-gate1-verdict.md)
 - [Strategic brief](strategy/strategic-brief.md)
 - [Research evidence register](strategy/research-evidence-register.md)
 - [Validation gates](strategy/validation-gates.md)
