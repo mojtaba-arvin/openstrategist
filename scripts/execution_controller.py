@@ -15,11 +15,15 @@ from jsonschema import Draft202012Validator, FormatChecker
 try:
     from scripts.autonomy_policy import build_audit_record, evaluate_action, load_policy
     from scripts.project_registry import ProjectRegistryError, validate_registry
+    from scripts.evidence_ledger import build_analysis_ledger
     from scripts.evidence_ledger_storage import load_evidence_ledger
+    from scripts.provenance_resolution import load_provenance_resolutions
 except ModuleNotFoundError:
     from autonomy_policy import build_audit_record, evaluate_action, load_policy
     from project_registry import ProjectRegistryError, validate_registry
+    from evidence_ledger import build_analysis_ledger
     from evidence_ledger_storage import load_evidence_ledger
+    from provenance_resolution import load_provenance_resolutions
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_SCHEMA = ROOT / "schemas" / "execution-plan-v1.schema.json"
@@ -151,6 +155,42 @@ def _validate_proposal_history(history: dict[str, Any]) -> dict[str, Any]:
 
 def load_proposal_history(path: str | Path = DEFAULT_PROPOSAL_HISTORY) -> dict[str, Any]:
     return _validate_proposal_history(_load(Path(path)))
+
+
+def load_analysis_evidence_ledger(
+    path: str | Path = DEFAULT_EVIDENCE_LEDGER,
+    *,
+    project_registry: dict[str, Any],
+    root: str | Path = ROOT,
+) -> dict[str, Any]:
+    """Load the canonical ledger and derive the exact quarantine-filtered analysis view.
+
+    Decision Proposals are generated against this analysis ledger, not the full
+    append-only audit ledger. Execution preflight must validate the same view so
+    quarantined evidence cannot authorize an action and valid proposal digests match.
+    """
+    full_ledger = load_evidence_ledger(Path(path), validate_schema=True)
+    resolutions = load_provenance_resolutions(Path(root), full_ledger)
+    return build_analysis_ledger(
+        full_ledger,
+        resolutions["quarantined_bundle_ids"],
+        project_registry=project_registry,
+    )
+
+
+def load_execution_evidence_ledger(
+    action: str,
+    path: str | Path = DEFAULT_EVIDENCE_LEDGER,
+    *,
+    project_registry: dict[str, Any],
+    root: str | Path = ROOT,
+) -> dict[str, Any]:
+    """Use the same evidence view as the artifact being authorized."""
+    if action == "workflow.dispatch":
+        return load_analysis_evidence_ledger(
+            path, project_registry=project_registry, root=root
+        )
+    return load_evidence_ledger(Path(path))
 
 
 def _validate_decision_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1030,12 +1070,16 @@ def main() -> int:
     args = parser.parse_args()
     try:
         execution_ledger = load_execution_ledger(args.execution_ledger)
+        project_registry = _load(args.project_registry)
+        evidence_ledger = load_execution_evidence_ledger(
+            args.action, args.evidence_ledger, project_registry=project_registry
+        )
         plan = build_execution_plan(
             _load(args.policy), _load(args.repository), args.action,
             actor=_load(args.actor), context=_load(args.context), timestamp=args.timestamp,
             existing_execution_records=execution_ledger["records"],
-            project_registry=_load(args.project_registry),
-            evidence_ledger=load_evidence_ledger(args.evidence_ledger),
+            project_registry=project_registry,
+            evidence_ledger=evidence_ledger,
             proposal_history=load_proposal_history() if args.action == "workflow.dispatch" else None,
             decision_records=load_decision_records() if args.action == "workflow.dispatch" else None,
         )
