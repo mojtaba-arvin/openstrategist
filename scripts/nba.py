@@ -178,7 +178,7 @@ def _delegated_cohort_owner(
         return None
     return owner_login
 
-def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None, provenance_resolution: dict[str, Any] | None = None, cohort_context: dict[str, Any] | None = None) -> dict[str, Any]:
+def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str, Any], sbd_run: dict[str, Any], project_id: str, prior_outcomes: list[dict[str, Any]] | None = None, prior_proposals: list[dict[str, Any]] | None = None, provenance_resolution: dict[str, Any] | None = None, cohort_context: dict[str, Any] | None = None, prior_decisions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     validate_registry(registry)
     _validate(pra_run, PRA_SCHEMA, "PRA run")
     _validate(sbd_run, SBD_SCHEMA, "SBD run")
@@ -299,6 +299,20 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     if any(not isinstance(item, str) or not item for item in outcome_ids) or len(set(outcome_ids)) != len(outcome_ids):
         raise NBAError("prior outcomes require unique non-empty outcome IDs")
     outcome_ids = sorted(outcome_ids)
+    prior_decisions = prior_decisions or []
+    decision_ids = [item.get("decision_id") for item in prior_decisions if isinstance(item, dict)]
+    if any(not isinstance(item, str) or not item for item in decision_ids):
+        raise NBAError("prior decisions require non-empty decision_id values")
+    if len(decision_ids) != len(set(decision_ids)):
+        raise NBAError("prior decision IDs must be unique")
+    for item in prior_decisions:
+        if item.get("project_id") != project_id or item.get("disposition") != "no_action":
+            raise NBAError("prior decisions must be no_action decisions for the current project")
+        completed = item.get("completed_hypothesis_ids")
+        if not isinstance(completed, list) or not completed or any(not isinstance(value, str) or not value for value in completed):
+            raise NBAError("prior no_action decisions require completed_hypothesis_ids")
+    decision_ids = sorted(set(decision_ids))
+    completed_hypothesis_ids = {value for item in prior_decisions for value in item["completed_hypothesis_ids"]}
     proposal_dependencies = []
     if decision_owner is None:
         proposal_dependencies.append("Accountable project owner must be identified.")
@@ -405,46 +419,73 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             comparison_result = "recommended_evidence_gathering"
             problem_statement = "The objective exists, but SBD found no eligible objective-linked bottleneck signal; the next step is evidence gathering, not intervention."
     else:
-        for hypothesis in hypotheses:
-            test = hypothesis["falsification_test"]
-            option = _option(
-                "test-" + hypothesis["hypothesis_id"].split(":")[-1][:16],
-                "falsification_test",
-                "Run falsification test for " + hypothesis["dimension"] + " hypothesis",
-                "The hypothesis remains proposed; test the mechanism before considering an intervention.",
-                target_hypothesis_ids=[hypothesis["hypothesis_id"]],
-                expected_mechanism="Measure whether the proposed mechanism predicts the observed symptom under the declared cohort and horizon.",
-                evidence_basis=[item["evidence_id"] for item in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]],
-                expected_outcome="Determine whether the hypothesis is strengthened, weakened, rejected, or remains inconclusive.",
-                leading_indicators=[test["measure"]],
-                lagging_indicators=[objective.get("target") or "Target outcome is not declared."] if objective else [],
-                reversibility=hypothesis["reversibility"]["rationale"],
-                time_to_signal=test["evaluation_horizon"],
-                uncertainty=hypothesis["uncertainty"]["rationale"],
-                stop_change_conditions=[test["weakens_if"], "Do not proceed to an intervention based only on a proposed hypothesis."],
+        active_hypotheses = [
+            hypothesis for hypothesis in hypotheses
+            if hypothesis["hypothesis_id"] not in completed_hypothesis_ids
+        ]
+        completed_current_hypotheses = [
+            hypothesis for hypothesis in hypotheses
+            if hypothesis["hypothesis_id"] in completed_hypothesis_ids
+        ]
+        if completed_current_hypotheses and not active_hypotheses:
+            comparison_result = "terminal_completed_falsification_test"
+            problem_statement = (
+                "A prior no-action Decision Record supersedes the accepted falsification-test decision "
+                "and records its one authorized test as completed for the current hypothesis. No new "
+                "qualifying evidence supports repeating that test or recommending an intervention; "
+                "preserve the inconclusive result and take no action."
             )
-            options.append(option)
-        no_incoming = {
-            edge["preferred_hypothesis_id"] for edge in sbd_run["comparison"]["dominance_edges"]
-        }
-        incoming = {
-            edge["compared_hypothesis_id"] for edge in sbd_run["comparison"]["dominance_edges"]
-        }
-        top = [item for item in hypotheses if item["hypothesis_id"] in no_incoming and item["hypothesis_id"] not in incoming]
-        if len(hypotheses) == 1:
-            recommended_option_id = options[0]["option_id"]
-            comparison_result = "recommended_falsification_test"
-        elif sbd_run["comparison"]["result"] == "partial_order" and len(top) == 1:
-            selected = top[0]
-            recommended_option_id = next(item["option_id"] for item in options if selected["hypothesis_id"] in item["target_hypothesis_ids"])
-            comparison_result = "recommended_falsification_test"
+            expected_mechanism = (
+                "No further test, evidence collection, or intervention is initiated; a new independently "
+                "sourced, project-attributed signal is required before reassessment."
+            )
+            leading = ["A new immutable, independently sourced, project-attributed bottleneck.signal record is appended."]
+            lagging = ["No project outcome is claimed without an executed action and an attributable post-action measurement."]
         else:
-            comparison_result = "insufficient_evidence_to_recommend"
-        if recommended_option_id:
-            chosen = next(item for item in options if item["option_id"] == recommended_option_id)
-            leading, lagging = chosen["leading_indicators"], chosen["lagging_indicators"]
-            expected_mechanism = chosen["expected_mechanism"]
-        problem_statement = "SBD produced proposed bottleneck hypotheses; only falsification tests are considered until a hypothesis is strengthened by independent evidence."
+            for hypothesis in active_hypotheses:
+                hypothesis_id = hypothesis["hypothesis_id"]
+                option_id = "test-" + hypothesis_id.rsplit(":", 1)[-1][:16]
+                options.append({
+                    "option_id": option_id,
+                    "option_type": "falsification_test",
+                    "target_hypothesis_ids": [hypothesis_id],
+                    "evidence_basis": sorted({
+                        item["evidence_id"] for item in hypothesis.get("supporting_evidence", [])
+                    }),
+                    "rationale": "Run the hypothesis's predeclared falsification test before considering an intervention.",
+                    "reversibility": "easy_to_reverse",
+                    "expected_benefit": "Distinguish the proposed bottleneck from its alternatives without changing the product.",
+                    "risks": ["The test may remain inconclusive if no new qualifying evidence is available."],
+                    "measurement_requirements": ["Use the hypothesis's explicit baseline, cohort, measure, and evaluation horizon."],
+                })
+            active_ids = {item["hypothesis_id"] for item in active_hypotheses}
+            no_incoming = {
+                edge["preferred_hypothesis_id"]
+                for edge in sbd_run.get("dominance_edges", [])
+                if edge.get("preferred_hypothesis_id") in active_ids
+            }
+            incoming = {
+                edge["compared_hypothesis_id"]
+                for edge in sbd_run.get("dominance_edges", [])
+                if edge.get("compared_hypothesis_id") in active_ids
+            }
+            top = sorted(no_incoming - incoming)
+            if len(active_hypotheses) == 1:
+                comparison_result = "recommended_falsification_test"
+                recommended_option_id = options[0]["option_id"]
+            elif len(top) == 1:
+                comparison_result = "recommended_falsification_test"
+                recommended_option_id = next(
+                    item["option_id"] for item in options
+                    if item["target_hypothesis_ids"] == [top[0]]
+                )
+            else:
+                comparison_result = "insufficient_evidence_to_recommend"
+                problem_statement = (
+                    "The current hypotheses do not have a defensible evidence-supported ordering. "
+                    "Do not select an intervention; preserve the alternatives and request only "
+                    "distinguishing evidence allowed by the active policy."
+                )
 
     options.extend([
         _option(
@@ -462,15 +503,13 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             time_to_signal="Not applicable unless a future review trigger is declared.",
         ),
     ])
-    if recommended_option_id is None:
+    if recommended_option_id is None and comparison_result == "insufficient_evidence_to_recommend":
         options.insert(0, _option(
             "gather-distinguishing-evidence", "gather_evidence", "Gather distinguishing evidence",
             "The available candidates cannot be compared defensibly; collect the smallest observation that resolves the key uncertainty.",
             expected_mechanism="A targeted observation can distinguish competing explanations without committing to an intervention.",
             expected_outcome="An evidence record with explicit source, cohort, attribution, coverage, and result.",
         ))
-    if recommended_option_id is None and comparison_result == "insufficient_evidence_to_recommend":
-        recommended_option_id = None
 
     if project_quarantined_bundle_ids:
         recommended_option_id = None
@@ -500,6 +539,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
     proposal_inputs = {
         "project_id": project_id, "pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"],
         "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids,
+        **({"prior_decision_ids": decision_ids} if decision_ids else {}),
         "comparison_result": comparison_result, "recommended_option_id": recommended_option_id,
     }
     if delegated_owner and isinstance(cohort_context, dict):
@@ -531,7 +571,7 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
                 "Which bounded evidence-gathering, clarification, defer, or no-action choice should an accountable human consider next?"
             ),
         },
-        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, **({"provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids} if project_quarantined_bundle_ids else {})},
+        "upstream": {"pra_run_id": pra_run["run_id"], "sbd_run_id": sbd_run["run_id"], "hypothesis_ids": hypothesis_ids, "evidence_ids": evidence_ids, "outcome_ids": outcome_ids, **({"prior_decision_ids": decision_ids} if decision_ids else {}), "ledger_digest": validated_ledger["ledger_digest"], "bottleneck_signal_evidence_ids": project_signal_evidence_ids, **({"provenance_resolution_digest": resolution_digest, "quarantined_bundle_ids": project_quarantined_bundle_ids} if project_quarantined_bundle_ids else {})},
         "evidence_requests": current_requests,
         "problem_statement": problem_statement, "options": options,
         "recommended_option_id": recommended_option_id, "comparison_result": comparison_result,
@@ -542,9 +582,13 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
         "evaluation_plan": {
             "horizon": next((item["time_to_signal"] for item in options if item["option_id"] == recommended_option_id), "Not defined; no recommended option."),
             "review_trigger": (
-                "After the Gateway read-only evidence request completes or the predeclared observation horizon closes; escalate only if the action exceeds the frozen delegation."
-                if delegated_owner else
-                "After the accountable owner accepts a bounded evidence plan and records its review trigger."
+                "Reassess only after a new independently sourced, project-attributed bottleneck signal is admitted; do not repeat the completed test."
+                if comparison_result == "terminal_completed_falsification_test"
+                else (
+                    "After the Gateway read-only evidence request completes or the predeclared observation horizon closes; escalate only if the action exceeds the frozen delegation."
+                    if delegated_owner
+                    else "After the accountable owner accepts a bounded evidence plan and records its review trigger."
+                )
             ),
             "evidence_owner": evidence_owner,
             "analysis_method": "Compare predeclared observations against the stated falsification conditions; preserve inconclusive and not-attributable outcomes.",

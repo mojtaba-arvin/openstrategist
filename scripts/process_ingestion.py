@@ -58,6 +58,8 @@ CANDIDATE_SCHEMA = ROOT / "schemas" / "source-candidate.schema.json"
 PROJECTION_VERSION = "3"
 PROPOSAL_HISTORY_SCHEMA = ROOT / "schemas" / "decision-proposal-history-v1.schema.json"
 PROPOSAL_SCHEMA = ROOT / "schemas" / "decision-proposal-v1.schema.json"
+DECISION_RECORD_SCHEMA = ROOT / "schemas" / "decision-record.schema.json"
+DECISION_RECORD_V1_2_SCHEMA = ROOT / "schemas" / "decision-record-v1.2.schema.json"
 
 def canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -95,6 +97,70 @@ def load_proposal_history(root: Path) -> dict[str, Any]:
             raise ValueError(f"{path}: duplicate proposal_id in durable history")
         identifiers.add(identifier)
     return history
+
+
+def load_prior_decisions(root: Path, project_id: str) -> list[dict[str, Any]]:
+    """Load completed no-action falsification decisions for one project."""
+    directory = root / "data" / "decision-records"
+    if not directory.exists():
+        return []
+    records: list[dict[str, Any]] = []
+    schema_cache: dict[str, dict[str, Any]] = {}
+    for path in sorted(directory.glob("*.json")):
+        record = load_json(path)
+        if record.get("project_id") != project_id:
+            continue
+        version = record.get("schema_version")
+        schema_path = (
+            DECISION_RECORD_SCHEMA if version == "1.0"
+            else DECISION_RECORD_V1_2_SCHEMA if version == "1.2"
+            else None
+        )
+        if schema_path is None:
+            raise ValueError(f"{path}: unsupported Decision Record schema version {version!r}")
+        if version not in schema_cache:
+            schema_cache[version] = load_json(schema_path)
+            Draft202012Validator.check_schema(schema_cache[version])
+        errors = list(Draft202012Validator(
+            schema_cache[version], format_checker=FormatChecker()
+        ).iter_errors(record))
+        if errors:
+            raise ValueError(f"{path}: Decision Record schema validation failed ({len(errors)} errors)")
+        records.append(record)
+
+    accepted_tests = {
+        record["decision_id"]: record
+        for record in records
+        if record.get("disposition") in {"accepted", "modified"}
+        and isinstance(record.get("selected_option_id"), str)
+        and record["selected_option_id"].startswith("test-")
+    }
+    completed: list[dict[str, Any]] = []
+    for record in records:
+        if record.get("disposition") != "no_action":
+            continue
+        accepted = accepted_tests.get(record.get("override_of"))
+        if accepted is None or record.get("proposal_id") != accepted.get("proposal_id"):
+            continue
+        selected_option_id = accepted["selected_option_id"]
+        hypothesis_refs = sorted({
+            ref for ref in record.get("evidence_refs", [])
+            if isinstance(ref, str) and ref.startswith("sbd-hypothesis:sha256:")
+        })
+        matched = [
+            hypothesis_id for hypothesis_id in hypothesis_refs
+            if selected_option_id == "test-" + hypothesis_id.rsplit(":", 1)[-1][:16]
+        ]
+        if not matched:
+            continue
+        completed.append({
+            "decision_id": record["decision_id"],
+            "project_id": project_id,
+            "disposition": "no_action",
+            "override_of": record["override_of"],
+            "completed_hypothesis_ids": matched,
+        })
+    return sorted(completed, key=lambda item: item["decision_id"])
 
 
 def build_proposal_history(prior: dict[str, Any], current: list[dict[str, Any]]) -> dict[str, Any]:
@@ -285,6 +351,7 @@ def build_projection(evidence_dir: Path, candidate_dir: Path, *, root: Path = RO
             project_registry, analysis_evidence_ledger, pra_run, sbd_run,
             sbd_run["inputs"]["project_id"],
             prior_proposals=prior_proposal_history["proposals"],
+            prior_decisions=load_prior_decisions(root, sbd_run["inputs"]["project_id"]),
             provenance_resolution=provenance_resolution,
             cohort_context=(
                 {
