@@ -538,8 +538,6 @@ class NBATests(unittest.TestCase):
         self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
         self.assertIsNone(proposal["execution_authorization"])
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class SchemaDiagnosticTests(unittest.TestCase):
@@ -553,3 +551,38 @@ class SchemaDiagnosticTests(unittest.TestCase):
             }), encoding="utf-8")
             with self.assertRaisesRegex(NBAError, r"at \$ \(schema additionalProperties\)"):
                 _validate({"unexpected": "value"}, schema_path, "Decision Proposal")
+
+
+class CompletedDecisionFeedbackTests(unittest.TestCase):
+    def test_completed_no_action_falsification_decision_is_not_recommended_again(self):
+        registry = registry_with_objective()
+        bundle = signal_bundle(registry)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            ledger = build_ledger([path], project_registry=registry)
+        pra = run_pra(registry, ledger, PORTFOLIO, generated_at=AS_OF)
+        sbd = run_sbd(registry, ledger, pra, PROJECT_ID)
+        self.assertEqual(len(sbd["candidates"]), 1)
+        hypothesis_id = sbd["candidates"][0]["hypothesis_id"]
+
+        proposal = run_nba(
+            registry, ledger, pra, sbd, PROJECT_ID,
+            prior_decisions=[{
+                "decision_id": "decision:completed-falsification-test",
+                "project_id": PROJECT_ID,
+                "disposition": "no_action",
+                "override_of": "decision:accepted-falsification-test",
+                "completed_hypothesis_ids": [hypothesis_id],
+            }],
+        )
+
+        self.assertEqual(proposal["comparison_result"], "terminal_completed_falsification_test")
+        self.assertIsNone(proposal["recommended_option_id"])
+        self.assertEqual(proposal["upstream"]["prior_decision_ids"], ["decision:completed-falsification-test"])
+        self.assertFalse(any(item["option_type"] == "falsification_test" for item in proposal["options"]))
+        self.assertFalse(any(item["option_type"] == "intervention" for item in proposal["options"]))
+        self.assertTrue(any(item["option_id"] == "no-action" for item in proposal["options"]))
+
+if __name__ == "__main__":
+    unittest.main()

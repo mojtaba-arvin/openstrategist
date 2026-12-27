@@ -175,8 +175,26 @@
             "type": "string"
           }
         },
-        "provenance_resolution_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-        "quarantined_bundle_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+        "provenance_resolution_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "quarantined_bundle_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "prior_decision_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     },
     "problem_statement": {
@@ -304,7 +322,8 @@
         "recommended_falsification_test",
         "insufficient_evidence_to_recommend",
         "objective_clarification_required",
-        "terminal_repeated_evidence_request"
+        "terminal_repeated_evidence_request",
+        "terminal_completed_falsification_test"
       ]
     },
     "expected_mechanism": {

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "decision_id": "decision:openstrategist-falsification-no-action-2026-12-27",
+  "proposal_id": "decision-proposal:sha256:a88ff39b9e32d14f7b3e4bcd99c5e588c6d095d07b7d5815c2927e65e4b1c37f",
+  "proposal_version": 1,
+  "project_id": "project-openstrategist-demo",
+  "disposition": "no_action",
+  "owner_status": "assigned",
+  "decision_owner": {
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
+  },
+  "recorded_at": "2026-12-27T13:21:30Z",
+  "decision_at": "2026-12-27T13:21:30Z",
+  "rationale": "The one authorized deterministic read-only full-corpus replay completed successfully at source SHA ef11e08b9c13bee04b6eceab291aef4c1eceba6f (workflow run #52001978412). The owner report resolved to this project and SBD emitted one project-specific but unranked candidate (single_candidate_not_ranked). NBA produced a traceable proposal that repeated the same falsification-test option already executed; it did not establish a material bottleneck or recommend an intervention. No new qualifying evidence was added. The bounded cycle is therefore inconclusive/no-action: do not repeat the same test, collect additional evidence, or initiate a P3 intervention under this completed scope. Reconsider only if new independently sourced, project-attributed evidence changes the hypothesis under a new scoped contract and decision.",
+  "selected_option_id": null,
+  "modification_summary": null,
+  "rejected_alternatives": [
+    {
+      "option_id": "test-f9cb8069bc635e8f",
+      "rationale": "The one authorized replay has already completed; repeating the same test on unchanged evidence would not add information and is outside the one-cycle scope."
+    },
+    {
+      "option_id": "defer-until-trigger",
+      "rationale": "Record the completed cycle's no-action disposition now; any future reassessment requires a genuinely new qualifying signal rather than a queued repeat."
+    }
+  ],
+  "dissent": [],
+  "override_of": "decision:openstrategist-falsification-test-2026-12-26",
+  "review_trigger": {
+    "kind": "event",
+    "description": "Reconsider only if a new, independently sourced, project-attributed bottleneck signal is admitted or the project receives a new versioned measurement contract; do not repeat this replay on unchanged evidence.",
+    "owner_ref": "mojtaba-arvin",
+    "target_at": null
+  },
+  "authorization_refs": [
+    "https://github.com/mojtaba-arvin/openstrategist/pull/440",
+    "https://github.com/mojtaba-arvin/openstrategist/pull/444"
+  ],
+  "evidence_refs": [
+    "decision-proposal:sha256:a88ff39b9e32d14f7b3e4bcd99c5e588c6d095d07b7d5815c2927e65e4b1c37f",
+    "decision-proposal:sha256:bf263e4aa3be81fe5f2ca01aa72e71b26ad90b8739656ff315af6ed2cd10ec8e",
+    "sbd:sha256:42333701b312038e92f55c3eb94219a5ede8c881326ac76c73b39dfacd9db053",
+    "sbd-hypothesis:sha256:f9cb8069bc635e8fb5d509816d1b7705a699bc853c0b6ffa165301e4b5bc874e",
+    "pra:sha256:0e42ba55fe2c3c812146812c3ae74b7c987acbaa4273fba13fae127e3e762312",
+    "https://github.com/mojtaba-arvin/openstrategist/actions/runs/52001978412",
+    "https://github.com/mojtaba-arvin/openstrategist/actions/runs/52001978412/artifacts/17934350053"
+  ],
+  "not_reviewed_reason": null
+}
