@@ -7,8 +7,8 @@
   "disposition": "no_action",
   "owner_status": "assigned",
   "decision_owner": {
-    "actor_id": "6056661",
-    "role": "project owner"
+    "actor_id": "mojtaba-arvin",
+    "role": "project owner and decision owner"
   },
   "recorded_at": "2026-12-27T13:21:30Z",
   "decision_at": "2026-12-27T13:21:30Z",
