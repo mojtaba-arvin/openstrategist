@@ -443,49 +443,65 @@ def run_nba(registry: dict[str, Any], ledger: dict[str, Any], pra_run: dict[str,
             lagging = ["No project outcome is claimed without an executed action and an attributable post-action measurement."]
         else:
             for hypothesis in active_hypotheses:
-                hypothesis_id = hypothesis["hypothesis_id"]
-                option_id = "test-" + hypothesis_id.rsplit(":", 1)[-1][:16]
-                options.append({
-                    "option_id": option_id,
-                    "option_type": "falsification_test",
-                    "target_hypothesis_ids": [hypothesis_id],
-                    "evidence_basis": sorted({
-                        item["evidence_id"] for item in hypothesis.get("supporting_evidence", [])
-                    }),
-                    "rationale": "Run the hypothesis's predeclared falsification test before considering an intervention.",
-                    "reversibility": "easy_to_reverse",
-                    "expected_benefit": "Distinguish the proposed bottleneck from its alternatives without changing the product.",
-                    "risks": ["The test may remain inconclusive if no new qualifying evidence is available."],
-                    "measurement_requirements": ["Use the hypothesis's explicit baseline, cohort, measure, and evaluation horizon."],
-                })
+                test = hypothesis["falsification_test"]
+                option = _option(
+                    "test-" + hypothesis["hypothesis_id"].split(":")[-1][:16],
+                    "falsification_test",
+                    "Run falsification test for " + hypothesis["dimension"] + " hypothesis",
+                    "The hypothesis remains proposed; test the mechanism before considering an intervention.",
+                    target_hypothesis_ids=[hypothesis["hypothesis_id"]],
+                    expected_mechanism="Measure whether the proposed mechanism predicts the observed symptom under the declared cohort and horizon.",
+                    evidence_basis=[
+                        item["evidence_id"]
+                        for item in hypothesis["supporting_evidence"] + hypothesis["contradicting_evidence"]
+                    ],
+                    expected_outcome="Determine whether the hypothesis is strengthened, weakened, rejected, or remains inconclusive.",
+                    leading_indicators=[test["measure"]],
+                    lagging_indicators=[objective.get("target") or "Target outcome is not declared."] if objective else [],
+                    reversibility=hypothesis["reversibility"]["rationale"],
+                    time_to_signal=test["evaluation_horizon"],
+                    uncertainty=hypothesis["uncertainty"]["rationale"],
+                    stop_change_conditions=[
+                        test["weakens_if"],
+                        "Do not proceed to an intervention based only on a proposed hypothesis.",
+                    ],
+                )
+                options.append(option)
             active_ids = {item["hypothesis_id"] for item in active_hypotheses}
             no_incoming = {
                 edge["preferred_hypothesis_id"]
-                for edge in sbd_run.get("dominance_edges", [])
-                if edge.get("preferred_hypothesis_id") in active_ids
+                for edge in sbd_run["comparison"]["dominance_edges"]
+                if edge["preferred_hypothesis_id"] in active_ids
             }
             incoming = {
                 edge["compared_hypothesis_id"]
-                for edge in sbd_run.get("dominance_edges", [])
-                if edge.get("compared_hypothesis_id") in active_ids
+                for edge in sbd_run["comparison"]["dominance_edges"]
+                if edge["compared_hypothesis_id"] in active_ids
             }
-            top = sorted(no_incoming - incoming)
+            top = [
+                item for item in active_hypotheses
+                if item["hypothesis_id"] in no_incoming and item["hypothesis_id"] not in incoming
+            ]
             if len(active_hypotheses) == 1:
-                comparison_result = "recommended_falsification_test"
                 recommended_option_id = options[0]["option_id"]
-            elif len(top) == 1:
                 comparison_result = "recommended_falsification_test"
+            elif sbd_run["comparison"]["result"] == "partial_order" and len(top) == 1:
+                selected = top[0]
                 recommended_option_id = next(
                     item["option_id"] for item in options
-                    if item["target_hypothesis_ids"] == [top[0]]
+                    if selected["hypothesis_id"] in item["target_hypothesis_ids"]
                 )
+                comparison_result = "recommended_falsification_test"
             else:
                 comparison_result = "insufficient_evidence_to_recommend"
-                problem_statement = (
-                    "The current hypotheses do not have a defensible evidence-supported ordering. "
-                    "Do not select an intervention; preserve the alternatives and request only "
-                    "distinguishing evidence allowed by the active policy."
-                )
+            if recommended_option_id:
+                chosen = next(item for item in options if item["option_id"] == recommended_option_id)
+                leading, lagging = chosen["leading_indicators"], chosen["lagging_indicators"]
+                expected_mechanism = chosen["expected_mechanism"]
+            problem_statement = (
+                "SBD produced proposed bottleneck hypotheses; only falsification tests are considered "
+                "until a hypothesis is strengthened by independent evidence."
+            )
 
     options.extend([
         _option(
